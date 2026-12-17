@@ -1,0 +1,188 @@
+/* The Ouverture radio page: plain text on black, a green dot-matrix display
+   and a dot-matrix globe behind. One screen high; only the list scrolls. */
+
+:root {
+  --bg: #000;
+  --text: #b0b0b0;
+  --hi: #dedede;            /* selected, hovered, pressed */
+  --dim: #6a6a6a;
+  --led: #39ff6a;           /* lit dots */
+  --led-off: #08190d;       /* unlit dots */
+  --sel: #ff2a1a;           /* the station hovered or playing, on the globe */
+  --mono: "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh;           /* main.js sets the visible height exactly */
+  padding: max(20px, env(safe-area-inset-top)) 16px 0;
+  color: var(--text);
+  font: 14px/1.6 var(--mono);
+  text-shadow: 0 0 3px #000, 0 0 6px #000;   /* readable over the globe */
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* --- the globe, behind everything ------------------------------------------ */
+
+/* svh: the height without the browser's bars, so the globe stays put when
+   a phone's address bar slides away */
+.globe {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100svh;
+  pointer-events: none;
+}
+
+/* --- the page ---------------------------------------------------------------- */
+
+.page {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+}
+
+.page > * { flex: none; }
+
+.head {
+  color: var(--dim);
+  white-space: pre;
+  overflow: hidden;
+}
+
+.display {
+  display: block;
+  width: 100%;
+  margin: 10px 0 14px;
+  background: var(--bg);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- keys: text buttons ---------------------------------------------------------- */
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-shadow: inherit;
+  white-space: pre;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button:hover,
+button:focus-visible { color: var(--hi); outline: none; }
+
+button:active,
+button.pressed { background: var(--hi); color: var(--bg); }
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 6px;       /* as below the rule */
+}
+
+.rule {
+  color: var(--dim);
+  white-space: pre;
+  overflow: hidden;
+}
+
+/* --- the station list: scrolls by itself, no bar ----------------------------------- */
+
+/* margin and padding keep the hanging marker inside the scroll box and the
+   text where it was; the bottom padding clears a phone's home bar */
+.stations {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 6px 0 0 -2ch;
+  padding: 0 0 max(12px, env(safe-area-inset-bottom)) 2ch;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.stations::-webkit-scrollbar { display: none; }
+
+.station {
+  position: relative;
+  display: flex;
+  gap: 2ch;
+  width: 100%;
+  padding: 3px 0;
+}
+
+.station .mark {            /* > playing, * tuning or stopped */
+  position: absolute;
+  left: -1.5ch;
+}
+
+.station .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.station .city {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--dim);
+  text-transform: lowercase;
+}
+
+.station.selected { color: var(--hi); }
+
+.station.selected .city,
+.station:hover .city { color: var(--text); }
+
+.station:active .city,
+.station.pressed .city { color: var(--bg); }
+
+/* --- messages (no connection, busy): over the list's end, no room taken ---------- */
+
+.message {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 4px 0 calc(4px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  white-space: pre;
+}
+
+.message:empty { display: none; }

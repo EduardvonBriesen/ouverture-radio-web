@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Ouverture Radio</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- behind the page: the dot-matrix globe with the station cities -->
+  <canvas id="globe" class="globe" aria-hidden="true"></canvas>
+
+  <main class="page">
+    <header class="head">OUVERTURE / N.RADIO</header>
+
+    <!-- the dot-matrix display; its text again for screen readers -->
+    <canvas id="display" class="display" aria-hidden="true"></canvas>
+    <p id="display-text" class="visually-hidden" aria-live="polite"></p>
+
+    <nav class="keys" aria-label="Radio">
+      <button type="button" data-cmd="prev" aria-label="Previous station">[|&lt;]</button>
+      <button type="button" data-cmd="pause">[stop]</button>
+      <button type="button" data-cmd="go">[play]</button>
+      <button type="button" data-cmd="next" aria-label="Next station">[&gt;|]</button>
+      <button type="button" data-cmd="voldown" aria-label="Volume down">[vol-]</button>
+      <button type="button" data-cmd="volup" aria-label="Volume up">[vol+]</button>
+      <button type="button" data-cmd="mute" id="mute" aria-pressed="false">[mute]</button>
+      <button type="button" data-cmd="standby" aria-label="Standby">[off]</button>
+    </nav>
+
+    <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
+
+    <ol id="stations" class="stations" aria-label="Stations"></ol>
+
+    <output id="message" class="message"></output>
+  </main>
+
+  <template id="station-template">
+    <li>
+      <button type="button" class="station">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="name"></span>
+        <span class="city"></span>
+      </button>
+    </li>
+  </template>
+</body>
+</html>

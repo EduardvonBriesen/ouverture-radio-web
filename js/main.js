@@ -1,0 +1,211 @@
+// The Ouverture radio page: polls the state, shows it on the dot-matrix
+// display, the station list, the tab title and the globe; sends the keys.
+
+import {fetchState, sendCommand} from "./api.js";
+import {DotMatrix} from "./matrix.js";
+import {Globe} from "./globe.js";
+
+const POLL_MS = 2000;
+const RENDER_MS = 500;              // pending and messages expire on their own
+const POLL_AFTER_CMD_MS = [400, 1500, 4500];
+const TUNING_MS = 10000;            // "tuning" until the station plays, at most
+const FLASH_MS = 1500;              // VOLUME +/- and STANDBY on the display
+const MESSAGE_MS = 3000;
+const PRESS_MS = 120;
+const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: "STANDBY"};
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+
+const css = getComputedStyle(document.documentElement);
+const color = name => css.getPropertyValue(name).trim();
+
+const display = new DotMatrix($("display"), {on: color("--led"), off: color("--led-off")});
+const globe = createGlobe();
+
+let state = null;                   // the last /api/state
+let pending = null;                 // {preset, until}: a station asked for
+let flash = null;                   // {text, until}: a key's feedback
+
+function createGlobe() {
+  try {
+    return new Globe($("globe"), {
+      colors: {on: color("--led"), off: color("--led-off"), selected: color("--sel")},
+      pitch: () => display.pitch,
+      columnWidth: () => document.querySelector(".page").clientWidth,
+    });
+  } catch (error) {                 // the page works without it
+    console.error("globe:", error);
+    $("globe").hidden = true;
+    return {setStations() {}, setActive() {}, hover() {}};
+  }
+}
+
+// --- messages and commands ---------------------------------------------------------
+
+let messageTimer;
+function showMessage(text) {
+  $("message").textContent = text;
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => { $("message").textContent = ""; }, MESSAGE_MS);
+}
+
+async function send(cmd) {
+  const result = await sendCommand(cmd);
+  if (result === "busy") showMessage("busy");
+  else if (result === "failed") showMessage("not sent");
+  for (const ms of POLL_AFTER_CMD_MS) setTimeout(poll, ms);
+}
+
+function press(button) {
+  button.classList.add("pressed");
+  setTimeout(() => button.classList.remove("pressed"), PRESS_MS);
+}
+
+function onKey(button) {
+  const cmd = button.dataset.cmd;
+  if (FLASH[cmd]) flash = {text: FLASH[cmd], until: Date.now() + FLASH_MS};
+  send(cmd);
+}
+
+function onStation(button) {
+  const preset = Number(button.dataset.preset);
+  pending = {preset, until: Date.now() + TUNING_MS};
+  flash = null;
+  send(`play ${preset}`);
+}
+
+// --- the station list ----------------------------------------------------------------
+
+let listSignature = "";
+function renderStationList(stations) {
+  const signature = JSON.stringify(stations);
+  if (signature === listSignature) return;
+  listSignature = signature;
+  const template = $("station-template");
+  $("stations").replaceChildren(...stations.map(s => {
+    const item = template.content.firstElementChild.cloneNode(true);
+    const button = item.querySelector(".station");
+    button.dataset.preset = s.preset;
+    button.querySelector(".name").textContent = `${pad(s.preset)}  ${s.name}`;
+    button.querySelector(".city").textContent = s.city || "";
+    return item;
+  }));
+}
+
+function markStations(preset, radio) {
+  for (const button of $("stations").querySelectorAll(".station")) {
+    const selected = radio && Number(button.dataset.preset) === preset;
+    button.classList.toggle("selected", selected);
+    button.querySelector(".mark").textContent =
+      !selected ? "" : state.playing && !pending ? ">" : "*";
+  }
+}
+
+// --- what to show --------------------------------------------------------------------
+
+/** The display's two lines and the tab title for the current state. */
+function describe(preset, station, radio) {
+  let line1, line2, title = "Ouverture Radio";
+  if (!state.service) {
+    [line1, line2] = ["N.RADIO", "SERVICE OFF"];
+  } else if (radio) {
+    line1 = station ? `${pad(preset)} ${station.name}` : "N.RADIO";
+    const city = station?.city || state.source;
+    line2 = pending ? `TUNING... ${station?.city || ""}`
+          : state.playing ? state.title || city
+          : "STOP";
+    if (station)                    // title first: a narrow tab still shows it
+      title = pending ? `${station.name} - tuning`
+            : state.playing ? (state.title ? `${state.title} - ${station.name}` : station.name)
+            : `${station.name} - stop`;
+  } else if (state.airplay) {
+    [line1, line2] = ["AIRPLAY", state.title || ""];
+    title = state.title ? `${state.title} - AirPlay` : "AirPlay";
+  } else {
+    [line1, line2] = ["N.RADIO", `-- ${station ? pad(preset) : ""}`];
+  }
+  if (state.muted) line2 = "MUTE";
+  if (flash) line2 = flash.text;
+  return {line1, line2, title};
+}
+
+function render() {
+  if (!state) return;
+  const now = Date.now();
+  if (pending && (now > pending.until || (state.playing && state.preset === pending.preset)))
+    pending = null;
+  if (flash && now > flash.until) flash = null;
+
+  const preset = pending?.preset ?? state.preset;
+  const station = state.stations.find(s => s.preset === preset);
+  const radio = Boolean(state.on || state.playing || pending);
+  const {line1, line2, title} = describe(preset, station, radio);
+
+  display.setLine(0, line1);
+  display.setLine(1, line2);
+  $("display-text").textContent = `${line1}. ${line2}`;
+  if (document.title !== title) document.title = title;
+
+  const mute = $("mute");
+  mute.textContent = state.muted ? "[mute*]" : "[mute]";
+  mute.setAttribute("aria-pressed", String(Boolean(state.muted)));
+
+  renderStationList(state.stations);
+  markStations(preset, radio);
+  globe.setStations(state.stations);
+  globe.setActive(radio ? preset : null);
+}
+
+async function poll() {
+  try {
+    state = await fetchState();
+    render();
+  } catch {
+    showMessage("no connection");
+  }
+}
+
+// --- the page as high as what is visible -------------------------------------------
+// vh/dvh do not match it everywhere (a phone's address bar), so the list
+// would not end at the screen's bottom.
+
+function fitHeight() {
+  const height = window.visualViewport?.height ?? window.innerHeight;
+  document.body.style.height = `${Math.round(height)}px`;
+}
+
+// --- wiring --------------------------------------------------------------------------
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button[data-cmd], button[data-preset]");
+  if (!button) return;
+  press(button);
+  if (button.dataset.preset) onStation(button);
+  else onKey(button);
+  render();
+});
+
+const list = $("stations");
+const hovered = event => event.target.closest(".station")?.dataset.preset;
+list.addEventListener("mouseover", event => {
+  const preset = hovered(event);
+  if (preset) globe.hover(Number(preset));
+});
+list.addEventListener("focusin", event => {
+  const preset = hovered(event);
+  if (preset) globe.hover(Number(preset));
+});
+list.addEventListener("mouseleave", () => globe.hover(null));
+list.addEventListener("focusout", () => globe.hover(null));
+
+window.visualViewport?.addEventListener("resize", fitHeight);
+window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
+window.addEventListener("resize", () => { fitHeight(); display.resize(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+fitHeight();
+display.resize();
+poll();
+setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
+setInterval(render, RENDER_MS);
