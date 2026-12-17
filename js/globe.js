@@ -10,7 +10,7 @@
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-radio-web-assets.py).
 
-const MAX_STATIONS = 32;          // uniform array size: fits small GPUs too
+const MAX_STATIONS = 64;          // cities (uniform array size): fits phone GPUs too
 const LAND_W = 360, LAND_H = 180;
 const SIZE = 0.45;                // radius, of the page column's width
 const CENTRE_Y = 0.7;             // the centre, down the screen
@@ -116,13 +116,18 @@ export class Globe {
     this.signature = signature;
     this.stations = [];
     this.index.clear();
+    const cities = new Map();       // "lat,lon" -> index: one dot per city
     for (const s of list) {
       if (s.lat == null || s.lon == null) continue;
-      if (this.stations.length === MAX_STATIONS) break;
-      const lat = radians(s.lat), lon = radians(s.lon);
-      this.index.set(s.preset, this.stations.length);
-      this.stations.push({lat, lon, vector: [
-        Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)]});
+      const key = `${s.lat},${s.lon}`;
+      if (!cities.has(key)) {
+        if (this.stations.length === MAX_STATIONS) continue;
+        const lat = radians(s.lat), lon = radians(s.lon);
+        cities.set(key, this.stations.length);
+        this.stations.push({lat, lon, vector: [
+          Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)]});
+      }
+      if (cities.has(key)) this.index.set(s.preset, cities.get(key));
     }
     const flat = new Float32Array(MAX_STATIONS * 3);
     this.stations.forEach((s, i) => flat.set(s.vector, i * 3));

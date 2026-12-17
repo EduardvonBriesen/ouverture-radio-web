@@ -24,6 +24,7 @@ const SPACE = 32;
 /** Text as the display shows it: ASCII only, in capitals. */
 export function toDisplayText(text) {
   return (text || "")
+    .replace(/ł/g, "l").replace(/Ł/g, "L").replace(/ø/g, "o").replace(/Ø/g, "O")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")          // accents off
     .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"')
     .replace(/[\u2013\u2014]/g, "-")
