@@ -13,7 +13,6 @@
 :root {
   --bg: #000;
   --text: #b0b0b0;
-  --hi: #dedede;            /* selected, hovered, pressed */
   --dim: #6a6a6a;
   --lcd: #b4e45a;           /* lit pixels, like the Ouverture's LCD: display and globe */
   --lcd-off: #121a09;       /* unlit pixels */
@@ -97,11 +96,12 @@ button {
   -webkit-user-select: none;
 }
 
+/* hovered: lit, pressed: solid, as the station list */
 button:hover,
-button:focus-visible { color: var(--hi); outline: none; }
+button:focus-visible { color: var(--lcd); outline: none; }
 
 button:active,
-button.pressed { background: var(--hi); color: var(--bg); }
+button.pressed { background: var(--lcd); color: var(--bg); }
 
 .rule {
   color: var(--dim);
