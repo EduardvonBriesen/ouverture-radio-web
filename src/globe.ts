@@ -16,9 +16,10 @@
 // leaves the city. A click there chooses it (onChoose).
 //
 // It can be turned by hand, by touch only (on a phone; a mouse leaves it
-// be): while held, the station city nearest the centre (within EXPLORE_PX,
+// be): while held, the station city nearest the aim, the middle of the view
+// (not of the globe) (within EXPLORE_PX,
 // EXPLORE_CHOSEN_PX if one was chosen when it was touched)
-// is explored, the red dot on it as the mouse's (none near: in the centre,
+// is explored, the red dot on it as the mouse's (none near: on the aim,
 // the aim; main.js plays it while none
 // is chosen, and let go, chooses it); held steady (within STEADY_PX) for
 // LOCK_MS, it is locked; moved, and the wait starts again. Let go when
@@ -296,7 +297,6 @@ export class Globe {
                    yaw: this.yaw, tilt: this.tilt};
       this.steady = {x: event.clientX, y: event.clientY, since: now};
       this.explorePx = this.chosen ? EXPLORE_CHOSEN_PX : EXPLORE_PX;
-      this.explore();
     });
     canvas.addEventListener("pointermove", event => {
       const drag = this.drag;
@@ -309,7 +309,6 @@ export class Globe {
       const steady = this.steady!;
       if (Math.hypot(event.clientX - steady.x, event.clientY - steady.y) > STEADY_PX)
         this.steady = {x: event.clientX, y: event.clientY, since: performance.now()};
-      this.explore();
     });
     const letGo = (chosen: boolean) => (event: PointerEvent) => {
       if (!this.drag || event.pointerId !== this.drag.id) return;
@@ -349,18 +348,19 @@ export class Globe {
     }, {passive: false});
   }
 
-  /** The station city nearest the mouse, within POINT_PX and on the side
-   * turned to us: its index, or -1. m: rotation(); sizes in device px. */
-  point(m: number[], width: number, height: number, radius: number, dpr: number): number {
-    if (!this.pointer || this.drag) return -1;
-    let nearest = -1, best = POINT_PX;
+  /** The station city nearest a point (CSS px in the canvas), within
+   * `within` CSS px and on the side turned to us: its index, or -1.
+   * m: rotation(); sizes in device px. */
+  nearest(m: number[], width: number, height: number, radius: number, dpr: number,
+          at: {x: number; y: number}, within: number): number {
+    let nearest = -1, best = within;
     this.stations.forEach(({vector: v}, i) => {
       const z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];   // world -> view: m transposed
       if (z <= 0) return;
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
-      const d = Math.hypot((width / 2 + x * radius) / dpr - this.pointer!.x,
-                           (height - this.centreY - y * radius) / dpr - this.pointer!.y);
+      const d = Math.hypot((width / 2 + x * radius) / dpr - at.x,
+                           (height - this.centreY - y * radius) / dpr - at.y);
       if (d < best) [nearest, best] = [i, d];
     });
     return nearest;
@@ -377,21 +377,6 @@ export class Globe {
     if (preset === this.toldPoint) return;
     this.toldPoint = preset;
     this.onPoint?.(preset);
-  }
-
-  /** The station city nearest the globe's centre, within explorePx of it: explored. */
-  explore() {
-    // the centre, in the world: view (0, 0, 1), latitude tilt, longitude yaw
-    const c = [Math.sin(this.yaw) * Math.cos(this.tilt), Math.sin(this.tilt),
-               Math.cos(this.yaw) * Math.cos(this.tilt)];
-    // explorePx from the centre, as the cosine of the angle out to it
-    const near = Math.sqrt(1 - Math.min(1, (this.explorePx / this.radiusCss) ** 2));
-    let nearest = -1, best = near;
-    this.stations.forEach((s, i) => {
-      const d = s.vector[0] * c[0] + s.vector[1] * c[1] + s.vector[2] * c[2];
-      if (d > best) [nearest, best] = [i, d];
-    });
-    this.explored = nearest;
   }
 
   /** Held steady LOCK_MS on a station. */
@@ -564,7 +549,13 @@ export class Globe {
     this.radiusCss = radius / dpr;
 
     // the city the mouse points at: it moves under it as the globe turns
-    this.pointed = this.point(m, width, height, radius, dpr);
+    this.pointed = this.pointer && !this.drag
+      ? this.nearest(m, width, height, radius, dpr, this.pointer, POINT_PX) : -1;
+    // held: the city nearest the aim, the middle of the canvas's part on the
+    // screen (it runs on under a phone's browser bars), not the globe's
+    const screenBottom = (window.visualViewport?.height ?? window.innerHeight) - size.top;
+    const aim = {x: width / 2 / dpr, y: Math.min(height / dpr, screenBottom) / 2};
+    if (this.drag) this.explored = this.nearest(m, width, height, radius, dpr, aim, this.explorePx);
     canvas.classList.toggle("pointing", this.pointed >= 0);   // no cursor over its blinking
     this.tellPoint(this.pointed >= 0 ? this.cityPreset(this.pointed) : null);
     const selected = this.selected();
@@ -604,7 +595,7 @@ export class Globe {
       gl.uniform3f(u.uRedDot, Math.floor((width / 2 + x * radius - ox) / pitch),
                    Math.floor((centreY + y * radius - oy) / pitch), z > 0 && recOn ? 1 : 0);
     } else if (this.drag) {
-      gl.uniform3f(u.uRedDot, Math.floor((width / 2 - ox) / pitch), Math.floor((centreY - oy) / pitch), 1);
+      gl.uniform3f(u.uRedDot, Math.floor((aim.x * dpr - ox) / pitch), Math.floor((height - aim.y * dpr - oy) / pitch), 1);
     } else {
       gl.uniform3f(u.uRedDot, 0, 0, 0);
     }
