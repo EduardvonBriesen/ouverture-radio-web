@@ -200,7 +200,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
    words, its website; scrolls when long */
 .info {
   height: 100%;
-  padding-right: 6ch;       /* clear of the INFO / GLOBE key */
+  padding-top: 2em;         /* below the GLOBE and INFO keys */
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -228,13 +228,18 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .info-link:hover,
 .info-link:focus-visible { color: var(--lcd); outline: none; }
 
-/* the INFO / GLOBE key: the top right corner, named for what it switches to */
-.info-key {
+/* the GLOBE and INFO keys: side by side in the top right corner, the view
+   shown lit */
+.views {
   position: absolute;
-  top: -6px;
+  top: -4px;
   right: -8px;
-  padding: 6px 8px;
+  display: flex;
 }
+
+.views button { padding: 4px 8px; }
+
+.views button[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
 
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */

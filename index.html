@@ -46,7 +46,7 @@
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
     <!-- the bottom third: the dot-matrix globe with the station cities, or
-         the station's info (the INFO / GLOBE key in its corner switches) -->
+         the station's info (the GLOBE and INFO keys in its corner choose) -->
     <div class="globe-box">
       <canvas id="globe" class="globe" aria-hidden="true"></canvas>
       <section id="info" class="info" aria-label="Station info" hidden>
@@ -55,7 +55,10 @@
         <p id="info-text" class="info-text"></p>
         <a id="info-link" class="info-link" target="_blank" rel="noopener"></a>
       </section>
-      <button type="button" id="info-key" class="info-key" aria-controls="info">INFO</button>
+      <nav class="views" aria-label="View">
+        <button type="button" data-view="globe" aria-pressed="true">GLOBE</button>
+        <button type="button" data-view="info" aria-controls="info" aria-pressed="false">INFO</button>
+      </nav>
     </div>
   </main>
 

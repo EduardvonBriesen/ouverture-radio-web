@@ -169,7 +169,8 @@ let infoSignature = "";
 function renderInfo(preset) {
   $("info").hidden = !showInfo;
   $("globe").hidden = showInfo || !globeShown;
-  $("info-key").textContent = showInfo ? "GLOBE" : "INFO";   // what it switches to
+  for (const button of document.querySelectorAll(".views button"))
+    button.setAttribute("aria-pressed", String((button.dataset.view === "info") === showInfo));
   if (!showInfo) return;
   const station = state.stations.find(s => s.preset === preset);
   const signature = JSON.stringify(station ?? null);
@@ -400,9 +401,11 @@ $("continents").addEventListener("click", event => {
   chooseContinent(button.dataset.continent);
 });
 
-$("info-key").addEventListener("click", event => {
-  press(event.currentTarget);
-  showInfo = !showInfo;
+document.querySelector(".views").addEventListener("click", event => {
+  const button = event.target.closest("button[data-view]");
+  if (!button) return;
+  press(button);
+  showInfo = button.dataset.view === "info";
   render();
 });
 
