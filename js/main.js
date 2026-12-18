@@ -175,6 +175,16 @@ function fitHeight() {
   document.documentElement.style.setProperty("--screen-h", `${Math.round(height)}px`);
 }
 
+// --- the text's dots on whole screen pixels ----------------------------------------
+// The text font's dot is 1/8 em: about 1.5 CSS px, rounded to screen pixels,
+// so the dots stay sharp squares (2 px on a plain screen, 1.5 on a 2x one).
+
+function fitText() {
+  const dpr = window.devicePixelRatio || 1;
+  const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
+  document.documentElement.style.setProperty("--dot", `${dot}px`);
+}
+
 // --- wiring --------------------------------------------------------------------------
 
 document.addEventListener("click", event => {
@@ -201,10 +211,11 @@ list.addEventListener("focusout", () => globe.hover(null));
 
 window.visualViewport?.addEventListener("resize", fitHeight);
 window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
-window.addEventListener("resize", () => { fitHeight(); display.resize(); });
+window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
 fitHeight();
+fitText();
 display.resize();
 poll();
 setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);

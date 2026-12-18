@@ -2,6 +2,14 @@
    display, the station list, and a dot-matrix globe in the bottom third, in
    square yellow-green pixels. One screen high; only the list scrolls. */
 
+/* the display's 5x7 dots as a font (tools/make-radio-web-font.py): a dot is
+   1/8 em, a character 6 dots wide, a line 8 */
+@font-face {
+  font-family: "Dot5x7";
+  src: url("dot5x7.woff") format("woff");
+  font-display: block;
+}
+
 :root {
   --bg: #000;
   --text: #b0b0b0;
@@ -10,7 +18,9 @@
   --lcd: #b4e45a;           /* lit pixels, like the Ouverture's LCD: display and globe */
   --lcd-off: #121a09;       /* unlit pixels */
   --sel: #ff2a1a;           /* the station hovered or playing, on the globe */
-  --mono: "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
+  --mono: "Dot5x7", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
+  /* the text's dot: whole screen pixels (--dot, set by main.js), about 1.5 px */
+  --font-size: calc(var(--dot, 1.5px) * 8);
   /* the globe's height: a third of the visible height (--screen-h, set by main.js) */
   --globe-h: calc(var(--screen-h, 100dvh) / 3);
 }
@@ -31,7 +41,7 @@ body {
   height: 100dvh;           /* main.js sets the visible height exactly */
   padding: max(20px, env(safe-area-inset-top)) 16px 0;
   color: var(--text);
-  font: 14px/1.6 var(--mono);
+  font: var(--font-size)/1.5 var(--mono);   /* lines of 12 dots */
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -176,7 +186,7 @@ button.pressed { background: var(--hi); color: var(--bg); }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(var(--globe-h) + 6px + 1.6em);   /* the globe, its margin, the rule's line */
+  bottom: calc(var(--globe-h) + 6px + 1.5em);   /* the globe, its margin, the rule's line */
   padding: 4px 0;
   background: var(--bg);
   white-space: pre;
