@@ -309,7 +309,7 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
     line1 = station ? `${pad(station.preset)} ${station.name}` : "N.RADIO";
     const city = station?.city || state.source;
     line2 = pending ? "TUNING..."
-          : state.playing ? state.title || city
+          : state.playing ? (station ? withoutStation(state.title, station.name) : state.title) || city
           : "STOP";
     if (station) title = state.playing && !pending && state.title ? withStation(state.title, station.name) : `${title} / ${station.name}`;
   } else if (state.airplay) {
@@ -336,14 +336,34 @@ function withStation(show: string, name: string) {
   show = show.trim();
   if (/^[\p{P}\p{S}]/u.test(show)) return `${name} ${show}`;   // the name always before a separator
   // the name as words of its own ("Jazzafip" is not FIP)
-  const words = fold(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  if (new RegExp(`(^|[^\\p{L}\\p{N}])${words}($|[^\\p{L}\\p{N}])`, "u").test(fold(show))) return show;
+  if (new RegExp(`(^|[^\\p{L}\\p{N}])${asWords(name)}($|[^\\p{L}\\p{N}])`, "u").test(fold(show))) return show;
   return `${name} - ${show}`;
+}
+
+/** The station's title on the display, under its name: without the name
+ * or the separators it starts with ("NTS 1 - Deep Medi": "Deep Medi"). */
+function withoutStation(show: string, name: string) {
+  const lead = new RegExp(`^(?:[\\p{P}\\p{S}\\s]+|${escapeRegExp(name)}(?![\\p{L}\\p{N}]))+`, "iu");
+  return show.replace(lead, "").trim();
+}
+
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+/** A station's name, folded (no case, no accents), for a pattern. */
+function asWords(name: string) {
+  return escapeRegExp(fold(name));
 }
 console.assert(withStation("NTS 1 - Deep Medi", "NTS 1") === "NTS 1 - Deep Medi"
   && withStation("Club Jazzafip", "FIP") === "FIP - Club Jazzafip"
   && withStation("| news", "FM4") === "FM4 | news"
   && withStation("- FM4 Morgen", "FM4") === "FM4 - FM4 Morgen", "withStation");
+console.assert(withoutStation("NTS 1 - DEEP MEDI - 2026 Wrap", "NTS 1") === "DEEP MEDI - 2026 Wrap"
+  && withoutStation("| news", "FM4") === "news"
+  && withoutStation("- FM4 Morgen", "FM4") === "Morgen"
+  && withoutStation("Club Jazzafip", "FIP") === "Club Jazzafip"
+  && withoutStation("FIPSTER", "FIP") === "FIPSTER"
+  && withoutStation("radio raheem: Ève", "Radio Raheem") === "Ève", "withoutStation");
 
 /** The display's lines while a preset number is typed: the station it
  * names (on top, as every station), and the digits. */
