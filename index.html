@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/src/style.css">
   <script>
     // Before the first paint, so that nothing moves or flashes when main.js
-    // runs: the view from the address (#globe, #info, #notes, #setup), the text's
+    // runs: the view from the address (#globe, #info, #notes), the text's
     // dot, the visible height and the display's height, as main.js
     // (fitText, fitHeight) and matrix.js (resize) set them later: keep in step.
     (() => {
@@ -40,7 +40,7 @@
         viewport.content += ", maximum-scale=1";
       }
       const view = location.hash.slice(1);
-      root.dataset.view = ["info", "notes", "setup"].includes(view) ? view : "globe";
+      root.dataset.view = ["info", "notes"].includes(view) ? view : "globe";
       const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
       root.style.setProperty("--dot", `${dot}px`);
       const height = window.visualViewport?.height ?? window.innerHeight;
@@ -100,21 +100,10 @@
                autocomplete="off" enterkeyhint="search" aria-label="Search the notes: title, date, station, note"></p>
         <ol id="notes-list" class="notes-list"></ol>
       </section>
-      <section id="setup" class="setup" aria-label="Setup">
-        <p class="setup-head">SETUP</p>
-        <div class="setup-body">
-          <p class="setup-label">the songs noted, in</p>
-          <p id="setup-music" class="setup-music" role="group" aria-label="Streaming service">
-            <button type="button" data-service="apple" aria-pressed="true">APPLE MUSIC</button>
-            <button type="button" data-service="spotify" aria-pressed="false">SPOTIFY</button>
-          </p>
-        </div>
-      </section>
       <nav class="views" aria-label="View">
         <button type="button" data-view="globe" aria-pressed="true">GLOBE</button>
         <button type="button" data-view="info" aria-controls="info" aria-pressed="false">INFO</button>
         <button type="button" data-view="notes" aria-controls="notes" aria-pressed="false">NOTES</button>
-        <button type="button" data-view="setup" aria-controls="setup" aria-pressed="false">SETUP</button>
       </nav>
     </div>
   </main>

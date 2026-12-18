@@ -49,13 +49,14 @@ let pointedPreset: number | null = null;   // the station the mouse points at on
 let previewing: number | null = null;      // playing as the mouse points at it on the globe, not chosen
 // below the list: globe, info or notes; in the address as #globe,
 // #info, #notes (a link or a reload opens the same)
-const VIEWS = ["globe", "info", "notes", "setup"];
+const VIEWS = ["globe", "info", "notes"];
 const viewFromHash = () => VIEWS.find(v => location.hash === `#${v}`) ?? "globe";
 let view = viewFromHash();
 let notes: Note[] = [];             // the songs noted, newest first (/api/notes)
-// the songs noted open in this streaming service (SETUP), kept in the browser
+// the streaming service the songs noted open in: the one first chosen, kept
+// in the browser; until then, both
 const SERVICE_KEY = "radio-web-service";
-let service = localStorage.getItem(SERVICE_KEY) === "spotify" ? "spotify" : "apple";
+let service = localStorage.getItem(SERVICE_KEY);
 let notesRev: string | null = null;                // the state's "notes" when they were fetched
 
 // the list's filters, each on its own, together (the favorites of one
@@ -764,26 +765,27 @@ function renderNotes() {
     // the show, when the station's title was its name; still identifying
     if (n.show) meta.append(` / ${n.show}`);
     if (n.status === "identifying" && n.title) meta.append(" / identifying...");
-    // the song in the streaming service (SETUP), to add there (Shazam's
-    // title matches best); Spotify searches only with a login: its search
+    // the song in the streaming service, to add there (Shazam's title
+    // matches best); Spotify searches only with a login: its search
     const song = !n.status && (n.identified || n.title);
     if (song) {
       const term = encodeURIComponent(song.replace(" - ", " "));
-      const music = document.createElement("a");
-      music.className = "note-station";
-      music.target = "_blank";
-      music.rel = "noopener";
-      if (service === "spotify") {
-        music.textContent = "spotify";
-        music.href = `https://open.spotify.com/search/${term}`;
-        music.title = `${song} in Spotify`;
-      } else {
-        music.textContent = "apple music";
-        music.href = `https://music.apple.com/search?term=${term}`;
-        music.dataset.music = song;
-        music.title = `${song} in Apple Music`;
+      for (const [id, name, href] of [
+        ["apple", "apple music", `https://music.apple.com/search?term=${term}`],
+        ["spotify", "spotify", `https://open.spotify.com/search/${term}`],
+      ]) {
+        if (service && service !== id) continue;
+        const music = document.createElement("a");
+        music.className = "note-station";
+        music.target = "_blank";
+        music.rel = "noopener";
+        music.textContent = name;
+        music.href = href;
+        music.title = `${song} in ${name === "spotify" ? "Spotify" : "Apple Music"}`;
+        music.dataset.service = id;
+        if (id === "apple") music.dataset.music = song;
+        meta.append(" / ", music);
       }
-      meta.append(" / ", music);
     }
     item.querySelector<HTMLInputElement>(".note-text")!.value = n.note || "";
     return item;
@@ -854,8 +856,15 @@ input("notes-search").addEventListener("keydown", event => {
   }
 });
 
-// the station of a note: plays it; its song: in Apple Music
+// the station of a note: plays it; its song: in the streaming service,
+// the first one chosen from now on
 $("notes-list").addEventListener("click", event => {
+  const chosen = (event.target as Element).closest<HTMLElement>("a[data-service]");
+  if (chosen && !service) {
+    service = chosen.dataset.service!;
+    localStorage.setItem(SERVICE_KEY, service);
+    setTimeout(renderNotes);        // after the click: the link opens first
+  }
   const music = (event.target as Element).closest<HTMLAnchorElement>("a[data-music]");
   if (music) {
     event.preventDefault();
@@ -967,22 +976,6 @@ function showView() {
 
 window.addEventListener("hashchange", () => setView(viewFromHash()));
 
-// SETUP: the streaming service the songs noted open in
-$("setup-music").addEventListener("click", event => {
-  const button = (event.target as Element).closest<HTMLElement>("button[data-service]");
-  if (!button) return;
-  press(button);
-  service = button.dataset.service!;
-  localStorage.setItem(SERVICE_KEY, service);
-  showService();
-  renderNotes();
-});
-
-function showService() {
-  for (const button of document.querySelectorAll<HTMLElement>("#setup-music button"))
-    button.setAttribute("aria-pressed", String(button.dataset.service === service));
-}
-
 const list = $("stations");
 const hovered = (event: Event) => (event.target as Element).closest<HTMLElement>(".station")?.dataset.preset;
 function hover(preset: number | null) {            // on the globe, and in the info (render)
@@ -1059,6 +1052,5 @@ fitText();
 display.resize();
 spreadKeys();
 showView();
-showService();
 const watch = watchState(onState, () => showMessage("no connection"));
 setInterval(render, RENDER_MS);
