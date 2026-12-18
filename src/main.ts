@@ -963,6 +963,13 @@ window.visualViewport?.addEventListener("resize", fitHeight);
 // browser sends no resize after it)
 document.addEventListener("focusout", () => setTimeout(fitHeight, 300));
 window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
+// the page at its top, always (a phone's runs on below the screen): not
+// where it was left on a reload, nor scrolled by Safari (a field typed in
+// may be scrolled to for the keyboard)
+history.scrollRestoration = "manual";
+window.addEventListener("scroll", () => {
+  if (!typing() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0);
+});
 window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); spreadKeys(); render(); });
 document.fonts.ready.then(spreadKeys);   // measured in the font's characters
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
