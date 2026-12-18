@@ -452,7 +452,8 @@ async function toggleNote() {
   if (!song) return showMessage("nothing playing to note");
   const noted = notedNote(song);
   flashText(noted ? "NOTE REMOVED" : song.title ? "NOTED" : "IDENTIFYING...");
-  setNotes(await changeNotes(noted ? {remove: noted.id} : {add: song}));
+  if (noted) removeNote(noted.id);
+  else setNotes(await changeNotes({add: song}));
 }
 
 $("note").addEventListener("click", event => {
@@ -477,7 +478,7 @@ function setNotes(list) {
   // a song identified since: its title on the display for a while
   const found = list.find(n => n.title && notes.some(o => o.id === n.id && o.status === "identifying"));
   if (found) flash = {text: found.title, until: Date.now() + FOUND_MS};
-  notes = list;
+  notes = list.filter(n => !removing.has(n.id));   // a poll's list from before a removal
   renderNotes();
   render();
 }
@@ -494,7 +495,7 @@ let notesSignature = "";
 function renderNotes() {
   const list = $("notes-list");
   // not while a note is typed: the list again when it is left (focusout)
-  if (list.contains(document.activeElement)) return;
+  if (list.contains(document.activeElement) && document.activeElement.matches("input")) return;
   const signature = JSON.stringify(notes);
   if (signature === notesSignature) return;
   notesSignature = signature;
@@ -519,13 +520,26 @@ function renderNotes() {
   }
 }
 
-// remove: x
+// remove: at once on the page, then on the Pi; back if the Pi failed
+const removing = new Set();         // ids removed here, the Pi not done yet
+async function removeNote(id) {
+  removing.add(id);
+  setNotes(notes);                  // without it (setNotes leaves out removing)
+  const list = await changeNotes({remove: id});
+  removing.delete(id);
+  if (list) setNotes(list);
+  else {
+    showMessage("not removed");
+    loadNotes(null);
+  }
+}
+
 $("notes-list").addEventListener("click", event => {
   const button = event.target.closest(".note-del");
   const id = button?.closest("li")?.dataset.id;
   if (!id) return;
   press(button);
-  changeNotes({remove: id}).then(setNotes);
+  removeNote(id);
 });
 
 // a note: kept when left or on Enter
