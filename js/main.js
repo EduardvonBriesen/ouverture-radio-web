@@ -40,7 +40,7 @@ let showInfo = false;               // the station's info in the globe's place
 // the list's continent filter: "" for all; kept in the browser
 const CONTINENTS = [["Europe", "EU"], ["North America", "NA"], ["South America", "SA"],
                     ["Africa", "AF"], ["Asia", "AS"], ["Oceania", "OC"]];
-let continent = "";
+let continent = "";                // or "*": the favorites
 try { continent = localStorage.getItem("continent") || ""; } catch {}
 
 function createGlobe() {
@@ -98,7 +98,8 @@ function choose(preset) {
 
 let listSignature = "";
 function renderStationList(stations) {
-  const signature = JSON.stringify(stations);
+  // favorites change on the rows (markStations), not by building them anew
+  const signature = JSON.stringify(stations.map(({favorite, ...s}) => s));
   if (signature === listSignature) return;
   listSignature = signature;
   const template = $("station-template");
@@ -109,16 +110,18 @@ function renderStationList(stations) {
     button.querySelector(".name").textContent = `${pad(s.preset)}  ${s.name}`;
     button.querySelector(".city").textContent = s.city || "";
     item.dataset.continent = s.continent || "";
+    item.querySelector(".fav").dataset.fav = s.preset;
     return item;
   }));
   renderContinents(stations);
 }
 
-/** The continent keys: all, then those with stations, in CONTINENTS' order. */
+/** The continent keys: all, then those with stations, in CONTINENTS' order,
+ * then * for the favorites. */
 function renderContinents(stations) {
   const present = new Set(stations.map(s => s.continent).filter(Boolean));
   const keys = CONTINENTS.filter(([name]) => present.has(name));
-  if (!present.has(continent)) continent = "";
+  if (continent !== "*" && !present.has(continent)) continent = "";
   const key = (name, label, title) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -130,6 +133,7 @@ function renderContinents(stations) {
   $("continents").replaceChildren(...(keys.length < 2 ? [] : [
     key("", "ALL", "All continents"),
     ...keys.map(([name, label]) => key(name, label, name)),
+    key("*", "*", "Favorites"),
   ]));
   filterStations();
 }
@@ -137,7 +141,8 @@ function renderContinents(stations) {
 /** Show the stations of the chosen continent; light its key. */
 function filterStations() {
   for (const item of $("stations").children)
-    item.hidden = Boolean(continent) && item.dataset.continent !== continent;
+    item.hidden = continent === "*" ? item.dataset.favorite !== "true"
+                : Boolean(continent) && item.dataset.continent !== continent;
   for (const button of $("continents").children)
     button.setAttribute("aria-pressed", String(button.dataset.continent === continent));
 }
@@ -150,6 +155,14 @@ function chooseContinent(name) {
 }
 
 function markStations(preset, radio, typed) {
+  const favorite = new Set(state.stations.filter(s => s.favorite).map(s => s.preset));
+  for (const star of $("stations").querySelectorAll(".fav")) {
+    const on = favorite.has(Number(star.dataset.fav));
+    star.setAttribute("aria-pressed", String(on));
+    star.setAttribute("aria-label", on ? "Favorite (tap to remove)" : "Make a favorite");
+    star.closest("li").dataset.favorite = String(on);
+  }
+  filterStations();                 // the favorites shown change with them
   for (const button of $("stations").querySelectorAll(".station")) {
     const selected = radio && Number(button.dataset.preset) === preset;
     const explored = explore?.preset === Number(button.dataset.preset);
@@ -180,6 +193,11 @@ function renderInfo(preset) {
   $("info-name").textContent = station ? `${pad(station.preset)}  ${station.name}` : "NO STATION";
   $("info-place").textContent = station ? [station.city, station.continent].filter(Boolean).join(" / ") : "";
   $("info-text").textContent = station?.description ?? "";
+  const fav = $("info-fav");
+  fav.hidden = !station;
+  fav.dataset.fav = station?.preset ?? "";
+  fav.setAttribute("aria-pressed", String(Boolean(station?.favorite)));
+  fav.setAttribute("aria-label", station?.favorite ? "Favorite (tap to remove)" : "Make a favorite");
   const link = $("info-link");
   const website = /^https?:\/\//.test(station?.website ?? "") ? station.website : "";
   link.hidden = !website;
@@ -392,6 +410,24 @@ document.addEventListener("keydown", event => {
   }
   event.preventDefault();
   render();
+});
+
+// --- favorites: the star on a row, and the FAVORITE key in the info ---------------
+
+/** Make a station a favorite, or no longer; shown at once, kept on the Pi. */
+function toggleFavorite(preset) {
+  const station = state?.stations.find(s => s.preset === preset);
+  if (!station) return;
+  station.favorite = !station.favorite;
+  send(`${station.favorite ? "favorite" : "unfavorite"} ${preset}`);
+  render();
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("button[data-fav]");
+  if (!button || !button.dataset.fav) return;
+  press(button);
+  toggleFavorite(Number(button.dataset.fav));
 });
 
 $("continents").addEventListener("click", event => {

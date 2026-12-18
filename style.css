@@ -140,6 +140,27 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   padding: 3px 0;
 }
 
+/* a row: the station's key, and its star at the end */
+.stations li {
+  display: flex;
+  align-items: baseline;
+}
+
+.stations li[hidden] { display: none; }   /* filtered out (display: flex would show it) */
+
+.station { flex: 1; min-width: 0; }
+
+/* the star: grey as the city, lit for a favorite; easy to tap */
+.fav {
+  padding: 3px 0 3px 2ch;
+  color: var(--dim);
+}
+
+.fav:hover,
+.fav:focus-visible { color: var(--text); }
+
+.fav[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
+
 .station .name {
   flex: 1;
   overflow: hidden;
@@ -200,7 +221,6 @@ button.pressed { background: var(--lcd); color: var(--bg); }
    words, its website; scrolls when long */
 .info {
   height: 100%;
-  padding-top: 2em;         /* below the GLOBE and INFO keys */
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -210,7 +230,16 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .info p { margin: 0 0 1.5em; }
 
-.info-name { color: var(--lcd); }
+/* the name, its star right after it; on the line of the GLOBE and INFO
+   keys, clear of them */
+.info-name {
+  display: flex;
+  align-items: baseline;
+  padding-right: calc(10ch + 24px);
+  color: var(--lcd);
+}
+
+.info-name .fav { padding: 0 0 0 1ch; }
 
 .info-place {
   color: var(--dim);

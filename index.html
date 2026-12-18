@@ -50,7 +50,7 @@
     <div class="globe-box">
       <canvas id="globe" class="globe" aria-hidden="true"></canvas>
       <section id="info" class="info" aria-label="Station info" hidden>
-        <p id="info-name" class="info-name"></p>
+        <p class="info-name"><span id="info-name"></span><button type="button" id="info-fav" class="fav" aria-pressed="false">*</button></p>
         <p id="info-place" class="info-place"></p>
         <p id="info-text" class="info-text"></p>
         <a id="info-link" class="info-link" target="_blank" rel="noopener"></a>
@@ -68,6 +68,7 @@
         <span class="name"></span>
         <span class="city"></span>
       </button>
+      <button type="button" class="fav" aria-pressed="false">*</button>
     </li>
   </template>
 </body>
