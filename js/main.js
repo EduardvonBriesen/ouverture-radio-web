@@ -434,7 +434,9 @@ $("continents").addEventListener("click", event => {
   const button = event.target.closest("button[data-continent]");
   if (!button) return;
   press(button);
-  chooseContinent(button.dataset.continent);
+  // the filter shown, pressed again: back to all
+  const name = button.dataset.continent;
+  chooseContinent(name === continent ? "" : name);
 });
 
 document.querySelector(".views").addEventListener("click", event => {
