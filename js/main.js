@@ -553,11 +553,11 @@ function renderNotes() {
   const signature = JSON.stringify(notes);
   if (signature === notesSignature) return;
   notesSignature = signature;
-  $("notes-count").textContent = notes.length === 1 ? "1 SONG NOTED" : `${notes.length} SONGS NOTED`;
   const template = $("note-template");
   list.replaceChildren(...notes.map(n => {
     const item = template.content.firstElementChild.cloneNode(true);
     item.dataset.id = n.id;
+    item.dataset.search = noteSearchText(n);
     const name = item.querySelector(".note-name");
     name.textContent = n.title || (n.status === "identifying" ? "identifying..." : "not recognised");
     name.classList.toggle("untitled", !n.title);
@@ -590,13 +590,52 @@ function renderNotes() {
     item.querySelector(".note-text").value = n.note || "";
     return item;
   }));
-  if (!notes.length) {
-    const empty = document.createElement("li");
-    empty.className = "notes-empty";
-    empty.textContent = "Press NOTE while a song plays to keep it here.";
-    list.append(empty);
-  }
+  const empty = document.createElement("li");
+  empty.className = "notes-empty";
+  empty.textContent = notes.length ? "No note matches." : "Press NOTE while a song plays to keep it here.";
+  list.append(empty);
+  filterNotes();
 }
+
+// --- the search, in the notes' first line ------------------------------------------
+// Words typed, each somewhere in a note: its titles (the station's, Shazam's,
+// the show), date ("18 dec", "2026-12-18", "15:15"), station or note. Case
+// and accents do not count.
+
+const fold = text => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function noteSearchText(n) {
+  const t = new Date(n.time);
+  const date = isNaN(t) ? "" : `${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  return fold([n.title, n.heard, n.identified, n.show, n.station, n.note, date, (n.time || "").slice(0, 10)].join("\n"));
+}
+
+/** Show the notes that match the search; a line when none does. */
+function filterNotes() {
+  const words = fold($("notes-search").value).split(/\s+/).filter(Boolean);
+  let shown = 0;
+  for (const item of $("notes-list").children) {
+    if (item.classList.contains("notes-empty")) continue;
+    item.hidden = !words.every(w => item.dataset.search.includes(w));
+    if (!item.hidden) shown++;
+  }
+  const empty = $("notes-list").querySelector(".notes-empty");
+  if (empty) empty.hidden = shown > 0;
+}
+
+$("notes-search").addEventListener("input", () => {
+  filterNotes();
+  $("notes-list").scrollTop = 0;
+});
+$("notes-search").addEventListener("keydown", event => {
+  if (event.key === "Escape" && event.target.value) {   // clear, then leave
+    event.target.value = "";
+    filterNotes();
+    event.preventDefault();
+  } else if (event.key === "Enter" || event.key === "Escape") {
+    event.target.blur();
+  }
+});
 
 // the station of a note: plays it
 $("notes-list").addEventListener("click", event => {

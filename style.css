@@ -241,7 +241,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 :root[data-view="notes"] .notes { display: flex; }
 
 /* the station's info and the notes, in the globe's place, alike: the first
-   line stays (the station's name; the count), what is below it scrolls by
+   line stays (the station's name; the search), what is below it scrolls by
    itself (city / continent, its own words, its website; the songs) */
 .info,
 .notes {
@@ -297,6 +297,12 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 /* the notes: the songs noted, newest first; x removes one, the line below
    it is the note, typed in place */
 .notes-head { color: var(--dim); }
+
+/* the search: as a note's field, the whole line up to the view keys */
+#notes-search { flex: 1; min-width: 0; text-transform: uppercase; }
+
+#notes-search::-webkit-search-decoration,
+#notes-search::-webkit-search-cancel-button { -webkit-appearance: none; }
 
 .notes-list {
   margin: 0;
@@ -362,11 +368,6 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 .note-text::placeholder { color: var(--dim); opacity: 1; }
 
 .note-text:focus { color: var(--lcd); }
-
-/* a phone zooms into a field with text under 16 px: these dots a bit larger */
-@media (pointer: coarse) {
-  .note-text { font-size: max(16px, var(--font-size)); }
-}
 
 .notes-empty { color: var(--dim); }
 
