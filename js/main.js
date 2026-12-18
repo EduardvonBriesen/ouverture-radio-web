@@ -356,9 +356,15 @@ async function onState(next) {
 
 // --- the page as high as what is visible -------------------------------------------
 // vh/dvh do not match it everywhere (a phone's address bar), so the list
-// would not end at the screen's bottom.
+// would not end at the screen's bottom. Not while a field is typed in: a
+// phone's keyboard would squeeze the whole page into what it leaves; the
+// page stays, the browser scrolls the field into view, and back after.
+
+const typing = () => document.activeElement?.matches("input, textarea") ?? false;
 
 function fitHeight() {
+  if (typing()) return;
+  if (window.scrollY || window.scrollX) window.scrollTo(0, 0);   // scrolled for the keyboard
   const height = window.visualViewport?.height ?? window.innerHeight;
   document.body.style.height = `${Math.round(height)}px`;
   document.documentElement.style.setProperty("--screen-h", `${Math.round(height)}px`);
@@ -713,6 +719,9 @@ list.addEventListener("pointerleave", () => { edgeSpeed = 0; });
 list.addEventListener("focusout", () => hover(null));
 
 window.visualViewport?.addEventListener("resize", fitHeight);
+// the keyboard gone: the page as high as the screen again (when the
+// browser sends no resize after it)
+document.addEventListener("focusout", () => setTimeout(fitHeight, 300));
 window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
 window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
