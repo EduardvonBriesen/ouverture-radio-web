@@ -187,6 +187,25 @@ function renderContinents(stations: Station[]) {
   ]), key({random: ""}, "?", "A random station"),
       key({favorites: ""}, "*", "Favorites only"));
   filterStations();
+  spreadKeys();
+}
+
+/** The keys spread over their rows as justified monospaced text: every gap
+ * whole characters (the wider gaps first), so each key's text stays on the
+ * page's grid of characters (a character: 6 of the font's 8 dots an em). */
+function spreadKeys() {
+  for (const row of document.querySelectorAll<HTMLElement>(".keys, .continents")) {
+    const keys = ([...row.children] as HTMLElement[]).filter(k => !k.hidden);
+    keys.forEach(k => { k.style.marginLeft = ""; });
+    const ch = parseFloat(getComputedStyle(row).fontSize) * 6 / 8;
+    const chars = (el: Element) => Math.round(el.getBoundingClientRect().width / ch);
+    const gaps = keys.length - 1;
+    if (gaps < 1) continue;
+    const free = Math.max(0, chars(row) - keys.reduce((n, k) => n + chars(k), 0));
+    keys.slice(1).forEach((k, i) => {
+      k.style.marginLeft = `${Math.floor(free / gaps) + (i < free % gaps ? 1 : 0)}ch`;
+    });
+  }
 }
 
 /** Show the stations the filters let through; light their keys. */
@@ -915,7 +934,8 @@ window.visualViewport?.addEventListener("resize", fitHeight);
 // browser sends no resize after it)
 document.addEventListener("focusout", () => setTimeout(fitHeight, 300));
 window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
-window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); });
+window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); spreadKeys(); });
+document.fonts.ready.then(spreadKeys);   // measured in the font's characters
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
 
 
@@ -924,6 +944,7 @@ installHoverSound($("sound"));
 fitHeight();
 fitText();
 display.resize();
+spreadKeys();
 showView();
 const watch = watchState(onState, () => showMessage("no connection"));
 setInterval(render, RENDER_MS);

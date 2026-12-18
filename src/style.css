@@ -61,6 +61,21 @@ a[href] { cursor: var(--cursor); }
   height: 100%;
 }
 
+/* one grid of characters for all the text: the page whole characters wide
+   (a character is 6 of the font's dots: the rules' dashes end with a whole
+   one), its left edge on a whole dot (screen pixels: sharp), centred as
+   near as that allows; every key, gap and indent within whole or half
+   characters (keys: half a character of padding either side) */
+@supports (width: round(down, 1px, 1px)) {
+  body { justify-content: flex-start; }
+
+  .page {
+    --page-w: round(down, min(100%, 560px), 1ch);
+    width: var(--page-w);
+    margin-left: round(down, calc((100% - var(--page-w)) / 2), var(--dot, 1px));
+  }
+}
+
 .page > * { flex: none; }
 
 .head {
@@ -89,8 +104,8 @@ a[href] { cursor: var(--cursor); }
    padding taken back, so the head is no higher and it lines up at the right */
 .sound-key {
   float: right;
-  margin: -4px -8px;
-  padding: 4px 8px;
+  margin: -4px -.5ch;
+  padding: 4px .5ch;
 }
 
 #sound[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
@@ -219,6 +234,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .station .city {
   max-width: 45%;
+  max-width: round(down, 45%, 1ch);   /* cut at a whole character */
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--dim);
@@ -326,7 +342,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .notes-head {
   display: flex;
   align-items: baseline;
-  padding-right: calc(15ch + 32px);
+  padding-right: 18ch;
   color: var(--lcd);
 }
 
@@ -450,11 +466,11 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 .views {
   position: absolute;
   top: -4px;
-  right: -8px;
+  right: -.5ch;
   display: flex;
 }
 
-.views button { padding: 4px 8px; }
+.views button { padding: 4px .5ch; }
 
 /* the view shown, lit (from the root, as the view itself) */
 :root[data-view="globe"] .views [data-view="globe"]:not(:active, .pressed),
@@ -466,22 +482,23 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 
 /* the two rows of controls: the keys, and the continents below the rule;
    spread over the list's width, styled alike; the side margins take the
-   buttons' padding back, so the first and last line up with the rest */
+   buttons' padding back, so the first and last line up with the rest.
+   main.js (spreadKeys) makes every gap whole characters */
 .keys,
 .continents {
   display: flex;
   justify-content: space-between;
-  margin: 0 -8px;
+  margin: 0 -.5ch;
 }
 
 .keys button,
-.continents button { padding: 4px 8px; }
+.continents button { padding: 4px .5ch; }
 
 /* the continents' row is there before its keys come with the stations */
 .continents { min-height: calc(1.5em + 8px); }
 
 /* START and STOP in the same room: the keys stay put when it changes */
-#playpause { min-width: calc(5ch + 16px); }
+#playpause { min-width: 6ch; }
 
 /* lit: muted, the song noted, and the continent shown */
 #mute[aria-pressed="true"]:not(:active, .pressed),
