@@ -354,8 +354,8 @@ function showMedia(station: Station | undefined, playing: boolean) {
   const src = station ? globe.artwork(station.preset) : "";
   mediaArt = Boolean(src);
   navigator.mediaSession.metadata = station ? new MediaMetadata({
-    title: station.name, artist: station.city, album: "OUVERTURE/N.RADIO",
-    artwork: src ? [{src, sizes: "512x512", type: "image/png"}] : [],
+    title: `OUVERTURE / N.RADIO / ${station.name}`, artist: station.city,   // as the tab
+    artwork: src ? [{src, sizes: "1024x1024", type: "image/png"}] : [],
   }) : null;
 }
 

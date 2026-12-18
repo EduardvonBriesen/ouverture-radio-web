@@ -7,14 +7,15 @@
 // JavaScript, the icon is favicon.svg.
 //
 // Also the phone's lock screen picture of a station (artwork): the same
-// globe, finer, turned to the station, its red dot in the middle.
+// globe, finer, turned to the station, its red dot in the middle; plain
+// (the land unshaded, no other cities).
 
 import {rotationFor, type Globe, type GlobeColors} from "./globe";
 
 type Rgb = [number, number, number];
 
 const SIZE = 32, DOTS = 10;
-const ART_SIZE = 512, ART_DOTS = 32;    // the lock screen's: 16-pixel squares
+const ART_SIZE = 1024, ART_DOTS = 64;   // the lock screen's: 16-pixel squares
 const ART_GLOBE = 0.88;           // its globe's size, of the picture: a margin round it
 const EVERY_MS = 200;             // while the tab is shown; hidden, as allowed
 
@@ -90,7 +91,7 @@ export class GlobeIcon {
     const {ctx, globe} = this;
     const m = globe.rotation();                     // view -> world, column-major
     const selected = globe.selected();
-    this.paint(ctx, SIZE, DOTS, m, selected, 1, true);
+    this.paint(ctx, SIZE, DOTS, m, selected, {fill: 1, rounded: true, plain: false});
     // the red dot in the middle (the top left of the four), as favicon.svg
     const centre = cell(SIZE, DOTS, DOTS / 2 - 1, DOTS / 2 - 1);
     ctx.fillStyle = css(this.red);
@@ -123,7 +124,7 @@ export class GlobeIcon {
     canvas.width = canvas.height = ART_SIZE;
     const ctx = canvas.getContext("2d")!;
     // square: the lock screen rounds it as it likes
-    this.paint(ctx, ART_SIZE, ART_DOTS, rotationFor(lon, lat), index, ART_GLOBE, false);
+    this.paint(ctx, ART_SIZE, ART_DOTS, rotationFor(lon, lat), index, {fill: ART_GLOBE, rounded: false, plain: true});
     // the station faces us: the dot the middle falls in (the four's top left)
     const dot = cell(ART_SIZE, ART_DOTS, ART_DOTS / 2 - 1, ART_DOTS / 2 - 1);
     ctx.fillStyle = css(this.red);
@@ -134,9 +135,10 @@ export class GlobeIcon {
   /** The globe as dots x dots on a black size x size (rounded corners or
    * not), turned by m (view -> world), `fill` of it across: land lit and
    * shaded to the edge, cities bright, all but the station `selected` (an
-   * index, or -1: the red dot goes there). */
+   * index, or -1: the red dot goes there); plain, the land unshaded and no
+   * cities. */
   paint(ctx: CanvasRenderingContext2D, size: number, dots: number, m: number[], selected: number,
-        fill: number, rounded: boolean) {
+        {fill, rounded, plain}: {fill: number; rounded: boolean; plain: boolean}) {
     const {globe} = this;
     const stations = globe.stations;
     const cellAngle = 2 / dots / fill;              // a pixel, as an angle at the middle
@@ -160,11 +162,11 @@ export class GlobeIcon {
         const wx = m[0] * px + m[3] * py + m[6] * pz;
         const wy = m[1] * px + m[4] * py + m[7] * pz;
         const wz = m[2] * px + m[5] * py + m[8] * pz;
-        const shade = 0.3 + 0.7 * pz;
+        const shade = plain ? 1 : 0.3 + 0.7 * pz;
         const land = globe.isLand(Math.asin(Math.max(-1, Math.min(1, wy))), Math.atan2(wx, wz));
         const near = cellAngle / Math.max(pz, 0.3) * 0.5;
         let city = false;
-        for (let k = 0; !city && k < stations.length; k++) {
+        for (let k = 0; !plain && !city && k < stations.length; k++) {
           if (k === selected) continue;
           const v = stations[k].vector;
           city = Math.acos(Math.max(-1, Math.min(1, wx * v[0] + wy * v[1] + wz * v[2]))) < near;
