@@ -20,7 +20,7 @@ const pad = n => String(n).padStart(2, "0");
 const css = getComputedStyle(document.documentElement);
 const color = name => css.getPropertyValue(name).trim();
 
-const display = new DotMatrix($("display"), {on: color("--led"), off: color("--led-off")});
+const display = new DotMatrix($("display"), {on: color("--lcd"), off: color("--lcd-off")});
 const globe = createGlobe();
 
 let state = null;                   // the last /api/state
@@ -30,7 +30,7 @@ let flash = null;                   // {text, until}: a key's feedback
 function createGlobe() {
   try {
     return new Globe($("globe"), {
-      colors: {on: color("--led"), off: color("--led-off"), selected: color("--sel")},
+      colors: {on: color("--lcd"), off: color("--lcd-off"), selected: color("--sel")},
       pitch: () => display.pitch,
       columnWidth: () => document.querySelector(".page").clientWidth,
     });

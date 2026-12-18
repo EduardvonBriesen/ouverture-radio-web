@@ -1,5 +1,5 @@
 // The globe behind the page: WebGL, drawn as a dot matrix with the
-// display's dot size, pitch and greens.
+// display's square pixels, pitch and colours, locked to screen pixels.
 //
 // One fragment shader over the canvas: each dot cell looks at the point of
 // the globe under its centre. Land lights it (shaded towards the edge), sea
@@ -10,6 +10,9 @@
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-radio-web-assets.py).
 
+import {screenGrid} from "./matrix.js";
+import {GlobeIcon} from "./favicon.js";
+
 const MAX_STATIONS = 64;          // cities (uniform array size): fits phone GPUs too
 const LAND_W = 360, LAND_H = 180;
 const SIZE = 0.45;                // radius, of the page column's width
@@ -18,6 +21,7 @@ const REST_PITCH = 25;            // degrees of tilt when no station is shown
 const SPIN = 0.12;                // radians a second when no station is shown
 const TURN = 0.02;                // left of the way to a station after a second
 const REC_PERIOD = 1.2, REC_ON = 0.6;   // seconds, and the part of it lit
+const MAX_STEP = 2;               // seconds the globe turns on at most in one go
 
 const VERTEX_SHADER = `
 attribute vec2 position;
@@ -26,7 +30,7 @@ void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
 const FRAGMENT_SHADER = `
 precision highp float;
 uniform vec2 uCentre;             // globe centre, device pixels from bottom left
-uniform float uRadius, uPitch, uTime;
+uniform float uRadius, uPitch, uSide, uTime;   // pitch and side: whole device pixels
 uniform mat3 uRotation;           // view -> world
 uniform sampler2D uLand;
 uniform vec3 uStations[${MAX_STATIONS}];
@@ -34,7 +38,6 @@ uniform int uCount, uSelected;
 uniform vec3 uLed, uLedOff, uRed;
 uniform vec3 uRedDot;             // cell x, cell y, shown (1) or not (0)
 const float PI = 3.14159265;
-const float DOT = 0.36;           // as the display's dots
 
 void main() {
   vec2 cell = floor(gl_FragCoord.xy / uPitch);
@@ -60,7 +63,8 @@ void main() {
   if (uRedDot.z > 0.5 && cell == uRedDot.xy)     // exactly one dot, blinking like REC
     color = fract(uTime / ${REC_PERIOD.toFixed(2)}) < ${REC_ON.toFixed(2)} ? uRed : uRed * 0.18;
 
-  if (length(gl_FragCoord.xy - centre) / uPitch > DOT) color = vec3(0.0);
+  vec2 inCell = floor(gl_FragCoord.xy) - cell * uPitch;   // screen pixels into the cell
+  if (max(inCell.x, inCell.y) >= uSide) color = vec3(0.0);   // the gap
   gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -92,9 +96,15 @@ export class Globe {
     this.yaw = radians(10);
     this.tilt = radians(REST_PITCH);
     this.last = performance.now();
+    this.land = null;               // Uint8Array, LAND_W x LAND_H, 255 for land
+
+    // the tab's icon: the same globe, small, also without WebGL
+    const icon = new GlobeIcon(this, colors, {period: REC_PERIOD, on: REC_ON});
+    const land = this.loadLand(landUrl);
+    land.then(() => icon.start(), error => console.error("globe:", error));
 
     const gl = canvas.getContext("webgl", {antialias: false, alpha: false});
-    if (!gl) {                      // no WebGL: no globe
+    if (!gl) {                      // no WebGL: no globe on the page
       canvas.hidden = true;
       return;
     }
@@ -104,15 +114,16 @@ export class Globe {
     gl.uniform3fv(this.uniforms.uLed, rgb(colors.on));
     gl.uniform3fv(this.uniforms.uLedOff, rgb(colors.off));
     gl.uniform3fv(this.uniforms.uRed, rgb(colors.selected));
-    this.loadLand(landUrl).then(
-      () => requestAnimationFrame(now => this.frame(now)),
-      error => console.error("globe:", error));
+    land.then(() => {
+      this.uploadLand();
+      requestAnimationFrame(now => this.frame(now));
+    }, () => {});
   }
 
   /** Station cities: [{preset, lat, lon}] in degrees. */
   setStations(list) {
     const signature = JSON.stringify(list.map(s => [s.preset, s.lat, s.lon]));
-    if (!this.gl || signature === this.signature) return;
+    if (signature === this.signature) return;
     this.signature = signature;
     this.stations = [];
     this.index.clear();
@@ -129,6 +140,7 @@ export class Globe {
       }
       if (cities.has(key)) this.index.set(s.preset, cities.get(key));
     }
+    if (!this.gl) return;
     const flat = new Float32Array(MAX_STATIONS * 3);
     this.stations.forEach((s, i) => flat.set(s.vector, i * 3));
     this.gl.uniform3fv(this.uniforms.uStations, flat);
@@ -171,7 +183,7 @@ export class Globe {
   }
 
   locate() {
-    const names = ["uCentre", "uRadius", "uPitch", "uTime", "uRotation", "uLand",
+    const names = ["uCentre", "uRadius", "uPitch", "uSide", "uTime", "uRotation", "uLand",
                    "uStations", "uCount", "uSelected", "uLed", "uLedOff", "uRed", "uRedDot"];
     return Object.fromEntries(names.map(n => [n, this.gl.getUniformLocation(this.program, n)]));
   }
@@ -182,8 +194,11 @@ export class Globe {
     const bits = new Uint8Array(await response.arrayBuffer());
     const pixels = new Uint8Array(LAND_W * LAND_H);
     for (let i = 0; i < pixels.length; i++) pixels[i] = (bits[i >> 3] >> (i & 7)) & 1 ? 255 : 0;
+    this.land = pixels;
+  }
 
-    const gl = this.gl;
+  uploadLand() {
+    const gl = this.gl, pixels = this.land;
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, LAND_W, LAND_H, 0,
@@ -202,6 +217,22 @@ export class Globe {
     for (const preset of [this.hovered, this.active])
       if (preset != null && this.index.has(preset)) return this.index.get(preset);
     return -1;
+  }
+
+  /** Turn on to the time now (performance.now()): from the page's frames,
+   * and from the icon's timer while the tab is hidden and there are none. */
+  advance(now) {
+    const dt = Math.min(MAX_STEP, Math.max(0, (now - this.last) / 1000));
+    this.last = Math.max(this.last, now);
+    this.turn(dt, this.selected());
+  }
+
+  /** Is land at a point (radians)? As the shader looks it up. */
+  isLand(lat, lon) {
+    if (!this.land) return false;
+    const x = Math.min(LAND_W - 1, Math.floor((lon / (2 * Math.PI) + 0.5) * LAND_W));
+    const y = Math.min(LAND_H - 1, Math.max(0, Math.floor((0.5 - lat / Math.PI) * LAND_H)));
+    return this.land[y * LAND_W + x] > 127;
   }
 
   /** Turn towards the selected station, or slowly round. */
@@ -227,8 +258,7 @@ export class Globe {
 
   frame(now) {
     const {gl, canvas, uniforms: u} = this;
-    const dt = Math.min(0.1, (now - this.last) / 1000);
-    this.last = now;
+    this.advance(now);
 
     const dpr = window.devicePixelRatio || 1;
     const width = Math.round(canvas.clientWidth * dpr), height = Math.round(canvas.clientHeight * dpr);
@@ -239,9 +269,8 @@ export class Globe {
     gl.viewport(0, 0, width, height);
 
     const selected = this.selected();
-    this.turn(dt, selected);
     const m = this.rotation();
-    const pitch = this.pitch() * dpr;
+    const {pitch, side} = screenGrid(this.pitch(), dpr);   // as the display's
     const centreY = height * (1 - CENTRE_Y);       // GL counts y from the bottom
     // as wide as SIZE of the column, but within the screen
     const radius = Math.min(this.columnWidth() * SIZE * dpr, centreY * 0.96, width * 0.47);
@@ -250,6 +279,7 @@ export class Globe {
     gl.uniform2f(u.uCentre, width / 2, centreY);
     gl.uniform1f(u.uRadius, radius);
     gl.uniform1f(u.uPitch, pitch);
+    gl.uniform1f(u.uSide, side);
     gl.uniform1f(u.uTime, now / 1000);
     gl.uniform1i(u.uSelected, selected);
 

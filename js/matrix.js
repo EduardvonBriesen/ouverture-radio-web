@@ -1,14 +1,27 @@
-// The dot-matrix display: two lines of 5x7 text on a canvas. A line too
-// long for the display scrolls a dot at a time, with a pause at the start.
+// The dot-matrix display: two lines of 5x7 text on a canvas, in square
+// pixels like the Ouverture's LCD. A line too long for the display scrolls
+// a dot at a time, with a pause at the start.
 
 import {textColumns, toDisplayText} from "./font.js";
 
 const ROWS = 17;              // a dot row, line 1 (7), a gap, line 2 (7), a dot row
 const LINE_TOP = [1, 9];      // first dot row of each line
-const DOT = 0.36;             // dot radius, of the pitch
+const PIXEL = 0.82;           // pixel side, of the pitch: a thin gap between
 const SCROLL_MS = 45;         // one dot further every SCROLL_MS
 const SCROLL_GAP = 18;        // blank columns before the text comes round again
 const SCROLL_HOLD = 30;       // steps to wait at the start
+
+/**
+ * Pitch and pixel side in whole screen (device) pixels, so that every pixel
+ * of the display and the globe is the same size, with the same gap.
+ * @param {number} pitch  the pitch wanted, CSS px
+ * @returns {{pitch: number, side: number}}  device pixels
+ */
+export function screenGrid(pitch, dpr = window.devicePixelRatio || 1) {
+  const device = Math.max(2, Math.round(pitch * dpr));
+  const gap = Math.max(1, Math.round(device * (1 - PIXEL)));
+  return {pitch: device, side: device - gap};
+}
 
 export class DotMatrix {
   /**
@@ -30,7 +43,7 @@ export class DotMatrix {
   resize() {
     const width = this.canvas.clientWidth;
     const dpr = window.devicePixelRatio || 1;
-    this.pitch = width < 420 ? 3.4 : 4.2;
+    this.pitch = screenGrid(width < 420 ? 3.4 : 4.2).pitch / dpr;   // CSS px
     this.cols = Math.floor(width / this.pitch);
     this.canvas.style.height = `${ROWS * this.pitch}px`;
     this.canvas.width = Math.round(width * dpr);
@@ -74,15 +87,17 @@ export class DotMatrix {
   draw() {
     const {ctx, pitch, cols} = this;
     const width = this.canvas.clientWidth;
-    const x0 = (width - cols * pitch) / 2 + pitch / 2;
+    const dpr = window.devicePixelRatio || 1;
+    const grid = screenGrid(pitch, dpr);
+    const size = grid.side / dpr;
+    // the left edge on a screen pixel, as the pitch and side are whole ones
+    const x0 = Math.round((width - cols * pitch) / 2 * dpr) / dpr;
     ctx.clearRect(0, 0, width, ROWS * pitch);
     for (let x = 0; x < cols; x++) {
       const bits = this.lines.map(line => this.columnAt(line, x));
       for (let y = 0; y < ROWS; y++) {
         ctx.fillStyle = this.isLit(bits, y) ? this.colors.on : this.colors.off;
-        ctx.beginPath();
-        ctx.arc(x0 + x * pitch, pitch / 2 + y * pitch, pitch * DOT, 0, 2 * Math.PI);
-        ctx.fill();
+        ctx.fillRect(x0 + x * pitch, y * pitch, size, size);
       }
     }
   }

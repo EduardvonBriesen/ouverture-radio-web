@@ -1,13 +1,13 @@
-/* The Ouverture radio page: plain text on black, a green dot-matrix display
-   and a dot-matrix globe behind. One screen high; only the list scrolls. */
+/* The Ouverture radio page: plain text on black, an LCD-style dot-matrix
+   display and a dot-matrix globe behind, in square yellow-green pixels. One screen high; only the list scrolls. */
 
 :root {
   --bg: #000;
   --text: #b0b0b0;
   --hi: #dedede;            /* selected, hovered, pressed */
   --dim: #6a6a6a;
-  --led: #39ff6a;           /* lit dots */
-  --led-off: #08190d;       /* unlit dots */
+  --lcd: #b4e45a;           /* lit pixels, like the Ouverture's LCD: display and globe */
+  --lcd-off: #121a09;       /* unlit pixels */
   --sel: #ff2a1a;           /* the station hovered or playing, on the globe */
   --mono: "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
 }
