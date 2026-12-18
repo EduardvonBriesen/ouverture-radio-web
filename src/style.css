@@ -264,6 +264,9 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .station.locked,
 .station.locked .city { background: var(--lcd); color: var(--bg); }
 
+/* ... the whole row: its star too */
+.stations li:has(> .station:is(:active, .pressed, .locked)) .fav { background: var(--lcd); color: var(--bg); }
+
 /* --- the globe: the rest of the height, below the list and a rule---------------------- */
 
 .globe-box {
