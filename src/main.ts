@@ -75,7 +75,7 @@ function filtersToAddress() {
 }
 
 /** The parts of the globe the page uses: a stand-in when it cannot be made. */
-type PageGlobe = Pick<Globe, "setStations" | "setActive" | "setPlaying" | "hover" | "onExplore" | "onPoint" | "onChoose" | "onRelease" | "artwork">;
+type PageGlobe = Pick<Globe, "setStations" | "setActive" | "setPlaying" | "setChosen" | "hover" | "onExplore" | "onPoint" | "onChoose" | "onRelease" | "artwork">;
 
 function createGlobe(): PageGlobe {
   try {
@@ -88,7 +88,7 @@ function createGlobe(): PageGlobe {
   } catch (error) {                 // the page works without it
     console.error("globe:", error);
     $("globe").hidden = true;
-    return {setStations() {}, setActive() {}, setPlaying() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null, onRelease: null,
+    return {setStations() {}, setActive() {}, setPlaying() {}, setChosen() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null, onRelease: null,
             artwork: () => ""};
   }
 }
@@ -432,6 +432,7 @@ function render() {
   globe.setStations(state.stations);
   globe.setActive(radio ? preset : null);
   globe.setPlaying(Boolean(state.playing));
+  globe.setChosen(!noneChosen());
   globe.hover(typed ?? hoveredPreset);
   renderInfo(typed ?? hoveredPreset ?? pointedPreset ?? preset);
 }
@@ -492,8 +493,15 @@ function fitText() {
 
 // --- the globe, turned by hand ------------------------------------------------------
 
-globe.onExplore = e => {
+globe.onExplore = (e, held) => {
   const moved = e && e.preset !== explore?.preset;
+  // turned away by hand from the station chosen: no longer chosen, a preview
+  // (stopped, or another played, as while none is chosen)
+  const chosen = previewing == null ? pending?.preset ?? (state?.playing ? state.preset : null) : null;
+  if (held && chosen != null && explore?.preset === chosen && e?.preset !== chosen) {
+    previewing = chosen;
+    previewWasOn = true;
+  }
   explore = e;
   preview(e?.preset ?? null);         // played while none is chosen, as the mouse's
   render();

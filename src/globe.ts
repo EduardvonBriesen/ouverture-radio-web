@@ -16,7 +16,8 @@
 // leaves the city. A click there chooses it (onChoose).
 //
 // It can be turned by hand, by touch only (on a phone; a mouse leaves it
-// be): while held, the station city nearest the centre (within EXPLORE_PX)
+// be): while held, the station city nearest the centre (within EXPLORE_PX,
+// EXPLORE_CHOSEN_PX if one was chosen when it was touched)
 // is explored, the red dot on it as the mouse's (none near: in the centre,
 // the aim; main.js plays it while none
 // is chosen, and let go, chooses it); held steady (within STEADY_PX) for
@@ -52,6 +53,7 @@ const MAX_TILT = 80;              // degrees, turning by hand
 const EASE_IN_MS = 600;           // after a swipe: back to full motion in this long
 const POINT_PX = 8;               // CSS pixels: the mouse this near a city points at it
 const EXPLORE_PX = 16;            // CSS pixels: a city this near the centre, held, is explored
+const EXPLORE_CHOSEN_PX = 8;      // the same, held when a station is chosen: turned off it sooner
 
 const VERTEX_SHADER = `
 attribute vec2 position;
@@ -139,6 +141,8 @@ export class Globe {
   hovered: number | null;
   active: number | null;
   playing: boolean;
+  chosen: boolean;
+  explorePx: number;
   yaw: number;
   tilt: number;
   last: number;
@@ -150,7 +154,7 @@ export class Globe {
   explored: number;
   steady: {x: number; y: number; since: number} | null;
   told: string;
-  onExplore: ((e: Explored | null) => void) | null;
+  onExplore: ((e: Explored | null, held: boolean) => void) | null;
   onChoose: ((preset: number) => void) | null;
   onRelease: ((preset: number, locked: boolean) => void) | null;
   pointer: {x: number; y: number} | null;
@@ -186,6 +190,8 @@ export class Globe {
     this.hovered = null;
     this.active = null;
     this.playing = false;
+    this.chosen = false;
+    this.explorePx = EXPLORE_PX;    // for this hold: as chosen when it began
     this.yaw = radians(10);
     this.tilt = radians(REST_PITCH);
     this.last = performance.now();
@@ -196,7 +202,7 @@ export class Globe {
     this.explored = -1;             // index in stations: nearest the centre while held
     this.steady = null;             // {x, y, since}: where and since when held still
     this.told = "";                 // what onExplore was told last
-    this.onExplore = null;          // the station explored, or null when let go
+    this.onExplore = null;          // the station explored (or null), and whether still held
     this.onChoose = null;           // a click on a city
     this.onRelease = null;          // let go on a station explored: locked or not
     this.pointer = null;            // {x, y}: the mouse over the canvas, CSS px
@@ -265,6 +271,9 @@ export class Globe {
   /** The station playing (or tuning), or null. */
   setActive(preset: number | null) { this.active = preset; }
 
+  /** A station chosen (not a preview): held from then, a city must be nearer to be explored. */
+  setChosen(chosen: boolean) { this.chosen = chosen; }
+
   /** Sound playing: only then does the red dot blink (else it is lit steady). */
   setPlaying(playing: boolean) { this.playing = playing; }
 
@@ -283,6 +292,7 @@ export class Globe {
       this.drag = {id: event.pointerId, x: event.clientX, y: event.clientY,
                    yaw: this.yaw, tilt: this.tilt};
       this.steady = {x: event.clientX, y: event.clientY, since: now};
+      this.explorePx = this.chosen ? EXPLORE_CHOSEN_PX : EXPLORE_PX;
       this.explore();
     });
     canvas.addEventListener("pointermove", event => {
@@ -366,13 +376,13 @@ export class Globe {
     this.onPoint?.(preset);
   }
 
-  /** The station city nearest the globe's centre, within EXPLORE_PX of it: explored. */
+  /** The station city nearest the globe's centre, within explorePx of it: explored. */
   explore() {
     // the centre, in the world: view (0, 0, 1), latitude tilt, longitude yaw
     const c = [Math.sin(this.yaw) * Math.cos(this.tilt), Math.sin(this.tilt),
                Math.cos(this.yaw) * Math.cos(this.tilt)];
-    // EXPLORE_PX from the centre, as the cosine of the angle out to it
-    const near = Math.sqrt(1 - Math.min(1, (EXPLORE_PX / this.radiusCss) ** 2));
+    // explorePx from the centre, as the cosine of the angle out to it
+    const near = Math.sqrt(1 - Math.min(1, (this.explorePx / this.radiusCss) ** 2));
     let nearest = -1, best = near;
     this.stations.forEach((s, i) => {
       const d = s.vector[0] * c[0] + s.vector[1] * c[1] + s.vector[2] * c[2];
@@ -394,7 +404,7 @@ export class Globe {
     const told = JSON.stringify(e);
     if (told === this.told) return;
     this.told = told;
-    this.onExplore?.(e);
+    this.onExplore?.(e, this.drag != null);
   }
 
   // --- setup ---------------------------------------------------------------------
