@@ -38,7 +38,8 @@ body {
   justify-content: center;
   height: 100vh;
   height: 100dvh;           /* main.js sets the visible height exactly */
-  padding: max(20px, env(safe-area-inset-top)) 16px 0;
+  /* no padding at the sides, but clear of a phone's notch in landscape */
+  padding: max(20px, env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   color: var(--text);
   font: var(--font-size)/1.5 var(--mono);   /* lines of 12 dots */
   -webkit-text-size-adjust: 100%;
