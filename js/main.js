@@ -1,13 +1,11 @@
-// The Ouverture radio page: polls the state, shows it on the dot-matrix
+// The Ouverture radio page: watches the state (a WebSocket), shows it on the dot-matrix
 // display, the station list, the tab title and the globe; sends the keys.
 
-import {fetchState, sendCommand, fetchNotes, changeNotes} from "./api.js";
+import {watchState, sendCommand, fetchStations, fetchNotes, changeNotes} from "./api.js";
 import {DotMatrix} from "./matrix.js";
 import {Globe} from "./globe.js";
 
-const POLL_MS = 2000;
 const RENDER_MS = 500;              // pending and messages expire on their own
-const POLL_AFTER_CMD_MS = [400, 1500, 4500];
 const TUNING_MS = 10000;            // "tuning" until the station plays, at most
 const FLASH_MS = 1500;              // VOLUME +/-, STANDBY, NOTED on the display
 const MESSAGE_MS = 3000;
@@ -28,7 +26,10 @@ const color = name => css.getPropertyValue(name).trim();
 const display = new DotMatrix($("display"), {on: color("--lcd"), off: color("--lcd-off")});
 const globe = createGlobe();
 
-let state = null;                   // the last /api/state
+let state = null;                   // the last state, with the stations (/api/stations)
+let stations = null;                // the station list, fetched when the state's "stations" changes
+let stationsRev = null;
+let latest = null;                  // the last state from the Pi, maybe waiting for the stations
 let pending = null;                 // {preset, until}: a station asked for
 let flash = null;                   // {text, until}: a key's feedback
 let explore = null;                 // {preset, locked}: the globe held on a station
@@ -74,7 +75,6 @@ async function send(cmd) {
   const result = await sendCommand(cmd);
   if (result === "busy") showMessage("busy");
   else if (result === "failed") showMessage("not sent");
-  for (const ms of POLL_AFTER_CMD_MS) setTimeout(poll, ms);
 }
 
 function press(button) {
@@ -307,19 +307,25 @@ function typedPreset() {
 let shownTyped = null;
 let beo4Note = null;                // the state's beo4note.n last seen
 
-async function poll() {
-  try {
-    state = await fetchState();
-    if (state.notes !== notesRev) loadNotes(state.notes);
-    // the Beo4's note key (GREEN): its outcome on the display, not one from before the page
-    const beo4 = state.beo4note?.n ?? 0;
-    if (beo4Note !== null && beo4 !== beo4Note && state.beo4note.text)
-      flash = {text: state.beo4note.text, until: Date.now() + FLASH_MS};
-    beo4Note = beo4;
-    render();
-  } catch {
-    showMessage("no connection");
+async function onState(next) {
+  latest = next;
+  if (next.stations !== stationsRev) {
+    try {
+      stations = await fetchStations();
+      stationsRev = next.stations;
+    } catch {
+      if (!stations) return showMessage("no connection");   // again with the next state
+    }
+    if (latest !== next) return;    // a newer state came meanwhile
   }
+  state = {...next, stations};
+  if (state.notes !== notesRev) loadNotes(state.notes);
+  // the Beo4's note key (GREEN): its outcome on the display, not one from before the page
+  const beo4 = state.beo4note?.n ?? 0;
+  if (beo4Note !== null && beo4 !== beo4Note && state.beo4note.text)
+    flash = {text: state.beo4note.text, until: Date.now() + FLASH_MS};
+  beo4Note = beo4;
+  render();
 }
 
 // --- the page as high as what is visible -------------------------------------------
@@ -472,7 +478,7 @@ async function loadNotes(rev) {
   try {
     setNotes(await fetchNotes());
   } catch {
-    notesRev = null;                // again at the next poll
+    notesRev = null;                // again with the next state
   }
 }
 
@@ -482,7 +488,7 @@ function setNotes(list) {
   // a song identified since: its title on the display for a while
   const found = list.find(n => n.title && notes.some(o => o.id === n.id && o.status === "identifying"));
   if (found) flash = {text: found.title, until: Date.now() + FOUND_MS};
-  notes = list.filter(n => !removing.has(n.id));   // a poll's list from before a removal
+  notes = list.filter(n => !removing.has(n.id));   // a list from before a removal
   renderNotes();
   render();
 }
@@ -682,12 +688,11 @@ list.addEventListener("focusout", () => hover(null));
 window.visualViewport?.addEventListener("resize", fitHeight);
 window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
 window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
 
 fitHeight();
 fitText();
 display.resize();
 showView();
-poll();
-setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
+const watch = watchState(onState, () => showMessage("no connection"));
 setInterval(render, RENDER_MS);
