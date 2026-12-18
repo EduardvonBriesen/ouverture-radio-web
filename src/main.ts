@@ -17,7 +17,9 @@ const FLASH_MS = 1500;              // VOLUME +/-, STANDBY, NOTED on the display
 const MESSAGE_MS = 3000;
 const FOUND_MS = 8000;              // a song identified: its title on the display
 const PRESS_MS = 120;
-const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: "STANDBY"};
+// the browser's build has no radio to put in standby: the key is RESET there
+const STANDBY = import.meta.env.MODE === "pi" ? "STANDBY" : "RESET";
+const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: STANDBY};
 const ENTRY_MS = 5000;              // a preset number typed, without Enter, this long
 const ENTRY_DIGITS = 2;
 const EDGE_PX = 40;                 // the mouse this near the list's top or bottom scrolls it
@@ -1047,6 +1049,9 @@ document.fonts.ready.then(spreadKeys);   // measured in the font's characters
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
 
 
+const standbyKey = document.querySelector<HTMLElement>('[data-cmd="standby"]')!;
+standbyKey.textContent = STANDBY;
+standbyKey.ariaLabel = STANDBY[0] + STANDBY.slice(1).toLowerCase();
 installCaret();
 installHoverSound($("sound"));
 fitHeight();
