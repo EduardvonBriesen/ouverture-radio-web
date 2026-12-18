@@ -27,6 +27,8 @@ const globe = createGlobe();
 let state = null;                   // the last /api/state
 let pending = null;                 // {preset, until}: a station asked for
 let flash = null;                   // {text, until}: a key's feedback
+let explore = null;                 // {preset, progress, locked}: the globe held on a station
+const EXPLORE_BAR = 8;              // the hold bar's cells on the display
 
 function createGlobe() {
   try {
@@ -69,7 +71,11 @@ function onKey(button) {
 }
 
 function onStation(button) {
-  const preset = Number(button.dataset.preset);
+  choose(Number(button.dataset.preset));
+}
+
+/** Tune to a station. */
+function choose(preset) {
   pending = {preset, until: Date.now() + TUNING_MS};
   flash = null;
   send(`play ${preset}`);
@@ -96,7 +102,10 @@ function renderStationList(stations) {
 function markStations(preset, radio) {
   for (const button of $("stations").querySelectorAll(".station")) {
     const selected = radio && Number(button.dataset.preset) === preset;
+    const explored = explore?.preset === Number(button.dataset.preset);
     button.classList.toggle("selected", selected);
+    button.classList.toggle("explored", explored);
+    button.classList.toggle("locked", explored && explore.locked);
     button.querySelector(".mark").textContent =
       !selected ? "" : state.playing && !pending ? ">" : "*";
   }
@@ -127,7 +136,18 @@ function describe(preset, station, radio) {
   }
   if (state.muted) line2 = "MUTE";
   if (flash) line2 = flash.text;
+  if (explore) [line1, line2] = describeExplore(explore);
   return {line1, line2, title};
+}
+
+/** The display's lines while the globe is held on a station: a bar fills, then locks. */
+function describeExplore({preset, progress, locked}) {
+  const station = state.stations.find(s => s.preset === preset);
+  const line1 = `${pad(preset)} ${station?.name ?? ""}`;
+  if (state.playing && state.preset === preset && !pending) return [line1, "PLAYING"];
+  if (locked) return [line1, "RELEASE TO PLAY"];
+  const filled = Math.round(progress * EXPLORE_BAR);
+  return [line1, `HOLD [${"=".repeat(filled)}${"-".repeat(EXPLORE_BAR - filled)}]`];
 }
 
 function render() {
@@ -191,6 +211,22 @@ function fitText() {
   const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
   document.documentElement.style.setProperty("--dot", `${dot}px`);
 }
+
+// --- the globe, turned by hand ------------------------------------------------------
+
+globe.onExplore = e => {
+  const moved = e && e.preset !== explore?.preset;
+  explore = e;
+  render();
+  if (moved)                        // the station explored into view in the list
+    document.querySelector(`.station[data-preset="${e.preset}"]`)
+      ?.scrollIntoView({block: "nearest"});
+};
+
+globe.onChoose = preset => {      // unless it plays already
+  if (!(state?.playing && state.preset === preset && !pending)) choose(preset);
+  render();
+};
 
 // --- wiring --------------------------------------------------------------------------
 

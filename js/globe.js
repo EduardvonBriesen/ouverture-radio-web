@@ -7,6 +7,12 @@
 // (or else the one playing) is turned into view and shown as one red dot
 // blinking like a recording light. With no station the globe turns slowly.
 //
+// It can be turned by hand: while held, the red dot stays in the centre,
+// blinking fast, and the station city nearest it is explored; held there
+// LOCK_MS, it is locked (the dot lit). Let go when locked, and that station
+// is chosen (the dot goes to it); before, and nothing is (the globe turns
+// back to the station playing).
+//
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-radio-web-assets.py).
 
@@ -21,6 +27,10 @@ const SPIN = 0.12;                // radians a second when no station is shown
 const TURN = 0.02;                // left of the way to a station after a second
 const REC_PERIOD = 1.2, REC_ON = 0.6;   // seconds, and the part of it lit
 const MAX_STEP = 2;               // seconds the globe turns on at most in one go
+const LOCK_MS = 900;              // held on one station this long: locked
+const EXPLORE_PERIOD = 0.3;       // seconds: the red dot's fast blink while exploring
+const MAX_TILT = 80;              // degrees, turning by hand
+const PROGRESS_STEPS = 8;         // onExplore is told the progress in these steps
 
 const VERTEX_SHADER = `
 attribute vec2 position;
@@ -29,13 +39,14 @@ void main() { gl_Position = vec4(position, 0.0, 1.0); }`;
 const FRAGMENT_SHADER = `
 precision highp float;
 uniform vec2 uCentre;             // globe centre, device pixels from bottom left
-uniform float uRadius, uPitch, uSide, uTime;   // pitch and side: whole device pixels
+uniform float uRadius, uPitch, uSide;   // pitch and side: whole device pixels
 uniform mat3 uRotation;           // view -> world
 uniform sampler2D uLand;
 uniform vec3 uStations[${MAX_STATIONS}];
 uniform int uCount, uSelected;
 uniform vec3 uLed, uLedOff, uRed;
 uniform vec3 uRedDot;             // cell x, cell y, shown (1) or not (0)
+uniform float uRedLevel;          // the red dot's brightness: its blink
 const float PI = 3.14159265;
 
 void main() {
@@ -60,7 +71,7 @@ void main() {
       color = uLed * shade;
   }
   if (uRedDot.z > 0.5 && cell == uRedDot.xy)     // exactly one dot, blinking like REC
-    color = fract(uTime / ${REC_PERIOD.toFixed(2)}) < ${REC_ON.toFixed(2)} ? uRed : uRed * 0.18;
+    color = uRed * uRedLevel;
 
   vec2 inCell = floor(gl_FragCoord.xy) - cell * uPitch;   // screen pixels into the cell
   if (max(inCell.x, inCell.y) >= uSide) color = vec3(0.0);   // the gap
@@ -87,6 +98,7 @@ export class Globe {
     this.pitch = pitch;
     this.stations = [];             // [{lat, lon, vector}] in radians
     this.index = new Map();         // preset -> index in stations
+    this.presets = [];              // index in stations -> [presets in that city]
     this.signature = "";
     this.hovered = null;
     this.active = null;
@@ -94,6 +106,15 @@ export class Globe {
     this.tilt = radians(REST_PITCH);
     this.last = performance.now();
     this.land = null;               // Uint8Array, LAND_W x LAND_H, 255 for land
+    this.radiusCss = 100;           // the globe's radius on the screen, CSS px
+    this.drag = null;               // {id, x, y, yaw, tilt}: held at the pointer
+    this.explored = -1;             // index in stations: nearest the centre while held
+    this.exploredSince = 0;
+    this.told = "";                 // what onExplore was told last
+    /** @type {?(e: ?{preset: number, progress: number, locked: boolean}) => void} */
+    this.onExplore = null;          // the station explored, or null when let go
+    /** @type {?(preset: number) => void} */
+    this.onChoose = null;           // let go on a locked station
 
     // the tab's icon: the same globe, small, also without WebGL
     const icon = new GlobeIcon(this, colors, {period: REC_PERIOD, on: REC_ON});
@@ -111,6 +132,7 @@ export class Globe {
     gl.uniform3fv(this.uniforms.uLed, rgb(colors.on));
     gl.uniform3fv(this.uniforms.uLedOff, rgb(colors.off));
     gl.uniform3fv(this.uniforms.uRed, rgb(colors.selected));
+    this.listen();
     land.then(() => {
       this.uploadLand();
       requestAnimationFrame(now => this.frame(now));
@@ -123,6 +145,7 @@ export class Globe {
     if (signature === this.signature) return;
     this.signature = signature;
     this.stations = [];
+    this.presets = [];
     this.index.clear();
     const cities = new Map();       // "lat,lon" -> index: one dot per city
     for (const s of list) {
@@ -132,10 +155,14 @@ export class Globe {
         if (this.stations.length === MAX_STATIONS) continue;
         const lat = radians(s.lat), lon = radians(s.lon);
         cities.set(key, this.stations.length);
+        this.presets.push([]);
         this.stations.push({lat, lon, vector: [
           Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)]});
       }
-      if (cities.has(key)) this.index.set(s.preset, cities.get(key));
+      if (cities.has(key)) {
+        this.index.set(s.preset, cities.get(key));
+        this.presets[cities.get(key)].push(s.preset);
+      }
     }
     if (!this.gl) return;
     const flat = new Float32Array(MAX_STATIONS * 3);
@@ -149,6 +176,72 @@ export class Globe {
 
   /** The station hovered in the list, or null. */
   hover(preset) { this.hovered = preset; }
+
+  // --- turning by hand ---------------------------------------------------------------
+
+  listen() {
+    const canvas = this.canvas;
+    canvas.addEventListener("pointerdown", event => {
+      if (event.button !== 0 || this.drag) return;
+      canvas.setPointerCapture(event.pointerId);
+      this.drag = {id: event.pointerId, x: event.clientX, y: event.clientY,
+                   yaw: this.yaw, tilt: this.tilt};
+      this.explore(performance.now());
+    });
+    canvas.addEventListener("pointermove", event => {
+      const drag = this.drag;
+      if (!drag || event.pointerId !== drag.id) return;
+      // a radius dragged turns it a radian: the point under the pointer follows it
+      this.yaw = drag.yaw - (event.clientX - drag.x) / this.radiusCss;
+      const limit = radians(MAX_TILT);
+      this.tilt = Math.max(-limit, Math.min(limit, drag.tilt + (event.clientY - drag.y) / this.radiusCss));
+      this.explore(performance.now());
+    });
+    const letGo = chosen => event => {
+      if (!this.drag || event.pointerId !== this.drag.id) return;
+      const preset = chosen && this.locked(performance.now()) ? this.exploredPreset() : null;
+      this.drag = null;
+      this.explored = -1;
+      this.tell(null);
+      if (preset != null) this.onChoose?.(preset);
+    };
+    canvas.addEventListener("pointerup", letGo(true));
+    canvas.addEventListener("pointercancel", letGo(false));
+    canvas.addEventListener("lostpointercapture", letGo(false));
+    canvas.addEventListener("contextmenu", event => event.preventDefault());   // a long press
+  }
+
+  /** The station city nearest the globe's centre: explored from now if new. */
+  explore(now) {
+    // the centre, in the world: view (0, 0, 1), latitude tilt, longitude yaw
+    const c = [Math.sin(this.yaw) * Math.cos(this.tilt), Math.sin(this.tilt),
+               Math.cos(this.yaw) * Math.cos(this.tilt)];
+    let nearest = -1, best = -2;
+    this.stations.forEach((s, i) => {
+      const d = s.vector[0] * c[0] + s.vector[1] * c[1] + s.vector[2] * c[2];
+      if (d > best) [nearest, best] = [i, d];
+    });
+    if (nearest !== this.explored) {
+      this.explored = nearest;
+      this.exploredSince = now;
+    }
+  }
+
+  locked(now) { return this.explored >= 0 && now - this.exploredSince >= LOCK_MS; }
+
+  /** The explored city's preset: the one playing if it is there, else its first. */
+  exploredPreset() {
+    const presets = this.presets[this.explored] || [];
+    return presets.includes(this.active) ? this.active : presets[0] ?? null;
+  }
+
+  /** Tell onExplore, when what it would be told changes. */
+  tell(e) {
+    const told = JSON.stringify(e);
+    if (told === this.told) return;
+    this.told = told;
+    this.onExplore?.(e);
+  }
 
   // --- setup ---------------------------------------------------------------------
 
@@ -180,7 +273,7 @@ export class Globe {
   }
 
   locate() {
-    const names = ["uCentre", "uRadius", "uPitch", "uSide", "uTime", "uRotation", "uLand",
+    const names = ["uCentre", "uRadius", "uPitch", "uSide", "uRedLevel", "uRotation", "uLand",
                    "uStations", "uCount", "uSelected", "uLed", "uLedOff", "uRed", "uRedDot"];
     return Object.fromEntries(names.map(n => [n, this.gl.getUniformLocation(this.program, n)]));
   }
@@ -209,8 +302,9 @@ export class Globe {
 
   // --- each frame ------------------------------------------------------------------
 
-  /** Index of the station to show: hovered, else active, else -1. */
+  /** Index of the station to show: explored, hovered, else active, else -1. */
   selected() {
+    if (this.drag) return this.explored;
     for (const preset of [this.hovered, this.active])
       if (preset != null && this.index.has(preset)) return this.index.get(preset);
     return -1;
@@ -221,7 +315,7 @@ export class Globe {
   advance(now) {
     const dt = Math.min(MAX_STEP, Math.max(0, (now - this.last) / 1000));
     this.last = Math.max(this.last, now);
-    this.turn(dt, this.selected());
+    if (!this.drag) this.turn(dt, this.selected());   // held: turned by hand only
   }
 
   /** Is land at a point (radians)? As the shader looks it up. */
@@ -270,17 +364,33 @@ export class Globe {
     const {pitch, side} = screenGrid(this.pitch(), dpr);   // as the display's
     const centreY = height / 2;
     const radius = Math.min(width, height) * SIZE;   // as large as fits the canvas
+    this.radiusCss = radius / dpr;
+
+    // the red dot: blinking like REC; while held, fast, and lit once locked
+    const t = now / 1000;
+    let redLevel = t / REC_PERIOD % 1 < REC_ON ? 1 : 0.18;
+    if (this.drag) {
+      const locked = this.locked(now);
+      redLevel = locked || t / EXPLORE_PERIOD % 1 < 0.5 ? 1 : 0.18;
+      const preset = this.exploredPreset();
+      const progress = Math.min(1, (now - this.exploredSince) / LOCK_MS);
+      this.tell(preset == null ? null
+        : {preset, progress: Math.floor(progress * PROGRESS_STEPS) / PROGRESS_STEPS, locked});
+    }
 
     gl.uniformMatrix3fv(u.uRotation, false, new Float32Array(m));
     gl.uniform2f(u.uCentre, width / 2, centreY);
     gl.uniform1f(u.uRadius, radius);
     gl.uniform1f(u.uPitch, pitch);
     gl.uniform1f(u.uSide, side);
-    gl.uniform1f(u.uTime, now / 1000);
-    gl.uniform1i(u.uSelected, selected);
+    gl.uniform1f(u.uRedLevel, redLevel);
+    gl.uniform1i(u.uSelected, this.drag ? -1 : selected);   // held: the city lit as the others
 
-    // the red dot: the one cell the station falls in (world -> view: m transposed)
-    if (selected >= 0) {
+    // the red dot: held, the centre cell; else the one cell the station falls
+    // in (world -> view: m transposed)
+    if (this.drag) {
+      gl.uniform3f(u.uRedDot, Math.floor(width / 2 / pitch), Math.floor(centreY / pitch), 1);
+    } else if (selected >= 0) {
       const v = this.stations[selected].vector;
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];

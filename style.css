@@ -163,6 +163,13 @@ button.pressed { background: var(--hi); color: var(--bg); }
 
 .station.selected { color: var(--hi); }
 
+/* the station the globe is held on: lit, and solid once locked in */
+.station.explored,
+.station.explored .city { color: var(--lcd); }
+
+.station.locked,
+.station.locked .city { background: var(--lcd); color: var(--bg); }
+
 .station.selected .city,
 .station:hover .city { color: var(--text); }
 
@@ -177,8 +184,14 @@ button.pressed { background: var(--hi); color: var(--bg); }
   margin-top: 6px;          /* as below the rule above the list */
   height: calc(var(--globe-h) - env(safe-area-inset-bottom));
   margin-bottom: env(safe-area-inset-bottom);   /* clear of a phone's home bar */
-  pointer-events: none;
+  touch-action: none;       /* turned by hand, not scrolling the page */
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
+
+.globe:active { cursor: grabbing; }
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */
 
