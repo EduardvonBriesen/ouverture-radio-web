@@ -104,8 +104,9 @@ export class GlobeIcon {
     if (z <= 0) return;
     const i = Math.min(DOTS - 1, Math.floor((x + 1) / 2 * DOTS));
     const j = Math.min(DOTS - 1, Math.floor((1 - y) / 2 * DOTS));
-    // blinking like the page's; steady while hidden, as updates come seldom then
-    const shown = document.hidden ||
+    // blinking like the page's while sound plays; steady else, and while
+    // hidden, as updates come seldom then
+    const shown = document.hidden || !globe.playing ||
       (now / 1000 / this.blink.period) % 1 < this.blink.on;
     const dot = cell(SIZE, DOTS, i, j);
     ctx.fillStyle = css(shown ? this.red : scale(this.red, 0.18));

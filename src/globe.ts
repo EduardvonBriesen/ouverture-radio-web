@@ -16,7 +16,8 @@
 // leaves the city. A click there chooses it (onChoose).
 //
 // It can be turned by hand, by touch only (on a phone; a mouse leaves it
-// be): while held, the red dot stays in the centre, blinking fast, and the
+// be): while held, the red dot stays in the centre, blinking fast (lit
+// steady while no sound plays: it blinks only then), and the
 // station city nearest it is explored; held steady (within STEADY_PX) for
 // LOCK_MS, it is locked (the dot lit); moved, and the wait starts again. Let
 // go when locked, and that station is chosen (the dot goes to it); before,
@@ -135,6 +136,7 @@ export class Globe {
   signature: string;
   hovered: number | null;
   active: number | null;
+  playing: boolean;
   yaw: number;
   tilt: number;
   last: number;
@@ -180,6 +182,7 @@ export class Globe {
     this.signature = "";
     this.hovered = null;
     this.active = null;
+    this.playing = false;
     this.yaw = radians(10);
     this.tilt = radians(REST_PITCH);
     this.last = performance.now();
@@ -257,6 +260,9 @@ export class Globe {
 
   /** The station playing (or tuning), or null. */
   setActive(preset: number | null) { this.active = preset; }
+
+  /** Sound playing: only then does the red dot blink (else it is lit steady). */
+  setPlaying(playing: boolean) { this.playing = playing; }
 
   /** The station hovered in the list, or null. */
   hover(preset: number | null) { this.hovered = preset; }
@@ -543,11 +549,12 @@ export class Globe {
     // red), and lit once locked
     const t = now / 1000;
     if (selected !== this.blinking) [this.blinking, this.blinkSince] = [selected, now];
-    const recOn = (now - this.blinkSince) / 1000 / REC_PERIOD % 1 < REC_ON;
+    // blinking only while sound plays; else lit steady
+    const recOn = !this.playing || (now - this.blinkSince) / 1000 / REC_PERIOD % 1 < REC_ON;
     let redLevel = 1;
     if (this.drag) {
       const locked = this.locked(now);
-      redLevel = locked || t / EXPLORE_PERIOD % 1 < 0.5 ? 1 : 0.18;
+      redLevel = locked || !this.playing || t / EXPLORE_PERIOD % 1 < 0.5 ? 1 : 0.18;
       const preset = this.exploredPreset();
       this.tell(preset == null ? null : {preset, locked});
     }

@@ -75,7 +75,7 @@ function filtersToAddress() {
 }
 
 /** The parts of the globe the page uses: a stand-in when it cannot be made. */
-type PageGlobe = Pick<Globe, "setStations" | "setActive" | "hover" | "onExplore" | "onPoint" | "onChoose" | "artwork">;
+type PageGlobe = Pick<Globe, "setStations" | "setActive" | "setPlaying" | "hover" | "onExplore" | "onPoint" | "onChoose" | "artwork">;
 
 function createGlobe(): PageGlobe {
   try {
@@ -88,7 +88,7 @@ function createGlobe(): PageGlobe {
   } catch (error) {                 // the page works without it
     console.error("globe:", error);
     $("globe").hidden = true;
-    return {setStations() {}, setActive() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null,
+    return {setStations() {}, setActive() {}, setPlaying() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null,
             artwork: () => ""};
   }
 }
@@ -431,6 +431,7 @@ function render() {
   }
   globe.setStations(state.stations);
   globe.setActive(radio ? preset : null);
+  globe.setPlaying(Boolean(state.playing));
   globe.hover(typed ?? hoveredPreset);
   renderInfo(typed ?? hoveredPreset ?? pointedPreset ?? preset);
 }
