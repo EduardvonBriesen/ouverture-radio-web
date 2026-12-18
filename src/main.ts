@@ -496,11 +496,8 @@ function fitText() {
 
 globe.onExplore = (e, held) => {
   const moved = e && e.preset !== explore?.preset;
-  // turned away by hand from the station chosen: no longer chosen, a preview
-  // (another played, as while none is chosen; with none near, standby)
-  const chosen = previewing == null ? pending?.preset ?? (state?.playing ? state.preset : null) : null;
-  if (held && chosen != null && explore?.preset === chosen && e?.preset !== chosen)
-    previewing = chosen;
+  // a station chosen plays on while the globe is turned (held there till
+  // locked and let go, another is chosen: onRelease)
   if (held && previewing != null) previewWasOn = false;   // turned off a preview by hand: standby, not back as it was
   explore = e;
   preview(e?.preset ?? null);         // played while none is chosen, as the mouse's
