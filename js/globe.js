@@ -26,7 +26,7 @@
 // trackpad's own momentum after them). As soon as the swiping stops it
 // turns on from there as before (slowly round, or back to the station),
 // easing into it over EASE_IN_MS. Turning slowly round it keeps the tilt
-// swiped to: it spins about its own axis, not back to REST_PITCH. A pinch (ctrlKey) is left to the browser.
+// it has (swiped to, or a station's): it spins about its own axis. A pinch (ctrlKey) is left to the browser.
 //
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-radio-web-assets.py).
@@ -37,7 +37,7 @@ import {GlobeIcon} from "./favicon.js";
 const MAX_STATIONS = 64;          // cities (uniform array size): fits phone GPUs too
 const LAND_W = 360, LAND_H = 180;
 const SIZE = 0.47;                // radius, of the canvas's smaller side
-const REST_PITCH = 25;            // degrees of tilt when no station is shown
+const REST_PITCH = 25;            // degrees of tilt at the start (kept after: see turn)
 const SPIN = 0.12;                // radians a second when no station is shown
 const TURN = 0.02;                // left of the way to a station after a second
 const REC_PERIOD = 1, REC_ON = 0.5;     // seconds, and the part of it red (from its start)
@@ -127,7 +127,6 @@ export class Globe {
     this.active = null;
     this.yaw = radians(10);
     this.tilt = radians(REST_PITCH);
-    this.restTilt = this.tilt;      // turning slowly round: REST_PITCH, or as swiped to
     this.last = performance.now();
     this.land = null;               // Uint8Array, LAND_W x LAND_H, 255 for land
     this.radiusCss = 100;           // the globe's radius on the screen, CSS px
@@ -265,7 +264,6 @@ export class Globe {
       const limit = radians(MAX_TILT);
       this.yaw += event.deltaX * unit / this.radiusCss;
       this.tilt = Math.max(-limit, Math.min(limit, this.tilt - event.deltaY * unit / this.radiusCss));
-      this.restTilt = this.tilt;
       this.swiped = performance.now();
     }, {passive: false});
   }
@@ -435,8 +433,7 @@ export class Globe {
       this.yaw += dYaw * ease;                     // the short way round
       this.tilt += (target.lat - this.tilt) * ease;
     } else {
-      this.yaw += dt * SPIN;
-      this.tilt += (this.restTilt - this.tilt) * (1 - Math.pow(0.3, dt));
+      this.yaw += dt * SPIN;          // about its axis, at the tilt it has
     }
   }
 
