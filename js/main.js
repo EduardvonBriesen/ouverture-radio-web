@@ -32,6 +32,12 @@ let explore = null;                 // {preset, locked}: the globe held on a sta
 let hoveredPreset = null;           // the station hovered or focused in the list
 let showInfo = false;               // the station's info in the globe's place
 
+// the list's continent filter: "" for all; kept in the browser
+const CONTINENTS = [["Europe", "EU"], ["North America", "NA"], ["South America", "SA"],
+                    ["Africa", "AF"], ["Asia", "AS"], ["Oceania", "OC"]];
+let continent = "";
+try { continent = localStorage.getItem("continent") || ""; } catch {}
+
 function createGlobe() {
   try {
     return new Globe($("globe"), {
@@ -97,8 +103,45 @@ function renderStationList(stations) {
     button.dataset.preset = s.preset;
     button.querySelector(".name").textContent = `${pad(s.preset)}  ${s.name}`;
     button.querySelector(".city").textContent = s.city || "";
+    item.dataset.continent = s.continent || "";
     return item;
   }));
+  renderContinents(stations);
+}
+
+/** The continent keys: all, then those with stations, in CONTINENTS' order. */
+function renderContinents(stations) {
+  const present = new Set(stations.map(s => s.continent).filter(Boolean));
+  const keys = CONTINENTS.filter(([name]) => present.has(name));
+  if (!present.has(continent)) continent = "";
+  const key = (name, label, title) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.continent = name;
+    button.textContent = label;
+    button.setAttribute("aria-label", title);
+    return button;
+  };
+  $("continents").replaceChildren(...(keys.length < 2 ? [] : [
+    key("", "ALL", "All continents"),
+    ...keys.map(([name, label]) => key(name, label, name)),
+  ]));
+  filterStations();
+}
+
+/** Show the stations of the chosen continent; light its key. */
+function filterStations() {
+  for (const item of $("stations").children)
+    item.hidden = Boolean(continent) && item.dataset.continent !== continent;
+  for (const button of $("continents").children)
+    button.setAttribute("aria-pressed", String(button.dataset.continent === continent));
+}
+
+function chooseContinent(name) {
+  continent = name;
+  try { localStorage.setItem("continent", name); } catch {}
+  filterStations();
+  $("stations").scrollTop = 0;
 }
 
 function markStations(preset, radio) {
@@ -120,7 +163,7 @@ let infoSignature = "";
 function renderInfo(preset) {
   $("info").hidden = !showInfo;
   $("globe").hidden = showInfo || !globeShown;
-  $("info-key").setAttribute("aria-pressed", String(showInfo));
+  $("info-key").textContent = showInfo ? "GLOBE" : "INFO";   // what it switches to
   if (!showInfo) return;
   const station = state.stations.find(s => s.preset === preset);
   const signature = JSON.stringify(station ?? null);
@@ -263,6 +306,13 @@ document.addEventListener("click", event => {
   if (button.dataset.preset) onStation(button);
   else onKey(button);
   render();
+});
+
+$("continents").addEventListener("click", event => {
+  const button = event.target.closest("button[data-continent]");
+  if (!button) return;
+  press(button);
+  chooseContinent(button.dataset.continent);
 });
 
 $("info-key").addEventListener("click", event => {

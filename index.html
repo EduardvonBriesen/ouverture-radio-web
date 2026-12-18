@@ -34,6 +34,9 @@
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
+    <!-- the continents: the list shows one, or all (keys made by main.js) -->
+    <nav id="continents" class="continents" aria-label="Continent"></nav>
+
     <!-- the list, and messages over its end -->
     <div class="list">
       <ol id="stations" class="stations" aria-label="Stations"></ol>
@@ -43,7 +46,7 @@
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
     <!-- the bottom third: the dot-matrix globe with the station cities, or
-         the station's info (the i key in its corner switches) -->
+         the station's info (the INFO / GLOBE key in its corner switches) -->
     <div class="globe-box">
       <canvas id="globe" class="globe" aria-hidden="true"></canvas>
       <section id="info" class="info" aria-label="Station info" hidden>
@@ -52,8 +55,7 @@
         <p id="info-text" class="info-text"></p>
         <a id="info-link" class="info-link" target="_blank" rel="noopener"></a>
       </section>
-      <button type="button" id="info-key" class="info-key" aria-controls="info"
-              aria-pressed="false" aria-label="Station info">i</button>
+      <button type="button" id="info-key" class="info-key" aria-controls="info">INFO</button>
     </div>
   </main>
 

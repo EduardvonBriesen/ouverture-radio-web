@@ -198,7 +198,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
    words, its website; scrolls when long */
 .info {
   height: 100%;
-  padding-right: 3ch;       /* clear of the i key */
+  padding-right: 6ch;       /* clear of the INFO / GLOBE key */
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -226,7 +226,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .info-link:hover,
 .info-link:focus-visible { color: var(--lcd); outline: none; }
 
-/* the i key: the top right corner, lit while the info shows */
+/* the INFO / GLOBE key: the top right corner, named for what it switches to */
 .info-key {
   position: absolute;
   top: -6px;
@@ -234,7 +234,6 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   padding: 6px 8px;
 }
 
-#info-key[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */
 
@@ -249,6 +248,20 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .keys button { padding: 8px; }
 
 #mute[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }   /* muted: lit */
+
+/* the continent keys above the list: short names spread over its width, as
+   the keys above; the one shown lit */
+.continents {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px -8px -4px;
+}
+
+.continents:empty { display: none; }
+
+.continents button { padding: 4px 8px; }
+
+.continents button[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
 
 /* --- messages (no connection, busy): over the list's end, no room taken ------------- */
 
