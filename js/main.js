@@ -311,6 +311,9 @@ function render() {
   playpause.textContent = playing ? "STOP" : "START";
   playpause.setAttribute("aria-label", playing ? "Stop" : "Start");
 
+  // the head's red dot blinks while something plays: the radio or AirPlay
+  document.querySelector(".head").classList.toggle("playing", Boolean(state.playing || state.airplay));
+
   // a station typed is shown as one hovered: lit in the list, on the globe, in the info
   const typed = typedPreset();
   renderStationList(state.stations);

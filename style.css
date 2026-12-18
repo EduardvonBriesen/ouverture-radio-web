@@ -20,6 +20,9 @@
   --mono: "Dot5x7", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
   /* the text's dot: whole screen pixels (--dot, set by main.js), about 1.5 px */
   --font-size: calc(var(--dot, 1.5px) * 8);
+  /* the mouse, on the page and over what can be clicked: a red dot, 2x2 of
+     the I-beam's dots (.note-text), in the globe's red (--sel) */
+  --cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><rect width='4' height='4' fill='%23ff2a1a'/></svg>") 2 2, crosshair;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -42,7 +45,10 @@ body {
   font: var(--font-size)/1.5 var(--mono);   /* lines of 12 dots */
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  cursor: var(--cursor);
 }
+
+a[href] { cursor: var(--cursor); }
 
 /* --- the page ---------------------------------------------------------------- */
 
@@ -61,6 +67,26 @@ body {
   color: var(--dim);
   white-space: pre;
   overflow: hidden;
+}
+
+/* a red dot before it, as the mouse's: 3x3 of the font's dots (1/8 em) in
+   the middle of the capitals' 7 rows, one character cell with the gap after
+   it; blinking slowly (a second each) while the radio or AirPlay plays
+   (main.js marks the head .playing), lit steady when nothing plays */
+.head::before {
+  content: "";
+  display: inline-block;
+  width: .375em;
+  height: .375em;
+  margin-right: .375em;
+  vertical-align: .25em;
+  background: var(--sel);
+}
+
+.head.playing::before { animation: caret-blink 2s step-end infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .head.playing::before { animation: none; }
 }
 
 .display {
@@ -91,7 +117,7 @@ button {
   font: inherit;
   text-align: left;
   white-space: pre;
-  cursor: pointer;
+  cursor: var(--cursor);
   user-select: none;
   -webkit-user-select: none;
 }
