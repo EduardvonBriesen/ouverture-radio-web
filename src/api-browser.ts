@@ -1,8 +1,8 @@
 // The browser's API: the radio in the browser, no Pi (the default build,
 // Netlify's; pnpm run dev). The same functions as api.ts; the
 // stations' streams play in an <audio> element, favorites and notes are kept
-// in this browser. No titles while playing: a browser cannot read a stream's
-// ICY metadata. A song noted is identified as on the Pi: a clip of the stream,
+// in this browser. A browser cannot read a stream's ICY metadata: the
+// station's title comes from the relay while it plays. A song noted is identified as on the Pi: a clip of the stream,
 // decoded here, to Shazam through the relay (netlify/functions/identify.mts),
 // which also reads the station's title, the program when nothing is found.
 
@@ -20,6 +20,7 @@ const CLIP_MS = 10000;              // the stream read this long for a clip
 const CLIP_S = 12;                  // seconds sent to Shazam, at most
 const CLIP_BYTES = 4 << 20;         // the stream read this far, at most
 const RATE = 16000;                 // the clip: 16 kHz mono s16le, as Shazam takes it
+const TITLE_MS = 30000;             // the station's title asked of the relay this often, playing
 // the demo's names still: favorites and notes kept from before
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
@@ -66,7 +67,27 @@ function changed() {
 audio.addEventListener("playing", () => {
   state.playing = true;
   changed();
+  void pollTitle();
 });
+
+/** The station's title (the show, the song), from the relay: no clip, the
+ * title only. Not while the page is hidden (a call each time). */
+async function pollTitle() {
+  const preset = state.preset;
+  if (!state.playing || document.hidden || stations.find(s => s.preset === preset)?.titles === false) return;
+  let heard = "";
+  try {
+    const response = await fetch(`api/identify?preset=${preset}`, {method: "POST"});
+    if (response.ok) heard = (await response.json()).heard || "";
+  } catch {
+    // offline: no title
+  }
+  if (!state.playing || state.preset !== preset || heard === state.title) return;   // tuned away meanwhile
+  state.title = heard;
+  changed();
+}
+setInterval(pollTitle, TITLE_MS);
+document.addEventListener("visibilitychange", () => void pollTitle());
 // paused from outside the page (the system, a call, headphones out): stopped,
 // as the page's stop
 audio.addEventListener("pause", () => {
@@ -159,8 +180,10 @@ export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
     const title = String(change.add.title ?? "").slice(0, MAX_TEXT);
     const station = String(change.add.station ?? "").slice(0, MAX_TEXT);
     const preset = stations.find(s => s.name === station)?.preset;
-    // noted already: a song's title, or the note being identified there
-    const noted = notes.some(n => n.station === station && (title ? n.title === title : n.status === "identifying"));
+    // noted already: a song's title, or the note being identified there (a
+    // show's title names no song: the next one in it is noted again)
+    const song = /\S \s*[-\u2013\u2014] \s*\S/.test(title);   // as looksLikeSong in main.ts
+    const noted = notes.some(n => n.station === station && (song ? n.title === title : n.status === "identifying"));
     if (!noted) {
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       const note: Note = {id, time: new Date().toISOString(), title, station, heard: title};
