@@ -215,8 +215,9 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   text-transform: lowercase;
 }
 
-/* the station playing, hovered or typed, or the one the globe is held on: lit, as the
-   display; solid when pressed or locked in, as the globe's choice */
+/* the station playing, hovered or typed, or the one the globe is held on or
+   the mouse points at there: lit, as the display; solid when pressed or
+   locked in, as the globe's choice */
 .station:hover,
 .station:hover .city,
 .station:focus-visible,
@@ -226,7 +227,9 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .station.selected,
 .station.selected .city,
 .station.explored,
-.station.explored .city { color: var(--lcd); }
+.station.explored .city,
+.station.pointed,
+.station.pointed .city { color: var(--lcd); }
 
 .station:active,
 .station:active .city,
@@ -254,6 +257,9 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* the mouse on a station city (globe.js): no cursor over its blinking red dot */
+.globe.pointing { cursor: none; }
 
 .globe[hidden] { display: none; }
 

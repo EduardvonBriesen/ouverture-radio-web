@@ -36,6 +36,7 @@ let flash = null;                   // {text, until}: a key's feedback
 let explore = null;                 // {preset, locked}: the globe held on a station
 let entry = null;                   // {digits, until}: a preset number being typed
 let hoveredPreset = null;           // the station hovered or focused in the list
+let pointedPreset = null;           // the station the mouse points at on the globe
 // below the list: globe, info or notes; in the address as #globe,
 // #info, #notes (a link or a reload opens the same)
 const VIEWS = ["globe", "info", "notes"];
@@ -219,6 +220,7 @@ function markStations(preset, radio, typed) {
     const explored = explore?.preset === Number(button.dataset.preset);
     button.classList.toggle("selected", selected);
     button.classList.toggle("typed", Number(button.dataset.preset) === typed);
+    button.classList.toggle("pointed", Number(button.dataset.preset) === pointedPreset);
     button.classList.toggle("explored", explored);
     button.classList.toggle("locked", explored && explore.locked);
   }
@@ -345,7 +347,7 @@ function render() {
   globe.setStations(state.stations);
   globe.setActive(radio ? preset : null);
   globe.hover(typed ?? hoveredPreset);
-  renderInfo(typed ?? hoveredPreset ?? preset);
+  renderInfo(typed ?? hoveredPreset ?? pointedPreset ?? preset);
 }
 
 /** The station the number typed names, or null. */
@@ -411,6 +413,16 @@ globe.onExplore = e => {
   render();
   if (moved)                        // the station explored into view in the list
     document.querySelector(`.station[data-preset="${e.preset}"]`)
+      ?.scrollIntoView({block: "nearest"});
+};
+
+// the mouse on the globe points at a station: shown as hovered (lit in the
+// list, brought into view there, in the info), not played; the globe turns on
+globe.onPoint = preset => {
+  pointedPreset = preset;
+  render();
+  if (preset != null)
+    document.querySelector(`.station[data-preset="${preset}"]`)
       ?.scrollIntoView({block: "nearest"});
 };
 
