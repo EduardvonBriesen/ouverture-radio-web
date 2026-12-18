@@ -537,7 +537,7 @@ globe.onRelease = (preset, locked) => {
   if (preset === previewing || locked) globe.onChoose?.(preset);
 };
 
-const PREVIEW_MS = 400;             // the mouse on a city this long: it plays (not every city passed)
+const PREVIEW_MS = 100;             // the mouse on a city this long: it plays (not every city brushed past)
 let previewTimer: ReturnType<typeof setTimeout> | undefined;
 let previewWasOn = false;           // the radio before the preview: back to it after
 /** None chosen: nothing plays or tunes, or only a preview. */
