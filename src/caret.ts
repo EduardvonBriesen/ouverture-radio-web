@@ -27,8 +27,17 @@ export function installCaret() {
     const style = getComputedStyle(field);
     const dot = parseFloat(style.fontSize) / 8;        // the font's dot: 1/8 em
     const left = box.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
-    const x = left + (field.selectionStart ?? 0) * 6 * dot - field.scrollLeft;
-    const lineTop = box.top + (box.height - 12 * dot) / 2;   // a line of 12 dots, centred
+    const at = field.selectionStart ?? 0;
+    let x: number, lineTop: number;
+    if (field instanceof HTMLTextAreaElement) {
+      // wrapped at any character (style.css): so many to a line of 12 dots
+      const cols = Math.max(1, Math.floor(field.clientWidth / (6 * dot)));
+      x = left + (at % cols) * 6 * dot;
+      lineTop = box.top + Math.floor(at / cols) * 12 * dot - field.scrollTop;
+    } else {
+      x = left + at * 6 * dot - field.scrollLeft;
+      lineTop = box.top + (box.height - 12 * dot) / 2;   // a line of 12 dots, centred
+    }
     const y = lineTop + 2 * dot;                        // the leading above the 7 rows
     // outside the field (scrolled away in the notes' list): not shown
     const clip = field.closest(".notes-list, .notes-head")?.getBoundingClientRect() ?? box;

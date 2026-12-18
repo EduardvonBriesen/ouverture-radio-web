@@ -97,7 +97,7 @@
       </section>
       <section id="notes" class="notes" aria-label="Songs noted">
         <p class="notes-head"><input type="search" id="notes-search" class="note-text" placeholder="SEARCH"
-               autocomplete="off" enterkeyhint="search" aria-label="Search the notes: title, date, station, note"></p>
+               autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Search the notes: title, date, station, note"></p>
         <ol id="notes-list" class="notes-list"></ol>
       </section>
       <nav class="views" aria-label="View">
@@ -122,12 +122,12 @@
     <li>
       <p class="note-title">
         <input type="text" class="note-name" maxlength="300" enterkeyhint="done"
-               autocomplete="off" aria-label="Title">
+               autocomplete="off" spellcheck="false" aria-label="Title">
         <button type="button" class="note-del" aria-label="Remove">x</button>
       </p>
       <p class="note-meta"></p>
-      <input type="text" class="note-text" placeholder="+ note" maxlength="300"
-             enterkeyhint="done" autocomplete="off" aria-label="Note">
+      <textarea class="note-text" placeholder="+ note" maxlength="300" rows="1"
+                enterkeyhint="done" autocomplete="off" spellcheck="false" aria-label="Note"></textarea>
     </li>
   </template>
 </body>

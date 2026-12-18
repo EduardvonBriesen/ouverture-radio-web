@@ -472,7 +472,18 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 
 .note-name { color: var(--lcd); }
 
-.note-text:focus, .note-name:focus { color: var(--lcd); }
+.note-text:focus, .note-name:focus { color: var(--text); }
+
+/* a note: its whole text, on as many lines as it takes, broken at any
+   character so it stays on the grid of characters (js/caret.js) */
+textarea.note-text {
+  color: var(--dim);        /* grey; typed in, as the rest of the text (:focus) */
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  white-space: break-spaces;
+  word-break: break-all;
+}
 
 .note-name[readonly] { cursor: default; }
 

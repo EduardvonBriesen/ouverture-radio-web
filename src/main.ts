@@ -726,7 +726,7 @@ let notesSignature = "";
 function renderNotes() {
   const list = $("notes-list");
   // not while a note is typed: the list again when it is left (focusout)
-  if (list.contains(document.activeElement) && document.activeElement!.matches("input")) return;
+  if (list.contains(document.activeElement) && document.activeElement!.matches("input, textarea")) return;
   const signature = service + JSON.stringify(notes);
   if (signature === notesSignature) return;
   notesSignature = signature;
@@ -762,8 +762,7 @@ function renderNotes() {
       }
       meta.append(" on ", station);
     }
-    // the show, when the station's title was its name; still identifying
-    if (n.show) meta.append(` / ${n.show}`);
+    // still identifying
     if (n.status === "identifying" && n.title) meta.append(" / identifying...");
     // the song in the streaming service, to add there (Shazam's title
     // matches best); Spotify searches only with a login: its search
@@ -787,7 +786,8 @@ function renderNotes() {
         meta.append(" / ", music);
       }
     }
-    item.querySelector<HTMLInputElement>(".note-text")!.value = n.note || "";
+    const text = item.querySelector<HTMLTextAreaElement>(".note-text")!;
+    text.value = noteText(n, "note");
     return item;
   }));
   const empty = document.createElement("li");
@@ -795,6 +795,7 @@ function renderNotes() {
   empty.textContent = notes.length ? "No note matches." : "Press NOTE while a song plays to keep it here.";
   list.append(empty);
   filterNotes();
+  fitNotes();
 }
 
 /** The song's own page in Apple Music (iTunes Search API, no key), else
@@ -903,25 +904,44 @@ $("notes-list").addEventListener("click", event => {
 // a note's text, or its title (the browser build): kept when left or on Enter
 const EDIT_TITLES = import.meta.env.MODE !== "pi";   // beo-radio-web edits only the note
 const fieldOf = (field: HTMLInputElement) => field.classList.contains("note-name") ? "title" : "note";
+// a note's text, never typed: the show (when the station's title was its name);
+// emptied, it stays empty
+const noteText = (n: Note, key: "title" | "note") => (key === "note" ? n.note ?? n.show : n.title) || "";
 $("notes-list").addEventListener("change", event => {
   const field = event.target as HTMLInputElement;
   const id = field.closest("li")?.dataset.id;
   const note = notes.find(n => n.id === id);
   const key = fieldOf(field);
-  if (!id || !note || field.value.trim() === (note[key] || "")) return;
-  changeNotes(key === "title" ? {edit: id, title: field.value} : {edit: id, note: field.value}).then(setNotes);
+  const value = field.value.replace(/\s*\n\s*/g, " ");   // a note is one line, wrapped (pasted lines joined)
+  if (!id || !note || value.trim() === noteText(note, key)) return;
+  changeNotes(key === "title" ? {edit: id, title: value} : {edit: id, note: value}).then(setNotes);
 });
 $("notes-list").addEventListener("keydown", event => {
   const field = event.target as HTMLInputElement;
   if (event.key === "Enter" || event.key === "Escape") {
+    event.preventDefault();         // no new line in a note
     if (event.key === "Escape") {
       const note = notes.find(n => n.id === field.closest("li")?.dataset.id);
-      field.value = note?.[fieldOf(field)] || "";
+      field.value = note ? noteText(note, fieldOf(field)) : "";
     }
     field.blur();
   }
 });
 $("notes-list").addEventListener("focusout", () => setTimeout(renderNotes));
+
+/** The notes' fields as high as their text, where the browser does not
+ * size them itself (field-sizing); only while shown (no height hidden). */
+const SIZED = CSS.supports("field-sizing", "content");
+function fitNotes(field?: HTMLTextAreaElement) {
+  if (SIZED) return;
+  for (const t of field ? [field] : $("notes-list").querySelectorAll<HTMLTextAreaElement>("textarea")) {
+    t.style.height = "auto";
+    t.style.height = `${t.scrollHeight}px`;
+  }
+}
+$("notes-list").addEventListener("input", event => {
+  if (event.target instanceof HTMLTextAreaElement) fitNotes(event.target);
+});
 
 // --- favorites: the star on a row, and the FAVORITE key in the info ---------------
 
@@ -964,6 +984,7 @@ function setView(name: string) {
   view = name;
   if (location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
   showView();
+  if (view === "notes") fitNotes();
   render();
 }
 
