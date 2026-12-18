@@ -231,6 +231,18 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .globe[hidden] { display: none; }
 
+/* a phone: the globe as wide as the screen would run under the GLOBE, INFO
+   and NOTES keys, so it starts below their line (1.5em + 4px: their
+   padding, less the 4px they rise), which the list gives up */
+@media (max-width: 600px) {
+  .list { flex-basis: calc(var(--screen-h, 100dvh) / 3 - 1.5em - 4px); }
+
+  .globe {
+    height: calc(100% - 1.5em - 4px);
+    margin-top: calc(1.5em + 4px);
+  }
+}
+
 /* the view shown below the list: the root's data-view (index.html sets
    it from the address before the first paint, main.js when a key is pressed) */
 .info,
