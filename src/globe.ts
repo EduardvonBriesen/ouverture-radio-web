@@ -152,6 +152,7 @@ export class Globe {
   icon: GlobeIcon;
   radiusCss: number;
   centreY: number;
+  aimTilt: number;
   drag: {id: number; x: number; y: number; yaw: number; tilt: number} | null;
   swiped: number;
   explored: number;
@@ -201,6 +202,7 @@ export class Globe {
     this.land = null;               // Uint8Array, LAND_W x LAND_H, 255 for land
     this.radiusCss = 100;           // the globe's radius on the screen, CSS px
     this.centreY = 0;               // its centre, device px from the canvas's bottom
+    this.aimTilt = 0;               // the aim's angle above the globe's centre (below: negative)
     this.drag = null;               // {id, x, y, yaw, tilt}: held at the pointer
     this.swiped = 0;                // when last swiped with the trackpad (performance.now())
     this.explored = -1;             // index in stations: nearest the centre while held
@@ -499,7 +501,7 @@ export class Globe {
       const ease = 1 - Math.pow(TURN, dt);
       const dYaw = Math.atan2(Math.sin(target.lon - this.yaw), Math.cos(target.lon - this.yaw));
       this.yaw += dYaw * ease;                     // the short way round
-      this.tilt += (target.lat - this.tilt) * ease;
+      this.tilt += (target.lat - this.aimTilt - this.tilt) * ease;   // the city on the aim, not the globe's centre
     } else {
       this.yaw += dt * SPIN;          // about its axis, at the tilt it has
     }
@@ -555,6 +557,7 @@ export class Globe {
     // screen (it runs on under a phone's browser bars), not the globe's
     const screenBottom = (window.visualViewport?.height ?? window.innerHeight) - size.top;
     const aim = {x: width / 2 / dpr, y: Math.min(height / dpr, screenBottom) / 2};
+    this.aimTilt = Math.asin(Math.max(-1, Math.min(1, ((height - centreY) / dpr - aim.y) / this.radiusCss)));
     if (this.drag) this.explored = this.nearest(m, width, height, radius, dpr, aim, this.explorePx);
     canvas.classList.toggle("pointing", this.pointed >= 0);   // no cursor over its blinking
     this.tellPoint(this.pointed >= 0 ? this.cityPreset(this.pointed) : null);
