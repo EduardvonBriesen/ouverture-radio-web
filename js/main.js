@@ -15,6 +15,8 @@ const PRESS_MS = 120;
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: "STANDBY"};
 const ENTRY_MS = 5000;              // a preset number typed, without Enter, this long
 const ENTRY_DIGITS = 2;
+const EDGE_PX = 40;                 // the mouse this near the list's top or bottom scrolls it
+const EDGE_SPEED = 500;             // px a second at the very edge
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
@@ -419,6 +421,30 @@ list.addEventListener("focusin", event => {
   if (preset) hover(Number(preset));
 });
 list.addEventListener("mouseleave", () => hover(null));
+
+// the mouse near the list's top or bottom edge scrolls it that way, faster
+// nearer the edge (a mouse only: a finger scrolls the list itself)
+let edgeSpeed = 0, edgeLast = 0;
+function edgeScroll(now) {
+  if (!edgeSpeed) return;
+  const dt = Math.min(0.1, (now - edgeLast) / 1000);
+  edgeLast = now;
+  list.scrollTop += edgeSpeed * dt;
+  requestAnimationFrame(edgeScroll);
+}
+list.addEventListener("pointermove", event => {
+  if (event.pointerType !== "mouse") return;
+  const box = list.getBoundingClientRect();
+  const top = event.clientY - box.top, bottom = box.bottom - event.clientY;
+  const speed = top < EDGE_PX && list.scrollTop > 0 ? -EDGE_SPEED * (1 - top / EDGE_PX)
+              : bottom < EDGE_PX ? EDGE_SPEED * (1 - bottom / EDGE_PX) : 0;
+  if (speed && !edgeSpeed) {
+    edgeLast = performance.now();
+    requestAnimationFrame(edgeScroll);
+  }
+  edgeSpeed = speed;
+});
+list.addEventListener("pointerleave", () => { edgeSpeed = 0; });
 list.addEventListener("focusout", () => hover(null));
 
 window.visualViewport?.addEventListener("resize", fitHeight);
