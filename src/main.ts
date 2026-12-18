@@ -205,7 +205,7 @@ function renderContinents(stations: Station[]) {
  * page's grid of characters (a character: 6 of the font's 8 dots an em). */
 function spreadKeys() {
   for (const row of document.querySelectorAll<HTMLElement>(".keys, .continents")) {
-    const keys = ([...row.children] as HTMLElement[]).filter(k => !k.hidden);
+    const keys = ([...row.children] as HTMLElement[]).filter(k => k.getClientRects().length);   // not hidden, nor by style.css
     keys.forEach(k => { k.style.marginLeft = ""; });
     const ch = parseFloat(getComputedStyle(row).fontSize) * 6 / 8;
     const chars = (el: Element) => Math.round(el.getBoundingClientRect().width / ch);

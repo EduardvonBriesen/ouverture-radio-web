@@ -315,6 +315,8 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   /* the globe's view past it (INFO and NOTES scroll: their end on the screen) */
   html[data-view="globe"], html[data-view="globe"] body { height: calc(100lvh + 25vh) !important; }
   .globe-box { margin-bottom: 0; }
+  /* the phone's own buttons set the volume */
+  .keys [data-cmd^="vol"] { display: none; }
 }
 
 /* the view shown below the list: the root's data-view (index.html sets
