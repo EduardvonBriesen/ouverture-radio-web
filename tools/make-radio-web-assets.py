@@ -4,7 +4,7 @@
 
   public/land.bin     360x180 land bitmap, one bit per degree, row 0 at
                          90 N, column 0 at 180 W, bit i of byte i>>3
-  public/favicon.svg  a 10x10 dot-matrix globe (Europe and Africa) in
+  public/favicon.svg  a 10x10 dot-matrix globe (centred on Munich) in
                          square pixels on a 32x32 pixel grid
   public/apple-touch-icon.png
                          the same globe, 20x20 dots, as a 180x180 PNG, the icon iOS uses
@@ -33,7 +33,7 @@ RED = "#ff2a1a"                              # the globe's red dot (--sel)
 # on whole pixels of a 32x32 icon (16x16 at 2x): a 2-pixel square, a
 # 1-pixel gap, as the page's display and globe on the screen's pixels
 ICON_SIZE, ICON_DOTS, ICON_PITCH, ICON_SIDE = 32, 10, 3, 2
-ICON_CENTRE = (20.0, 15.0)                   # latitude, longitude facing us
+ICON_CENTRE = (48.14, 11.58)                 # latitude, longitude facing us: Munich
 # the home screen icon: square, full bleed (iOS rounds the corners), finer
 # than the tab icon: 20x20 dots, 5-pixel squares, 2-pixel gaps
 TOUCH_SIZE, TOUCH_DOTS, TOUCH_PITCH, TOUCH_SIDE = 180, 20, 7, 5
