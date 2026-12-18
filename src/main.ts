@@ -45,6 +45,7 @@ let flash: {text: string; until: number; volume?: boolean} | null = null;   // a
 let explore: Explored | null = null;                          // the globe held on a station
 let entry: {digits: string; until: number} | null = null;     // a preset number being typed
 let hoveredPreset: number | null = null;   // the station hovered or focused in the list
+let hoveredKey: HTMLElement | null = null;   // a key hovered or focused: what it does
 let pointedPreset: number | null = null;   // the station the mouse points at on the globe
 let previewing: number | null = null;      // playing as the mouse points at it on the globe, not chosen
 // below the list: globe, info or notes; in the address as #globe,
@@ -177,6 +178,16 @@ function renderStationList(stations: Station[]) {
   renderContinents(stations);
 }
 
+// a key hovered or focused, anywhere: what it does (its label), on the
+// display's line; not a station's (it shows the station)
+for (const [type, on] of [["pointerover", true], ["focusin", true], ["pointerout", false], ["focusout", false]] as const)
+  document.addEventListener(type, event => {
+    const key = on ? (event.target as Element).closest?.<HTMLElement>("button:not(.station)") ?? null : null;
+    if (key === hoveredKey) return;
+    hoveredKey = key;
+    render();
+  });
+
 /** The filter keys: all, then the continents with stations, in CONTINENTS'
  * order (when there are two or more), then ? for a random station of
  * those shown, and * for the favorites. */
@@ -190,13 +201,14 @@ function renderContinents(stations: Station[]) {
     Object.assign(button.dataset, data);
     button.textContent = label;
     button.setAttribute("aria-label", title);
+    button.dataset.word ??= title.replace(/^(\w)\w* /, "$1.");   // on the display: North America, N.America
     return button;
   };
   $("continents").replaceChildren(...(keys.length < 2 ? [] : [
-    key({continent: ""}, "ALL", "All continents"),
+    key({continent: "", word: "All"}, "ALL", "All continents"),
     ...keys.map(([name, label]) => key({continent: name}, label, name)),
-  ]), key({random: ""}, "?", "A random station"),
-      key({favorites: ""}, "*", "Favorites only"));
+  ]), key({random: ""}, "?", "Random"),
+      key({favorites: ""}, "*", "Favorites"));
   filterStations();
   spreadKeys();
 }
@@ -255,6 +267,7 @@ function markStations(preset: number | null, radio: boolean, typed: number | nul
     const on = favorite.has(Number(star.dataset.fav));
     star.setAttribute("aria-pressed", String(on));
     star.setAttribute("aria-label", on ? "Favorite (tap to remove)" : "Make a favorite");
+    star.dataset.word = on ? "Unfavorite" : "Favorite";
     star.closest("li")!.dataset.favorite = String(on);
   }
   filterStations();                 // the favorites shown change with them
@@ -290,6 +303,7 @@ function renderInfo(preset: number | null) {
   fav.dataset.fav = String(station?.preset ?? "");
   fav.setAttribute("aria-pressed", String(Boolean(station?.favorite)));
   fav.setAttribute("aria-label", station?.favorite ? "Favorite (tap to remove)" : "Make a favorite");
+  fav.dataset.word = station?.favorite ? "Unfavorite" : "Favorite";
   const link = $<HTMLAnchorElement>("info-link");
   const website = station && /^https?:\/\//.test(station.website ?? "") ? station.website : "";
   link.hidden = !website;
@@ -452,6 +466,10 @@ function render() {
 
   display.setLine(0, line1);
   display.setLine(1, line2);
+  // what a key hovered does, in a word (its own, else its label, now: START,
+  // then STOP): in the top right corner, the line below as it is
+  display.setCorner(hoveredKey?.isConnected
+    ? (hoveredKey.dataset.word ?? hoveredKey.getAttribute("aria-label") ?? hoveredKey.textContent ?? "").toUpperCase() : "");
   $("display-text").textContent = `${line1}. ${line2}`;
   if (document.title !== title) document.title = title;
 

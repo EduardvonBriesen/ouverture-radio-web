@@ -52,7 +52,7 @@
 </head>
 <body>
   <main class="page">
-    <header class="head">OUVERTURE/N.RADIO<button type="button" id="sound" class="sound-key" aria-label="Sounds" aria-pressed="true">SOUND</button></header>
+    <header class="head">OUVERTURE/N.RADIO<button type="button" id="sound" class="sound-key" aria-label="Sounds" data-word="Sound" aria-pressed="true">SOUND</button></header>
 
     <!-- the dot-matrix display; its text again for screen readers -->
     <canvas id="display" class="display" aria-hidden="true"></canvas>
@@ -61,11 +61,11 @@
     <!-- the keys, as words, evenly spaced -->
     <nav class="keys" aria-label="Radio">
       <button type="button" data-cmd="go" id="playpause" aria-label="Start">START</button>
-      <button type="button" data-cmd="voldown" aria-label="Volume down">VOL-</button>
-      <button type="button" data-cmd="volup" aria-label="Volume up">VOL+</button>
+      <button type="button" data-cmd="voldown" aria-label="Volume down" data-word="VOL-">VOL-</button>
+      <button type="button" data-cmd="volup" aria-label="Volume up" data-word="VOL+">VOL+</button>
       <button type="button" data-cmd="mute" id="mute" aria-label="Mute" aria-pressed="false">MUTE</button>
       <button type="button" data-cmd="standby" aria-label="Standby">STANDBY</button>
-      <button type="button" id="note" aria-label="Note the song playing" aria-pressed="false">NOTE</button>
+      <button type="button" id="note" aria-label="Note the song playing" data-word="Note" aria-pressed="false">NOTE</button>
     </nav>
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>

@@ -38,6 +38,7 @@ export class DotMatrix {
   pitch: number;
   cols: number;
   lines: Line[];
+  corner: number[] = [];      // a word at the first line's right end, over it
 
   /**
    * @param {HTMLCanvasElement} canvas
@@ -79,6 +80,26 @@ export class DotMatrix {
     this.draw();
   }
 
+  /** Show a word at the first line's right end, over the line ("" for none). */
+  setCorner(text: string) {
+    const columns = text ? [0, 0, ...textColumns(toDisplayText(text))] : [];   // a gap before it
+    if (columns.join() === this.corner.join()) return;
+    this.corner = columns;
+    this.draw();
+  }
+
+  /** The first line cut short, with "...", to leave the corner's word its
+   * room (not scrolled meanwhile); null when it fits beside it. */
+  cut(): number[] | null {
+    const line = this.lines[0], room = this.cols - this.corner.length;
+    if (!this.corner.length || line.columns.length <= room) return null;
+    for (let n = line.text.length; n > 0; n--) {
+      const columns = textColumns(`${line.text.slice(0, n).trimEnd()}...`);
+      if (columns.length <= room) return columns;
+    }
+    return [];
+  }
+
   scrolls(line: Line) {
     return line.columns.length > this.cols;
   }
@@ -118,8 +139,12 @@ export class DotMatrix {
     const size = grid.side / dpr;
     const x0 = this.left();
     ctx.clearRect(0, 0, width, ROWS * pitch);
+    const cut = this.cut();
     for (let x = 0; x < cols; x++) {
       const bits = this.lines.map(line => this.columnAt(line, x));
+      if (cut) bits[0] = cut[x] || 0;
+      const corner = x - (cols - this.corner.length);
+      if (corner >= 0) bits[0] = this.corner[corner];
       for (let y = 0; y < ROWS; y++) {
         ctx.fillStyle = this.isLit(bits, y) ? this.colors.on : this.colors.off;
         ctx.fillRect(x0 + x * pitch, y * pitch, size, size);
