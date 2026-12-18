@@ -505,8 +505,22 @@ function renderNotes() {
     const name = item.querySelector(".note-name");
     name.textContent = n.title || (n.status === "identifying" ? "identifying..." : "not recognised");
     name.classList.toggle("untitled", !n.title);
-    item.querySelector(".note-meta").textContent =
-      [noteTime(n.time), n.station].filter(Boolean).join("  ");
+    // "18 dec 15:15 on FIP": the station plays when clicked, unless it is
+    // no longer in the list or was AirPlay
+    const meta = item.querySelector(".note-meta");
+    meta.append(noteTime(n.time));
+    if (n.station) {
+      const preset = state?.stations.find(s => s.name === n.station)?.preset;
+      const station = document.createElement(preset != null ? "a" : "span");
+      station.className = "note-station";
+      station.textContent = n.station;
+      if (preset != null) {
+        station.href = "#notes";
+        station.dataset.play = preset;
+        station.title = `Play ${n.station}`;
+      }
+      meta.append(" on ", station);
+    }
     item.querySelector(".note-text").value = n.note || "";
     return item;
   }));
@@ -517,6 +531,15 @@ function renderNotes() {
     list.append(empty);
   }
 }
+
+// the station of a note: plays it
+$("notes-list").addEventListener("click", event => {
+  const link = event.target.closest("a[data-play]");
+  if (!link) return;
+  event.preventDefault();
+  choose(Number(link.dataset.play));
+  render();
+});
 
 // remove: at once on the page, then on the Pi; back if the Pi failed
 const removing = new Set();         // ids removed here, the Pi not done yet

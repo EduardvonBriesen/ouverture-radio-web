@@ -302,10 +302,14 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .note-del { padding: 0 0 0 2ch; color: var(--dim); }
 
-.note-meta {
-  color: var(--dim);
-  text-transform: lowercase;
-}
+/* "18 dec 15:15 on FIP": the time in lower case, the station as named */
+.note-meta { color: var(--dim); }
+
+/* the station: plays it, lit when hovered (not for AirPlay) */
+a.note-station { color: var(--text); text-decoration: none; }
+
+a.note-station:hover,
+a.note-station:focus-visible { color: var(--lcd); outline: none; }
 
 .note-text {
   display: block;
