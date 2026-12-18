@@ -47,10 +47,13 @@ let pointedPreset: number | null = null;   // the station the mouse points at on
 let previewing: number | null = null;      // playing as the mouse points at it on the globe, not chosen
 // below the list: globe, info or notes; in the address as #globe,
 // #info, #notes (a link or a reload opens the same)
-const VIEWS = ["globe", "info", "notes"];
+const VIEWS = ["globe", "info", "notes", "setup"];
 const viewFromHash = () => VIEWS.find(v => location.hash === `#${v}`) ?? "globe";
 let view = viewFromHash();
 let notes: Note[] = [];             // the songs noted, newest first (/api/notes)
+// the songs noted open in this streaming service (SETUP), kept in the browser
+const SERVICE_KEY = "radio-web-service";
+let service = localStorage.getItem(SERVICE_KEY) === "spotify" ? "spotify" : "apple";
 let notesRev: string | null = null;                // the state's "notes" when they were fetched
 
 // the list's filters, each on its own, together (the favorites of one
@@ -721,7 +724,7 @@ function renderNotes() {
   const list = $("notes-list");
   // not while a note is typed: the list again when it is left (focusout)
   if (list.contains(document.activeElement) && document.activeElement!.matches("input")) return;
-  const signature = JSON.stringify(notes);
+  const signature = service + JSON.stringify(notes);
   if (signature === notesSignature) return;
   notesSignature = signature;
   const template = $<HTMLTemplateElement>("note-template");
@@ -759,17 +762,25 @@ function renderNotes() {
     // the show, when the station's title was its name; still identifying
     if (n.show) meta.append(` / ${n.show}`);
     if (n.status === "identifying" && n.title) meta.append(" / identifying...");
-    // the song in Apple Music, to add there (Shazam's title matches best)
+    // the song in the streaming service (SETUP), to add there (Shazam's
+    // title matches best); Spotify searches only with a login: its search
     const song = !n.status && (n.identified || n.title);
     if (song) {
+      const term = encodeURIComponent(song.replace(" - ", " "));
       const music = document.createElement("a");
       music.className = "note-station";
-      music.textContent = "apple music";
-      music.href = `https://music.apple.com/search?term=${encodeURIComponent(song.replace(" - ", " "))}`;
       music.target = "_blank";
       music.rel = "noopener";
-      music.dataset.music = song;
-      music.title = `${song} in Apple Music`;
+      if (service === "spotify") {
+        music.textContent = "spotify";
+        music.href = `https://open.spotify.com/search/${term}`;
+        music.title = `${song} in Spotify`;
+      } else {
+        music.textContent = "apple music";
+        music.href = `https://music.apple.com/search?term=${term}`;
+        music.dataset.music = song;
+        music.title = `${song} in Apple Music`;
+      }
       meta.append(" / ", music);
     }
     item.querySelector<HTMLInputElement>(".note-text")!.value = n.note || "";
@@ -954,6 +965,22 @@ function showView() {
 
 window.addEventListener("hashchange", () => setView(viewFromHash()));
 
+// SETUP: the streaming service the songs noted open in
+$("setup-music").addEventListener("click", event => {
+  const button = (event.target as Element).closest<HTMLElement>("button[data-service]");
+  if (!button) return;
+  press(button);
+  service = button.dataset.service!;
+  localStorage.setItem(SERVICE_KEY, service);
+  showService();
+  renderNotes();
+});
+
+function showService() {
+  for (const button of document.querySelectorAll<HTMLElement>("#setup-music button"))
+    button.setAttribute("aria-pressed", String(button.dataset.service === service));
+}
+
 const list = $("stations");
 const hovered = (event: Event) => (event.target as Element).closest<HTMLElement>(".station")?.dataset.preset;
 function hover(preset: number | null) {            // on the globe, and in the info (render)
@@ -1027,5 +1054,6 @@ fitText();
 display.resize();
 spreadKeys();
 showView();
+showService();
 const watch = watchState(onState, () => showMessage("no connection"));
 setInterval(render, RENDER_MS);

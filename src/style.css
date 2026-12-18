@@ -307,7 +307,8 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   /* INFO and NOTES end under Safari's bars: room after their end to scroll it
      up into view (the bars' height, and the home bar's) */
   .info-body,
-  .notes-list {
+  .notes-list,
+  .setup-body {
     padding-bottom: calc(100lvh - var(--screen-h, 100dvh) + env(safe-area-inset-bottom) + 1.5em);
   }
   body { padding-top: max(44px, calc(env(safe-area-inset-top) + 20px)); }   /* clear of Safari's top bar */
@@ -320,25 +321,30 @@ button.pressed { background: var(--lcd); color: var(--bg); }
    it from the address before the first paint, main.js when a key is pressed) */
 .info,
 .notes,
+.setup,
 :root:not([data-view="globe"]) .globe { display: none; }
 
 :root[data-view="info"] .info,
-:root[data-view="notes"] .notes { display: flex; }
+:root[data-view="notes"] .notes,
+:root[data-view="setup"] .setup { display: flex; }
 
 /* the station's info and the notes, in the globe's place, alike: the first
    line stays (the station's name; the search), what is below it scrolls by
    itself (city / continent, its own words, its website; the songs) */
 .info,
-.notes {
+.notes,
+.setup {
   flex-direction: column;
   height: 100%;
 }
 
 .info-name,
-.notes-head { flex: none; margin: 0 0 1.5em; }
+.notes-head,
+.setup-head { flex: none; margin: 0 0 1.5em; }
 
 .info-body,
-.notes-list {
+.notes-list,
+.setup-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -354,10 +360,11 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 /* the name, its star right after it; on the line of the GLOBE, INFO and
    NOTES keys, clear of them */
 .info-name,
-.notes-head {
+.notes-head,
+.setup-head {
   display: flex;
   align-items: baseline;
-  padding-right: 18ch;
+  padding-right: 24ch;
   color: var(--lcd);
 }
 
@@ -378,6 +385,11 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .info-link:hover,
 .info-link:focus-visible { color: var(--lcd); outline: none; }
+
+/* SETUP: a label, its choices below it (the first lined up with it) */
+.setup-label { margin: 0; color: var(--dim); }
+.setup-music { margin: 0 -1ch; }
+.setup-music button { padding: 4px 1ch; }
 
 /* the notes: the songs noted, newest first; x removes one, the line below
    it is the note, typed in place */
@@ -476,7 +488,7 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 
 .notes-empty { color: var(--dim); }
 
-/* the GLOBE, INFO and NOTES keys: side by side in the top right corner, the view
+/* the GLOBE, INFO, NOTES and SETUP keys: side by side in the top right corner, the view
    shown lit */
 .views {
   position: absolute;
@@ -490,7 +502,8 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 /* the view shown, lit (from the root, as the view itself) */
 :root[data-view="globe"] .views [data-view="globe"]:not(:active, .pressed),
 :root[data-view="info"] .views [data-view="info"]:not(:active, .pressed),
-:root[data-view="notes"] .views [data-view="notes"]:not(:active, .pressed) { color: var(--lcd); }
+:root[data-view="notes"] .views [data-view="notes"]:not(:active, .pressed),
+:root[data-view="setup"] .views [data-view="setup"]:not(:active, .pressed) { color: var(--lcd); }
 
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */
@@ -515,8 +528,9 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 /* START and STOP in the same room: the keys stay put when it changes */
 #playpause { min-width: 6ch; }
 
-/* lit: muted, the song noted, and the continent shown */
+/* lit: muted, the song noted, the continent shown, the streaming service */
 #mute[aria-pressed="true"]:not(:active, .pressed),
+.setup-music button[aria-pressed="true"]:not(:active, .pressed),
 #note[aria-pressed="true"]:not(:active, .pressed),
 .continents button[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
 
