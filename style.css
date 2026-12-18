@@ -220,23 +220,26 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 /* the station's info, in the globe's place: name, city / continent, its own
    words, its website; scrolls when long */
-.info {
+.info,
+.notes {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
 
-.info::-webkit-scrollbar { display: none; }
+.info::-webkit-scrollbar,
+.notes::-webkit-scrollbar { display: none; }
 
 .info p { margin: 0 0 1.5em; }
 
-/* the name, its star right after it; on the line of the GLOBE and INFO
-   keys, clear of them */
-.info-name {
+/* the name, its star right after it; on the line of the GLOBE, INFO and
+   NOTES keys, clear of them */
+.info-name,
+.notes-head {
   display: flex;
   align-items: baseline;
-  padding-right: calc(10ch + 24px);
+  padding-right: calc(15ch + 32px);
   color: var(--lcd);
 }
 
@@ -258,7 +261,69 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .info-link:hover,
 .info-link:focus-visible { color: var(--lcd); outline: none; }
 
-/* the GLOBE and INFO keys: side by side in the top right corner, the view
+/* the notes: the songs noted, newest first; x removes one, the line below
+   it is the note, typed in place */
+.notes[hidden] { display: none; }
+
+.notes-head { margin: 0 0 1.5em; color: var(--dim); }
+
+.notes-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes-list li { margin: 0 0 1.5em; }
+
+.notes-list p { margin: 0; }
+
+.note-title {
+  display: flex;
+  align-items: baseline;
+}
+
+.note-name {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--lcd);
+}
+
+.note-del { padding: 0 0 0 2ch; color: var(--dim); }
+
+.note-meta {
+  color: var(--dim);
+  text-transform: lowercase;
+}
+
+.note-text {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.note-text::placeholder { color: var(--dim); opacity: 1; }
+
+.note-text:focus { color: var(--lcd); }
+
+/* a phone zooms into a field with text under 16 px: these dots a bit larger */
+@media (pointer: coarse) {
+  .note-text { font-size: max(16px, var(--font-size)); }
+}
+
+.notes-empty { color: var(--dim); }
+
+/* the GLOBE, INFO and NOTES keys: side by side in the top right corner, the view
    shown lit */
 .views {
   position: absolute;
@@ -289,8 +354,12 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .continents:empty { display: none; }
 
-/* lit: muted, and the continent shown */
+/* START and STOP in the same room: the keys stay put when it changes */
+#playpause { min-width: calc(5ch + 16px); }
+
+/* lit: muted, the song noted, and the continent shown */
 #mute[aria-pressed="true"]:not(:active, .pressed),
+#note[aria-pressed="true"]:not(:active, .pressed),
 .continents button[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
 
 /* --- messages (no connection, busy): over the list's end, no room taken ------------- */

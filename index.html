@@ -21,15 +21,14 @@
     <canvas id="display" class="display" aria-hidden="true"></canvas>
     <p id="display-text" class="visually-hidden" aria-live="polite"></p>
 
-    <!-- the keys: icons of the dot font (tools/make-radio-web-font.py) -->
+    <!-- the keys, as words, evenly spaced -->
     <nav class="keys" aria-label="Radio">
-      <button type="button" data-cmd="prev" aria-label="Previous station">&#xE000;</button>
-      <button type="button" data-cmd="go" id="playpause" aria-label="Play">&#xE002;</button>
-      <button type="button" data-cmd="next" aria-label="Next station">&#xE003;</button>
-      <button type="button" data-cmd="voldown" aria-label="Volume down">&#xE004;-</button>
-      <button type="button" data-cmd="volup" aria-label="Volume up">&#xE004;+</button>
-      <button type="button" data-cmd="mute" id="mute" aria-label="Mute" aria-pressed="false">&#xE004;&#xE006;</button>
-      <button type="button" data-cmd="standby" aria-label="Standby">&#xE005;</button>
+      <button type="button" data-cmd="go" id="playpause" aria-label="Start">START</button>
+      <button type="button" data-cmd="voldown" aria-label="Volume down">VOL-</button>
+      <button type="button" data-cmd="volup" aria-label="Volume up">VOL+</button>
+      <button type="button" data-cmd="mute" id="mute" aria-label="Mute" aria-pressed="false">MUTE</button>
+      <button type="button" data-cmd="standby" aria-label="Standby">STANDBY</button>
+      <button type="button" id="note" aria-label="Note the song playing" aria-pressed="false">NOTE</button>
     </nav>
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
@@ -45,8 +44,9 @@
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
-    <!-- the bottom third: the dot-matrix globe with the station cities, or
-         the station's info (the GLOBE and INFO keys in its corner choose) -->
+    <!-- the bottom third: the dot-matrix globe with the station cities, the
+         station's info, or the notes: the songs noted (the GLOBE, INFO and
+         NOTES keys in its corner choose) -->
     <div class="globe-box">
       <canvas id="globe" class="globe" aria-hidden="true"></canvas>
       <section id="info" class="info" aria-label="Station info" hidden>
@@ -55,9 +55,14 @@
         <p id="info-text" class="info-text"></p>
         <a id="info-link" class="info-link" target="_blank" rel="noopener"></a>
       </section>
+      <section id="notes" class="notes" aria-label="Songs noted" hidden>
+        <p class="notes-head"><span id="notes-count"></span></p>
+        <ol id="notes-list" class="notes-list"></ol>
+      </section>
       <nav class="views" aria-label="View">
         <button type="button" data-view="globe" aria-pressed="true">GLOBE</button>
         <button type="button" data-view="info" aria-controls="info" aria-pressed="false">INFO</button>
+        <button type="button" data-view="notes" aria-controls="notes" aria-pressed="false">NOTES</button>
       </nav>
     </div>
   </main>
@@ -69,6 +74,18 @@
         <span class="city"></span>
       </button>
       <button type="button" class="fav" aria-pressed="false">*</button>
+    </li>
+  </template>
+
+  <template id="note-template">
+    <li>
+      <p class="note-title">
+        <span class="note-name"></span>
+        <button type="button" class="note-del" aria-label="Remove">x</button>
+      </p>
+      <p class="note-meta"></p>
+      <input type="text" class="note-text" placeholder="+ note" maxlength="300"
+             enterkeyhint="done" autocomplete="off" aria-label="Note">
     </li>
   </template>
 </body>

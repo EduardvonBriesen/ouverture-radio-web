@@ -1,7 +1,7 @@
 // The Ouverture radio page: polls the state, shows it on the dot-matrix
 // display, the station list, the tab title and the globe; sends the keys.
 
-import {fetchState, sendCommand} from "./api.js";
+import {fetchState, sendCommand, fetchNotes, changeNotes} from "./api.js";
 import {DotMatrix} from "./matrix.js";
 import {Globe} from "./globe.js";
 
@@ -9,7 +9,7 @@ const POLL_MS = 2000;
 const RENDER_MS = 500;              // pending and messages expire on their own
 const POLL_AFTER_CMD_MS = [400, 1500, 4500];
 const TUNING_MS = 10000;            // "tuning" until the station plays, at most
-const FLASH_MS = 1500;              // VOLUME +/- and STANDBY on the display
+const FLASH_MS = 1500;              // VOLUME +/-, STANDBY, NOTED on the display
 const MESSAGE_MS = 3000;
 const PRESS_MS = 120;
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: "STANDBY"};
@@ -20,7 +20,6 @@ const EDGE_SPEED = 500;             // px a second at the very edge
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
-const ICON_PAUSE = "\uE001", ICON_PLAY = "\uE002";   // in the page's dot font
 
 const css = getComputedStyle(document.documentElement);
 const color = name => css.getPropertyValue(name).trim();
@@ -35,7 +34,9 @@ let flash = null;                   // {text, until}: a key's feedback
 let explore = null;                 // {preset, locked}: the globe held on a station
 let entry = null;                   // {digits, until}: a preset number being typed
 let hoveredPreset = null;           // the station hovered or focused in the list
-let showInfo = false;               // the station's info in the globe's place
+let view = "globe";                 // in the bottom third: globe, info or notes
+let notes = [];                     // the songs noted, newest first (/api/notes)
+let notesRev = null;                // the state's "notes" when they were fetched
 
 // the list's continent filter: "" for all; kept in the browser
 const CONTINENTS = [["Europe", "EU"], ["North America", "NA"], ["South America", "SA"],
@@ -180,11 +181,12 @@ const shortUrl = url => url.replace(/^https?:\/\//, "").replace(/^www\./, "").re
 
 let infoSignature = "";
 function renderInfo(preset) {
-  $("info").hidden = !showInfo;
-  $("globe").hidden = showInfo || !globeShown;
+  $("info").hidden = view !== "info";
+  $("notes").hidden = view !== "notes";
+  $("globe").hidden = view !== "globe" || !globeShown;
   for (const button of document.querySelectorAll(".views button"))
-    button.setAttribute("aria-pressed", String((button.dataset.view === "info") === showInfo));
-  if (!showInfo) return;
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  if (view !== "info") return;
   const station = state.stations.find(s => s.preset === preset);
   const signature = JSON.stringify(station ?? null);
   if (signature === infoSignature) return;
@@ -270,6 +272,9 @@ function render() {
   $("display-text").textContent = `${line1}. ${line2}`;
   if (document.title !== title) document.title = title;
 
+  const song = currentSong();
+  $("note").setAttribute("aria-pressed", String(Boolean(song && notedNote(song))));
+
   const mute = $("mute");
   mute.setAttribute("aria-pressed", String(Boolean(state.muted)));
 
@@ -277,8 +282,8 @@ function render() {
   const playing = Boolean(state.playing || pending);
   const playpause = $("playpause");
   playpause.dataset.cmd = playing ? "pause" : "go";
-  playpause.textContent = playing ? ICON_PAUSE : ICON_PLAY;
-  playpause.setAttribute("aria-label", playing ? "Pause" : "Play");
+  playpause.textContent = playing ? "STOP" : "START";
+  playpause.setAttribute("aria-label", playing ? "Stop" : "Start");
 
   // a station typed is shown as one hovered: lit in the list, on the globe, in the info
   const typed = typedPreset();
@@ -305,6 +310,7 @@ let shownTyped = null;
 async function poll() {
   try {
     state = await fetchState();
+    if (state.notes !== notesRev) loadNotes(state.notes);
     render();
   } catch {
     showMessage("no connection");
@@ -380,6 +386,7 @@ function stepList(step) {
 
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.metaKey || event.altKey || !state) return;
+  if (event.target.closest?.("input, textarea")) return;   // a note being typed
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     entry = null;
     stepList(event.key === "ArrowUp" ? -1 : 1);
@@ -412,6 +419,124 @@ document.addEventListener("keydown", event => {
   render();
 });
 
+// --- note: the song playing --------------------------------------------------
+
+/** The song playing as the display shows it: {title, station}, or null
+ * (no title, tuning, nothing playing). */
+function currentSong() {
+  if (!state?.title || pending) return null;
+  if (state.playing) {
+    const station = state.stations.find(s => s.preset === state.preset);
+    return {title: state.title, station: station?.name ?? ""};
+  }
+  if (state.airplay) return {title: state.title, station: "AirPlay"};
+  return null;
+}
+
+/** The newest note of a song, or undefined. */
+const notedNote = song => notes.find(n => n.title === song.title && n.station === song.station);
+
+function flashText(text) {
+  flash = {text, until: Date.now() + FLASH_MS};
+  render();
+}
+
+/** Note the song playing (its title, station and time), or, noted
+ * already, no longer. */
+async function toggleNote() {
+  const song = currentSong();
+  if (!song) return showMessage("no title to note");
+  const noted = notedNote(song);
+  flashText(noted ? "NOTE REMOVED" : "NOTED");
+  setNotes(await changeNotes(noted ? {remove: noted.id} : {add: song}));
+}
+
+$("note").addEventListener("click", event => {
+  press(event.currentTarget);
+  toggleNote();
+});
+
+// --- notes: the songs noted, in the globe's place ------------------------------------
+
+async function loadNotes(rev) {
+  notesRev = rev;
+  try {
+    setNotes(await fetchNotes());
+  } catch {
+    notesRev = null;                // again at the next poll
+  }
+}
+
+/** The notes from the Pi (null: the change failed). */
+function setNotes(list) {
+  if (!list) return showMessage("notes not saved");
+  notes = list;
+  renderNotes();
+  render();
+}
+
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function noteTime(iso) {
+  const t = new Date(iso);
+  if (isNaN(t)) return "";
+  const year = t.getFullYear() !== new Date().getFullYear() ? ` ${t.getFullYear()}` : "";
+  return `${t.getDate()} ${MONTHS[t.getMonth()]}${year} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+}
+
+let notesSignature = "";
+function renderNotes() {
+  const list = $("notes-list");
+  // not while a note is typed: the list again when it is left (focusout)
+  if (list.contains(document.activeElement)) return;
+  const signature = JSON.stringify(notes);
+  if (signature === notesSignature) return;
+  notesSignature = signature;
+  $("notes-count").textContent = notes.length === 1 ? "1 SONG NOTED" : `${notes.length} SONGS NOTED`;
+  const template = $("note-template");
+  list.replaceChildren(...notes.map(n => {
+    const item = template.content.firstElementChild.cloneNode(true);
+    item.dataset.id = n.id;
+    item.querySelector(".note-name").textContent = n.title;
+    item.querySelector(".note-meta").textContent =
+      [noteTime(n.time), n.station].filter(Boolean).join("  ");
+    item.querySelector(".note-text").value = n.note || "";
+    return item;
+  }));
+  if (!notes.length) {
+    const empty = document.createElement("li");
+    empty.className = "notes-empty";
+    empty.textContent = "Press NOTE while a song plays to keep it here.";
+    list.append(empty);
+  }
+}
+
+// remove: x
+$("notes-list").addEventListener("click", event => {
+  const button = event.target.closest(".note-del");
+  const id = button?.closest("li")?.dataset.id;
+  if (!id) return;
+  press(button);
+  changeNotes({remove: id}).then(setNotes);
+});
+
+// a note: kept when left or on Enter
+$("notes-list").addEventListener("change", event => {
+  const id = event.target.closest("li")?.dataset.id;
+  const note = notes.find(n => n.id === id);
+  if (!note || event.target.value.trim() === (note.note || "")) return;
+  changeNotes({edit: id, note: event.target.value}).then(setNotes);
+});
+$("notes-list").addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === "Escape") {
+    if (event.key === "Escape") {
+      const note = notes.find(n => n.id === event.target.closest("li")?.dataset.id);
+      event.target.value = note?.note || "";
+    }
+    event.target.blur();
+  }
+});
+$("notes-list").addEventListener("focusout", () => setTimeout(renderNotes));
+
 // --- favorites: the star on a row, and the FAVORITE key in the info ---------------
 
 /** Make a station a favorite, or no longer; shown at once, kept on the Pi. */
@@ -443,7 +568,7 @@ document.querySelector(".views").addEventListener("click", event => {
   const button = event.target.closest("button[data-view]");
   if (!button) return;
   press(button);
-  showInfo = button.dataset.view === "info";
+  view = button.dataset.view;
   render();
 });
 
