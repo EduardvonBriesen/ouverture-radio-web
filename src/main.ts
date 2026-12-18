@@ -271,7 +271,7 @@ function renderInfo(preset: number | null) {
 /** The display's two lines and the tab title for the current state. */
 function describe(preset: number | null, station: Station | undefined, radio: boolean) {
   const state = shown();
-  let line1: string, line2: string, title = "Ouverture Radio";
+  let line1: string, line2: string, title = "OUVERTURE / N.RADIO";
   if (!state.service) {
     [line1, line2] = ["N.RADIO", "SERVICE OFF"];
   } else if (radio) {
