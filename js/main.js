@@ -4,6 +4,7 @@
 import {watchState, sendCommand, fetchStations, fetchNotes, changeNotes} from "./api.js";
 import {DotMatrix} from "./matrix.js";
 import {Globe} from "./globe.js";
+import {installCaret} from "./caret.js";
 
 const RENDER_MS = 500;              // pending and messages expire on their own
 const TUNING_MS = 10000;            // "tuning" until the station plays, at most
@@ -787,6 +788,7 @@ window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
 window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
 
+installCaret();
 fitHeight();
 fitText();
 display.resize();

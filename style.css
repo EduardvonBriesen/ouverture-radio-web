@@ -375,7 +375,28 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
   font: inherit;
   -webkit-appearance: none;
   appearance: none;
+  caret-color: transparent;  /* the caret is the display's block (js/caret.js) */
+  /* the mouse: an I-beam of dots, as the font's (5x7, a dot 2 px) */
+  cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14' fill='%23b4e45a'><rect x='0' y='0' width='2' height='2'/><rect x='2' y='0' width='2' height='2'/><rect x='6' y='0' width='2' height='2'/><rect x='8' y='0' width='2' height='2'/><rect x='4' y='2' width='2' height='2'/><rect x='4' y='4' width='2' height='2'/><rect x='4' y='6' width='2' height='2'/><rect x='4' y='8' width='2' height='2'/><rect x='4' y='10' width='2' height='2'/><rect x='0' y='12' width='2' height='2'/><rect x='2' y='12' width='2' height='2'/><rect x='6' y='12' width='2' height='2'/><rect x='8' y='12' width='2' height='2'/></svg>") 5 7, text;
 }
+
+.note-text::selection { background: var(--lcd); color: var(--bg); }
+
+/* the caret: a block of 5x7 dots in the character cell, blinking over the
+   character as an LCD's cursor does (half a second each), solid at once
+   when typed or moved */
+.caret {
+  position: fixed;
+  z-index: 10;
+  background: var(--lcd);
+  pointer-events: none;
+}
+
+.caret[hidden] { display: none; }
+
+.caret.caret-blink { animation: caret-blink 1s step-end infinite; }
+
+@keyframes caret-blink { 50% { visibility: hidden; } }
 
 .note-text::placeholder { color: var(--dim); opacity: 1; }
 
