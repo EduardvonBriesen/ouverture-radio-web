@@ -21,6 +21,13 @@
 // go when locked, and that station is chosen (the dot goes to it); before,
 // and nothing is (the globe turns back to the station playing).
 //
+// On a computer, two fingers on the trackpad (wheel events) swipe it round
+// as a canvas is moved about: the land follows the fingers (and the
+// trackpad's own momentum after them). As soon as the swiping stops it
+// turns on from there as before (slowly round, or back to the station),
+// easing into it over EASE_IN_MS. Turning slowly round it keeps the tilt
+// swiped to: it spins about its own axis, not back to REST_PITCH. A pinch (ctrlKey) is left to the browser.
+//
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-radio-web-assets.py).
 
@@ -39,6 +46,7 @@ const LOCK_MS = 500;              // held steady this long: locked
 const STEADY_PX = 6;              // CSS pixels the finger may wander and still be steady
 const EXPLORE_PERIOD = 0.3;       // seconds: the red dot's fast blink while exploring
 const MAX_TILT = 80;              // degrees, turning by hand
+const EASE_IN_MS = 600;           // after a swipe: back to full motion in this long
 const POINT_PX = 8;               // CSS pixels: the mouse this near a city points at it
 
 const VERTEX_SHADER = `
@@ -119,10 +127,12 @@ export class Globe {
     this.active = null;
     this.yaw = radians(10);
     this.tilt = radians(REST_PITCH);
+    this.restTilt = this.tilt;      // turning slowly round: REST_PITCH, or as swiped to
     this.last = performance.now();
     this.land = null;               // Uint8Array, LAND_W x LAND_H, 255 for land
     this.radiusCss = 100;           // the globe's radius on the screen, CSS px
     this.drag = null;               // {id, x, y, yaw, tilt}: held at the pointer
+    this.swiped = 0;                // when last swiped with the trackpad (performance.now())
     this.explored = -1;             // index in stations: nearest the centre while held
     this.steady = null;             // {x, y, since}: where and since when held still
     this.told = "";                 // what onExplore was told last
@@ -246,6 +256,18 @@ export class Globe {
       this.pointer = {x: event.offsetX, y: event.offsetY};
     });
     canvas.addEventListener("pointerleave", () => { this.pointer = null; });
+
+    // two fingers on the trackpad (or a mouse's wheel): the land follows them
+    canvas.addEventListener("wheel", event => {
+      if (event.ctrlKey || this.drag) return;      // a pinch: the browser's zoom
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.radiusCss : 1;
+      const limit = radians(MAX_TILT);
+      this.yaw += event.deltaX * unit / this.radiusCss;
+      this.tilt = Math.max(-limit, Math.min(limit, this.tilt - event.deltaY * unit / this.radiusCss));
+      this.restTilt = this.tilt;
+      this.swiped = performance.now();
+    }, {passive: false});
   }
 
   /** The station city nearest the mouse, within POINT_PX and on the side
@@ -388,8 +410,12 @@ export class Globe {
   advance(now) {
     const dt = Math.min(MAX_STEP, Math.max(0, (now - this.last) / 1000));
     this.last = Math.max(this.last, now);
-    // held: turned by hand only; the mouse on a city: still, the city stays under it
-    if (!this.drag && this.pointed < 0) this.turn(dt, this.target());
+    // held: turned by hand only; the mouse on a city: still, the
+    // city stays under it
+    // after a swipe, from still to full motion (smoothstep): no jolt
+    const k = Math.min(1, Math.max(0, (now - this.swiped) / EASE_IN_MS));
+    const motion = k * k * (3 - 2 * k);
+    if (!this.drag && this.pointed < 0 && motion > 0) this.turn(dt * motion, this.target());
   }
 
   /** Is land at a point (radians)? As the shader looks it up. */
@@ -410,7 +436,7 @@ export class Globe {
       this.tilt += (target.lat - this.tilt) * ease;
     } else {
       this.yaw += dt * SPIN;
-      this.tilt += (radians(REST_PITCH) - this.tilt) * (1 - Math.pow(0.3, dt));
+      this.tilt += (this.restTilt - this.tilt) * (1 - Math.pow(0.3, dt));
     }
   }
 
