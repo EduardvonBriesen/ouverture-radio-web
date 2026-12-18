@@ -2,7 +2,7 @@
 // display's square pixels, pitch and colours, locked to screen pixels.
 //
 // One fragment shader over the canvas: each dot cell looks at the point of
-// the globe under its centre. Land lights it (shaded towards the edge), sea
+// the globe under its centre. Land lights it (flat, unshaded), sea
 // leaves it unlit, a station city lights it. The station hovered in the list
 // (or else the one playing) is turned into view and shown as one red dot
 // blinking like a recording light (red, then the city's own dot). A city is
@@ -79,11 +79,10 @@ void main() {
   vec3 world = uRotation * view;
   float lat = asin(clamp(world.y, -1.0, 1.0)), lon = atan(world.x, world.z);
   float land = texture2D(uLand, vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI)).r;
-  float shade = 0.3 + 0.7 * view.z;              // full in the middle, dim at the edge
-  vec3 color = land > 0.5 ? uLed * shade : uLedOff;
+  vec3 color = land > 0.5 ? uLed : uLedOff;      // flat: no shading to the edge
 
   // a city: the one whole dot its point falls in, as the red dot's, at full
-  // brightness (not shaded to the edge), brighter than the land: the
+  // brightness, brighter than the land: the
   // green at full strength and a little towards white (#b4e45a: about #d1ff7a)
   vec3 bright = mix(uLed / max(max(uLed.r, uLed.g), uLed.b), vec3(1.0), 0.15);
   for (int i = 0; i < ${MAX_STATIONS}; i++) {
