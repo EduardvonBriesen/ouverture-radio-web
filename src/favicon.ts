@@ -104,7 +104,9 @@ export class GlobeIcon {
           const v = stations[k].vector;
           lit = Math.acos(Math.max(-1, Math.min(1, wx * v[0] + wy * v[1] + wz * v[2]))) < near;
         }
-        ctx.fillStyle = lit ? css(scale(this.on, shade)) : this.off;
+        // the red dot in the middle (the top left of the four), as favicon.svg
+        const centre = i === DOTS / 2 - 1 && j === DOTS / 2 - 1;
+        ctx.fillStyle = centre ? css(this.red) : lit ? css(scale(this.on, shade)) : this.off;
         ctx.fillRect(MARGIN + i * PITCH, MARGIN + j * PITCH, SIDE, SIDE);
       }
     }

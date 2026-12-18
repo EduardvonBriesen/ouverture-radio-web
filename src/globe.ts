@@ -6,8 +6,8 @@
 // leaves it unlit, a station city lights it. The station hovered in the list
 // (or else the one playing) is turned into view and shown as one red dot
 // blinking like a recording light (red, then the city's own dot). A city is
-// one whole dot at full brightness; with no station the globe turns slowly,
-// its cities a brighter green.
+// one whole dot, a brighter green than the land (seen on it, around the
+// station playing too); with no station the globe turns slowly.
 //
 // The mouse over it points at a station city (the nearest within POINT_PX):
 // that one is shown as hovered (the red dot; main.js lights it in the list
@@ -65,7 +65,6 @@ uniform int uCount, uSelected;
 uniform vec3 uLed, uLedOff, uRed;
 uniform vec3 uRedDot;             // cell x, cell y, shown (1) or not (0)
 uniform float uRedLevel;          // the red dot's brightness: its blink
-uniform float uGlow;              // turning slowly round (1): the cities brighter
 const float PI = 3.14159265;
 
 void main() {
@@ -83,7 +82,7 @@ void main() {
   vec3 color = land > 0.5 ? uLed * shade : uLedOff;
 
   // a city: the one whole dot its point falls in, as the red dot's, at full
-  // brightness (not shaded to the edge); turning slowly round, brighter: the
+  // brightness (not shaded to the edge), brighter than the land: the
   // green at full strength and a little towards white (#b4e45a: about #d1ff7a)
   vec3 bright = mix(uLed / max(max(uLed.r, uLed.g), uLed.b), vec3(1.0), 0.15);
   for (int i = 0; i < ${MAX_STATIONS}; i++) {
@@ -92,7 +91,7 @@ void main() {
     vec3 s = uStations[i];                       // world -> view: uRotation transposed
     vec3 v = vec3(dot(uRotation[0], s), dot(uRotation[1], s), dot(uRotation[2], s));
     if (v.z > 0.0 && floor((uCentre + v.xy * uRadius) / uPitch) == cell)
-      color = uGlow > 0.5 ? bright : uLed;
+      color = bright;
   }
   if (uRedDot.z > 0.5 && cell == uRedDot.xy)     // exactly one dot, blinking like REC
     color = uRed * uRedLevel;
@@ -115,7 +114,7 @@ interface City { lat: number; lon: number; vector: number[] }
 
 export interface Explored { preset: number; locked: boolean }
 
-type Uniform = "uCentre" | "uRadius" | "uPitch" | "uSide" | "uRedLevel" | "uGlow" | "uRotation" | "uLand"
+type Uniform = "uCentre" | "uRadius" | "uPitch" | "uSide" | "uRedLevel" | "uRotation" | "uLand"
   | "uStations" | "uCount" | "uSelected" | "uLed" | "uLedOff" | "uRed" | "uRedDot";
 
 export class Globe {
@@ -400,7 +399,7 @@ export class Globe {
   }
 
   locate() {
-    const names: Uniform[] = ["uCentre", "uRadius", "uPitch", "uSide", "uRedLevel", "uGlow", "uRotation", "uLand",
+    const names: Uniform[] = ["uCentre", "uRadius", "uPitch", "uSide", "uRedLevel", "uRotation", "uLand",
                    "uStations", "uCount", "uSelected", "uLed", "uLedOff", "uRed", "uRedDot"];
     return <Record<Uniform, WebGLUniformLocation | null>>Object.fromEntries(names.map(n => [n, this.gl.getUniformLocation(this.program, n)]));
   }
@@ -519,8 +518,6 @@ export class Globe {
     this.tellPoint(this.pointed >= 0 ? this.cityPreset(this.pointed) : null);
     const selected = this.selected();
 
-    const idle = !this.drag && this.target() < 0;   // turning slowly round: brighter cities
-
     // the red dot: blinking like REC, red and then the city's own dot, red
     // first whenever it goes to another city; while held, fast (red and dim
     // red), and lit once locked
@@ -541,7 +538,6 @@ export class Globe {
     gl.uniform1f(u.uPitch, pitch);
     gl.uniform1f(u.uSide, side);
     gl.uniform1f(u.uRedLevel, redLevel);
-    gl.uniform1f(u.uGlow, idle ? 1 : 0);
     // held, and between the red blinks: the city lit as the others
     gl.uniform1i(u.uSelected, this.drag || !recOn ? -1 : selected);
 

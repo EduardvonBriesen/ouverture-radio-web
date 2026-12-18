@@ -29,6 +29,7 @@ OVERSAMPLE = 4              # draw at 4x and reduce: smoother coasts
 LAND_THRESHOLD = 96         # of 255: a degree cell is land from ~38%
 
 LED, LED_OFF = "#b4e45a", "#1a240c"          # the page's LCD yellow-greens
+RED = "#ff2a1a"                              # the globe's red dot (--sel)
 # on whole pixels of a 32x32 icon (16x16 at 2x): a 2-pixel square, a
 # 1-pixel gap, as the page's display and globe on the screen's pixels
 ICON_SIZE, ICON_DOTS, ICON_PITCH, ICON_SIDE = 32, 10, 3, 2
@@ -117,6 +118,12 @@ def icon_dots(bitmap, n):
     return grid
 
 
+def centre(i, j, n):
+    """The red dot: one dot, the top left of the four in the middle of n x n
+    (n even: none is the very middle)."""
+    return i == j == n // 2 - 1
+
+
 def favicon(grid):
     """The dots as an SVG on a 32x32 pixel grid."""
     margin = (ICON_SIZE - ICON_DOTS * ICON_PITCH + ICON_PITCH - ICON_SIDE) // 2
@@ -126,7 +133,7 @@ def favicon(grid):
         for i, land in enumerate(row):
             if land is None:
                 continue
-            fill = LED if land else LED_OFF
+            fill = RED if centre(i, j, len(grid)) else LED if land else LED_OFF
             x, y = margin + i * ICON_PITCH, margin + j * ICON_PITCH
             dots.append(f'<rect x="{x}" y="{y}" width="{ICON_SIDE}" '
                         f'height="{ICON_SIDE}" fill="{fill}"/>')
@@ -151,7 +158,7 @@ def touch_icon(grid):
                 continue
             x, y = margin + i * TOUCH_PITCH, margin + j * TOUCH_PITCH
             draw.rectangle((x, y, x + TOUCH_SIDE - 1, y + TOUCH_SIDE - 1),
-                           fill=LED if land else LED_OFF)
+                           fill=RED if centre(i, j, len(grid)) else LED if land else LED_OFF)
     return img
 
 
