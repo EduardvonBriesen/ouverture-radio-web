@@ -759,6 +759,19 @@ function renderNotes() {
     // the show, when the station's title was its name; still identifying
     if (n.show) meta.append(` / ${n.show}`);
     if (n.status === "identifying" && n.title) meta.append(" / identifying...");
+    // the song in Apple Music, to add there (Shazam's title matches best)
+    const song = !n.status && (n.identified || n.title);
+    if (song) {
+      const music = document.createElement("a");
+      music.className = "note-station";
+      music.textContent = "apple music";
+      music.href = `https://music.apple.com/search?term=${encodeURIComponent(song.replace(" - ", " "))}`;
+      music.target = "_blank";
+      music.rel = "noopener";
+      music.dataset.music = song;
+      music.title = `${song} in Apple Music`;
+      meta.append(" / ", music);
+    }
     item.querySelector<HTMLInputElement>(".note-text")!.value = n.note || "";
     return item;
   }));
@@ -767,6 +780,24 @@ function renderNotes() {
   empty.textContent = notes.length ? "No note matches." : "Press NOTE while a song plays to keep it here.";
   list.append(empty);
   filterNotes();
+}
+
+/** The song's own page in Apple Music (iTunes Search API, no key), else
+ * Apple Music's search for it. The window opened at once: after the
+ * lookup it would be a blocked popup. */
+async function openSong(song: string, search: string) {
+  const tab = window.open("", "_blank");
+  if (tab) tab.opener = null;       // Apple's page gets no hold on this one
+  let url = search;
+  try {
+    const query = new URLSearchParams({term: song.replace(" - ", " "), entity: "song", limit: "1"});
+    const response = await fetch(`https://itunes.apple.com/search?${query}`);
+    if (response.ok) url = (await response.json()).results?.[0]?.trackViewUrl || search;
+  } catch {
+    // offline, rate limited: the search
+  }
+  if (tab) tab.location.href = url;
+  else location.href = url;
 }
 
 // --- the search, in the notes' first line ------------------------------------------
@@ -810,8 +841,14 @@ input("notes-search").addEventListener("keydown", event => {
   }
 });
 
-// the station of a note: plays it
+// the station of a note: plays it; its song: in Apple Music
 $("notes-list").addEventListener("click", event => {
+  const music = (event.target as Element).closest<HTMLAnchorElement>("a[data-music]");
+  if (music) {
+    event.preventDefault();
+    openSong(music.dataset.music!, music.href);
+    return;
+  }
   const link = (event.target as Element).closest<HTMLElement>("a[data-play]");
   if (!link) return;
   event.preventDefault();
