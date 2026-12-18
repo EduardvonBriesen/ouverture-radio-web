@@ -17,7 +17,8 @@
 //
 // It can be turned by hand, by touch only (on a phone; a mouse leaves it
 // be): while held, the station city nearest the centre (within EXPLORE_PX)
-// is explored, the red dot on it as the mouse's (main.js plays it while none
+// is explored, the red dot on it as the mouse's (none near: in the centre,
+// the aim; main.js plays it while none
 // is chosen, and let go, chooses it); held steady (within STEADY_PX) for
 // LOCK_MS, it is locked; moved, and the wait starts again. Let go when
 // locked, and that station is chosen (onRelease); before,
@@ -577,7 +578,8 @@ export class Globe {
     // between the red blinks: the city lit as the others
     gl.uniform1i(u.uSelected, !recOn ? -1 : selected);
 
-    // the red dot: the one cell the station falls in (world -> view: m transposed)
+    // the red dot: the one cell the station falls in (world -> view: m
+    // transposed); held with none near, the centre's, the aim
     if (selected >= 0) {
       const v = this.stations[selected].vector;
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
@@ -585,6 +587,8 @@ export class Globe {
       const z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];
       gl.uniform3f(u.uRedDot, Math.floor((width / 2 + x * radius - ox) / pitch),
                    Math.floor((centreY + y * radius - oy) / pitch), z > 0 && recOn ? 1 : 0);
+    } else if (this.drag) {
+      gl.uniform3f(u.uRedDot, Math.floor((width / 2 - ox) / pitch), Math.floor((centreY - oy) / pitch), 1);
     } else {
       gl.uniform3f(u.uRedDot, 0, 0, 0);
     }
