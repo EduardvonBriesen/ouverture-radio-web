@@ -44,6 +44,7 @@ let explore: Explored | null = null;                          // the globe held 
 let entry: {digits: string; until: number} | null = null;     // a preset number being typed
 let hoveredPreset: number | null = null;   // the station hovered or focused in the list
 let pointedPreset: number | null = null;   // the station the mouse points at on the globe
+let previewing: number | null = null;      // playing as the mouse points at it on the globe, not chosen
 // below the list: globe, info or notes; in the address as #globe,
 // #info, #notes (a link or a reload opens the same)
 const VIEWS = ["globe", "info", "notes"];
@@ -121,6 +122,7 @@ function onStation(button: HTMLElement) {
 
 /** Tune to a station. */
 function choose(preset: number) {
+  previewing = null;
   pending = {preset, until: Date.now() + TUNING_MS};
   flash = null;
   send(`play ${preset}`);
@@ -287,7 +289,7 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
     title = state.title ? `${state.title} - AirPlay` : "AirPlay";
   } else {                          // idle: a station hovered (list, globe) by name
     const hovered = state.stations.find(s => s.preset === (hoveredPreset ?? pointedPreset));
-    [line1, line2] = ["OUVERTURE", hovered ? `${pad(hovered.preset)} ${hovered.name}` : "N.RADIO"];
+    [line1, line2] = hovered ? [`${pad(hovered.preset)} ${hovered.name}`, hovered.city] : ["OUVERTURE / N.RADIO", ""];
   }
   if (state.muted) line2 = "MUTE";
   if (flash) line2 = flash.text;
@@ -296,12 +298,12 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
   return {line1, line2, title};
 }
 
-/** The display's lines while a preset number is typed: the digits, and the
- * station it names. */
+/** The display's lines while a preset number is typed: the station it
+ * names (on top, as every station), and the digits. */
 function describeEntry({digits}: {digits: string}) {
   const station = shown().stations.find(s => s.preset === Number(digits));
-  return [`PRESET ${digits}${"-".repeat(ENTRY_DIGITS - digits.length)}`,
-          station ? station.name : "NO STATION"];
+  return [station ? `${pad(station.preset)} ${station.name}` : "NO STATION",
+          `PRESET ${digits}${"-".repeat(ENTRY_DIGITS - digits.length)}`];
 }
 
 /** The display's lines while the globe is held on a station: its city, then locked. */
@@ -434,21 +436,53 @@ globe.onExplore = e => {
 };
 
 // the mouse on the globe points at a station: shown as hovered (lit in the
-// list, brought into view there, in the info), not played; the globe turns on
+// list, brought into view there, in the info); the globe turns on. Played
+// while none is chosen (a click chooses it), until the mouse leaves it.
 globe.onPoint = preset => {
   if (preset != null && preset !== pointedPreset) blip();
   pointedPreset = preset;
+  preview(preset);
   render();
   if (preset != null)
     document.querySelector(`.station[data-preset="${preset}"]`)
       ?.scrollIntoView({block: "nearest"});
 };
 
-globe.onChoose = preset => {      // unless it plays already
+globe.onChoose = preset => {      // unless it plays already (previewed: chosen now)
   click();
+  clearTimeout(previewTimer);
+  previewing = null;
   if (!(state?.playing && state.preset === preset && !pending)) choose(preset);
   render();
 };
+
+const PREVIEW_MS = 400;             // the mouse on a city this long: it plays (not every city passed)
+let previewTimer: ReturnType<typeof setTimeout> | undefined;
+let previewWasOn = false;           // the radio before the preview: back to it after
+/** None chosen: nothing plays or tunes, or only a preview. */
+const noneChosen = () => previewing != null || !(state?.playing || pending);
+
+/** The station pointed at plays while none is chosen; pointed at none, the
+ * radio goes back to how it was. Only after a click or key on the page:
+ * browsers play nothing before. */
+function preview(preset: number | null) {
+  clearTimeout(previewTimer);
+  if (!noneChosen() || navigator.userActivation?.hasBeenActive === false) return;
+  if (preset == null) {
+    if (previewing == null) return;
+    previewing = null;
+    pending = null;
+    send(previewWasOn ? "pause" : "standby");
+    return;
+  }
+  previewTimer = setTimeout(() => {
+    if (!noneChosen() || previewing === preset) return;
+    if (previewing == null) previewWasOn = Boolean(state?.on);
+    choose(preset);
+    previewing = preset;
+    render();
+  }, PREVIEW_MS);
+}
 
 // --- wiring --------------------------------------------------------------------------
 

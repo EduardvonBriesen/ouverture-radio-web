@@ -11,8 +11,9 @@
 //
 // The mouse over it points at a station city (the nearest within POINT_PX):
 // that one is shown as hovered (the red dot; main.js lights it in the list
-// and the info), without playing it or turning the globe to it; the globe
-// stops there, and turns on as it was when the mouse leaves the city.
+// and the info, and plays it while none is chosen), without turning the
+// globe to it; the globe stops there, and turns on as it was when the mouse
+// leaves the city. A click there chooses it (onChoose).
 //
 // It can be turned by hand, by touch only (on a phone; a mouse leaves it
 // be): while held, the red dot stays in the centre, blinking fast, and the
@@ -294,6 +295,9 @@ export class Globe {
       this.pointer = {x: event.offsetX, y: event.offsetY};
     });
     canvas.addEventListener("pointerleave", () => { this.pointer = null; });
+    canvas.addEventListener("click", () => {      // a finger points at none: touch chooses above
+      if (this.toldPoint != null) this.onChoose?.(this.toldPoint);
+    });
 
     // two fingers on the trackpad (or a mouse's wheel): the land follows them
     canvas.addEventListener("wheel", event => {
