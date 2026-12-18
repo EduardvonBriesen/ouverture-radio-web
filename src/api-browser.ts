@@ -1,18 +1,19 @@
-// The demo's API: the radio simulated in the browser, for the page without a
-// Pi (the Netlify build, npm run dev:demo). The same functions as api.ts;
-// favorites and notes are kept in this browser. Nothing plays.
+// The browser's API: the radio in the browser, no Pi (the default build,
+// Netlify's; pnpm run dev). The same functions as api.ts; the
+// stations' streams play in an <audio> element, favorites and notes are kept
+// in this browser. No titles: a browser cannot read a stream's ICY metadata.
 
 import type * as Real from "./api";
 import type {CommandResult, Note, NotesChange, State, Station} from "./types";
-import STATIONS from "./demo-stations.json";
+import STATIONS from "./stations.json";
 
-const TUNE_MS = 1200;               // "tuning" before a station "plays"
-const TITLE = "DEMO - NO AUDIO";    // what every station "plays"
+const VOLUME_STEP = 0.1;
 const MAX_TEXT = 300;               // a note's characters, at most, as on the Pi
+// the demo's names still: favorites and notes kept from before
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
 
-const stations = STATIONS as Station[];
+const stations = STATIONS as (Station & {url: string})[];
 const presets = stations.map(s => s.preset);
 
 function load<T>(key: string, fallback: T): T {
@@ -26,7 +27,7 @@ function load<T>(key: string, fallback: T): T {
 let favorites = new Set<string>(load<string[]>(FAVORITES_KEY, []));
 let notes = load<Note[]>(NOTES_KEY, []);
 let rev = 0;                        // stations' and notes' revision: changes with them
-let tuning: ReturnType<typeof setTimeout> | undefined;
+const audio = new Audio();
 
 const state: State = {
   source: "SAT", preset: presets[0] ?? null, on: false, playing: false, airplay: false,
@@ -39,13 +40,31 @@ function changed() {
   setTimeout(() => listeners.forEach(f => f(copy)));
 }
 
+audio.addEventListener("playing", () => {
+  state.playing = true;
+  changed();
+});
+// a stream that will not play (down, moved): the display shows STOP
+audio.addEventListener("error", () => {
+  if (!audio.getAttribute("src")) return;   // stopped: not an error
+  console.warn("stream failed:", audio.src, audio.error?.message);
+  stop();
+  changed();
+});
+
+function stop() {
+  audio.pause();
+  audio.removeAttribute("src");     // a live stream keeps downloading while paused
+  audio.load();
+  Object.assign(state, {playing: false, title: ""});
+}
+
+// in the click's own call (no await before it): browsers play only on a gesture
 function tune(preset: number) {
-  clearTimeout(tuning);
-  Object.assign(state, {preset, on: true, playing: false, title: ""});
-  tuning = setTimeout(() => {
-    Object.assign(state, {playing: true, title: TITLE});
-    changed();
-  }, TUNE_MS);
+  stop();
+  Object.assign(state, {preset, on: true});
+  audio.src = stations.find(s => s.preset === preset)!.url;
+  audio.play().catch(() => {});     // a failure comes as the error event
 }
 
 function step(by: number) {
@@ -71,13 +90,15 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
   } else if (cmd === "go") {
     tune(state.preset ?? presets[0]);
   } else if (cmd === "pause") {
-    clearTimeout(tuning);
-    Object.assign(state, {playing: false, title: ""});
+    stop();
   } else if (cmd === "mute") {
-    state.muted = !state.muted;
+    audio.muted = state.muted = !state.muted;
   } else if (cmd === "standby") {
-    clearTimeout(tuning);
-    Object.assign(state, {on: false, playing: false, title: "", muted: false});
+    stop();
+    audio.muted = state.muted = false;
+    state.on = false;
+  } else if (cmd === "volup" || cmd === "voldown") {
+    audio.volume = Math.min(1, Math.max(0, audio.volume + (cmd === "volup" ? VOLUME_STEP : -VOLUME_STEP)));
   } else if (favorite) {
     const station = stations.find(s => s.preset === Number(favorite[2]));
     if (!station) return "failed";
@@ -85,7 +106,7 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
     else favorites.add(station.name);
     localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
     state.stations = String(++rev);
-  } else if (cmd !== "volup" && cmd !== "voldown") {
+  } else {
     return "failed";
   }
   changed();
@@ -93,7 +114,7 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
 }
 
 export async function fetchStations(): Promise<Station[]> {
-  return stations.map(s => ({...s, favorite: favorites.has(s.name)}));
+  return stations.map(({url: _url, ...s}) => ({...s, favorite: favorites.has(s.name)}));
 }
 
 export async function fetchNotes(): Promise<Note[]> {

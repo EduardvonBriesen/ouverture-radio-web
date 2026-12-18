@@ -846,8 +846,6 @@ window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
 window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
 
-// the demo (Netlify): says so, as it controls no radio
-if (import.meta.env.MODE === "demo") document.querySelector(".head")!.prepend("DEMO / ");
 
 installCaret();
 installHoverSound($("sound"));
