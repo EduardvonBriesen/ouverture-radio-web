@@ -325,8 +325,18 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .note-del { padding: 0 0 0 2ch; color: var(--dim); }
 
+/* red when hovered, as the globe's red dot; pressed, solid red */
+.note-del:hover,
+.note-del:focus-visible { color: var(--sel); }
+
+.note-del:active,
+.note-del.pressed { background: var(--sel); color: var(--bg); }
+
 /* "18 dec 15:15 on FIP": the time in lower case, the station as named */
 .note-meta { color: var(--dim); }
+
+/* Shazam's title, when it differs from the station's */
+.note-alt { color: var(--dim); overflow-wrap: anywhere; }
 
 /* the station: plays it, lit when hovered (not for AirPlay) */
 a.note-station { color: var(--text); text-decoration: none; }

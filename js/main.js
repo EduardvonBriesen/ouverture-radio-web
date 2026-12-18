@@ -477,10 +477,20 @@ function currentSong() {
   return null;
 }
 
-/** The newest note of a song, or undefined; without a title, the one being
- * identified on that station. */
-const notedNote = song => notes.find(n => n.station === song.station &&
-  (song.title ? n.title === song.title : n.status === "identifying"));
+/** A station's title that names a song ("Artist - Title"), not a show: as
+ * looks_like_song in beo-radio-web. */
+const looksLikeSong = title => /\S \s*[-\u2013\u2014] \s*\S/.test(title || "");
+
+/** The note of the song playing, or undefined, as find_noted in
+ * beo-radio-web: a song's title, a note heard with it or found as it; a
+ * show's title or none, only the note being identified there (the next
+ * song in the show is a song of its own). */
+const notedNote = song => notes.find(n => {
+  if (n.station !== song.station) return false;
+  const heard = n.heard ?? n.title ?? "";
+  if (!looksLikeSong(song.title)) return n.status === "identifying" && heard === song.title;
+  return [heard, n.title, n.identified].includes(song.title);
+});
 
 function flashText(text) {
   flash = {text, until: Date.now() + FLASH_MS};
@@ -493,7 +503,7 @@ async function toggleNote() {
   const song = currentSong();
   if (!song) return showMessage("nothing playing to note");
   const noted = notedNote(song);
-  flashText(noted ? "NOTE REMOVED" : song.title ? "NOTED" : "IDENTIFYING...");
+  flashText(noted ? "NOTE REMOVED" : looksLikeSong(song.title) ? "NOTED" : "IDENTIFYING...");
   if (noted) removeNote(noted.id);
   else setNotes(await changeNotes({add: song}));
 }
@@ -517,9 +527,11 @@ async function loadNotes(rev) {
 /** The notes from the Pi (null: the change failed). */
 function setNotes(list) {
   if (!list) return showMessage("notes not saved");
-  // a song identified since: its title on the display for a while
-  const found = list.find(n => n.title && notes.some(o => o.id === n.id && o.status === "identifying"));
-  if (found) flash = {text: found.title, until: Date.now() + FOUND_MS};
+  // a song identified since, Shazam's title not the station's: on the
+  // display for a while
+  const found = list.find(n => !n.status && notes.some(o => o.id === n.id && o.status === "identifying")
+                               && (n.identified || n.title !== n.heard));
+  if (found) flash = {text: found.identified || found.title, until: Date.now() + FOUND_MS};
   notes = list.filter(n => !removing.has(n.id));   // a list from before a removal
   renderNotes();
   render();
@@ -549,6 +561,13 @@ function renderNotes() {
     const name = item.querySelector(".note-name");
     name.textContent = n.title || (n.status === "identifying" ? "identifying..." : "not recognised");
     name.classList.toggle("untitled", !n.title);
+    // Shazam's title, when it differs from the station's song title
+    if (n.identified) {
+      const alt = document.createElement("p");
+      alt.className = "note-alt";
+      alt.textContent = `shazam: ${n.identified}`;
+      item.querySelector(".note-meta").before(alt);
+    }
     // "18 dec 15:15 on FIP": the station plays when clicked, unless it is
     // no longer in the list or was AirPlay
     const meta = item.querySelector(".note-meta");
@@ -565,6 +584,9 @@ function renderNotes() {
       }
       meta.append(" on ", station);
     }
+    // the show, when the station's title was its name; still identifying
+    if (n.show) meta.append(` / ${n.show}`);
+    if (n.status === "identifying" && n.title) meta.append(" / identifying...");
     item.querySelector(".note-text").value = n.note || "";
     return item;
   }));
