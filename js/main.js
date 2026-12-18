@@ -11,6 +11,7 @@ const POLL_AFTER_CMD_MS = [400, 1500, 4500];
 const TUNING_MS = 10000;            // "tuning" until the station plays, at most
 const FLASH_MS = 1500;              // VOLUME +/-, STANDBY, NOTED on the display
 const MESSAGE_MS = 3000;
+const FOUND_MS = 8000;              // a song identified: its title on the display
 const PRESS_MS = 120;
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: "STANDBY"};
 const ENTRY_MS = 5000;              // a preset number typed, without Enter, this long
@@ -421,20 +422,23 @@ document.addEventListener("keydown", event => {
 
 // --- note: the song playing --------------------------------------------------
 
-/** The song playing as the display shows it: {title, station}, or null
- * (no title, tuning, nothing playing). */
+/** The song playing as the display shows it: {title, station, preset}, or
+ * null (tuning, nothing playing). A station that sends no title: title ""
+ * (the Pi identifies it from the stream, with Shazam). */
 function currentSong() {
-  if (!state?.title || pending) return null;
+  if (!state || pending) return null;
   if (state.playing) {
     const station = state.stations.find(s => s.preset === state.preset);
-    return {title: state.title, station: station?.name ?? ""};
+    return {title: state.title || "", station: station?.name ?? "", preset: state.preset};
   }
-  if (state.airplay) return {title: state.title, station: "AirPlay"};
+  if (state.airplay && state.title) return {title: state.title, station: "AirPlay"};
   return null;
 }
 
-/** The newest note of a song, or undefined. */
-const notedNote = song => notes.find(n => n.title === song.title && n.station === song.station);
+/** The newest note of a song, or undefined; without a title, the one being
+ * identified on that station. */
+const notedNote = song => notes.find(n => n.station === song.station &&
+  (song.title ? n.title === song.title : n.status === "identifying"));
 
 function flashText(text) {
   flash = {text, until: Date.now() + FLASH_MS};
@@ -445,9 +449,9 @@ function flashText(text) {
  * already, no longer. */
 async function toggleNote() {
   const song = currentSong();
-  if (!song) return showMessage("no title to note");
+  if (!song) return showMessage("nothing playing to note");
   const noted = notedNote(song);
-  flashText(noted ? "NOTE REMOVED" : "NOTED");
+  flashText(noted ? "NOTE REMOVED" : song.title ? "NOTED" : "IDENTIFYING...");
   setNotes(await changeNotes(noted ? {remove: noted.id} : {add: song}));
 }
 
@@ -470,6 +474,9 @@ async function loadNotes(rev) {
 /** The notes from the Pi (null: the change failed). */
 function setNotes(list) {
   if (!list) return showMessage("notes not saved");
+  // a song identified since: its title on the display for a while
+  const found = list.find(n => n.title && notes.some(o => o.id === n.id && o.status === "identifying"));
+  if (found) flash = {text: found.title, until: Date.now() + FOUND_MS};
   notes = list;
   renderNotes();
   render();
@@ -496,7 +503,9 @@ function renderNotes() {
   list.replaceChildren(...notes.map(n => {
     const item = template.content.firstElementChild.cloneNode(true);
     item.dataset.id = n.id;
-    item.querySelector(".note-name").textContent = n.title;
+    const name = item.querySelector(".note-name");
+    name.textContent = n.title || (n.status === "identifying" ? "identifying..." : "not recognised");
+    name.classList.toggle("untitled", !n.title);
     item.querySelector(".note-meta").textContent =
       [noteTime(n.time), n.station].filter(Boolean).join("  ");
     item.querySelector(".note-text").value = n.note || "";

@@ -290,6 +290,8 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   color: var(--lcd);
 }
 
+.note-name.untitled { color: var(--dim); }
+
 .note-del { padding: 0 0 0 2ch; color: var(--dim); }
 
 .note-meta {
