@@ -305,11 +305,17 @@ function typedPreset() {
   return state.stations.some(s => s.preset === preset) ? preset : null;
 }
 let shownTyped = null;
+let beo4Note = null;                // the state's beo4note.n last seen
 
 async function poll() {
   try {
     state = await fetchState();
     if (state.notes !== notesRev) loadNotes(state.notes);
+    // the Beo4's note key (GREEN): its outcome on the display, not one from before the page
+    const beo4 = state.beo4note?.n ?? 0;
+    if (beo4Note !== null && beo4 !== beo4Note && state.beo4note.text)
+      flash = {text: state.beo4note.text, until: Date.now() + FLASH_MS};
+    beo4Note = beo4;
     render();
   } catch {
     showMessage("no connection");
