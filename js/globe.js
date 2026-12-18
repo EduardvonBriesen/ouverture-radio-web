@@ -1,4 +1,4 @@
-// The globe behind the page: WebGL, drawn as a dot matrix with the
+// The globe in the page's bottom third: WebGL, drawn as a dot matrix with the
 // display's square pixels, pitch and colours, locked to screen pixels.
 //
 // One fragment shader over the canvas: each dot cell looks at the point of
@@ -15,8 +15,7 @@ import {GlobeIcon} from "./favicon.js";
 
 const MAX_STATIONS = 64;          // cities (uniform array size): fits phone GPUs too
 const LAND_W = 360, LAND_H = 180;
-const SIZE = 0.45;                // radius, of the page column's width
-const CENTRE_Y = 0.7;             // the centre, down the screen
+const SIZE = 0.47;                // radius, of the canvas's smaller side
 const REST_PITCH = 25;            // degrees of tilt when no station is shown
 const SPIN = 0.12;                // radians a second when no station is shown
 const TURN = 0.02;                // left of the way to a station after a second
@@ -81,13 +80,11 @@ export class Globe {
    * @param {object} options
    * @param {{on: string, off: string, selected: string}} options.colors
    * @param {() => number} options.pitch       the display's dot pitch, CSS px
-   * @param {() => number} options.columnWidth the page column's width, CSS px
    * @param {string} [options.landUrl]
    */
-  constructor(canvas, {colors, pitch, columnWidth, landUrl = "land.bin"}) {
+  constructor(canvas, {colors, pitch, landUrl = "land.bin"}) {
     this.canvas = canvas;
     this.pitch = pitch;
-    this.columnWidth = columnWidth;
     this.stations = [];             // [{lat, lon, vector}] in radians
     this.index = new Map();         // preset -> index in stations
     this.signature = "";
@@ -271,9 +268,8 @@ export class Globe {
     const selected = this.selected();
     const m = this.rotation();
     const {pitch, side} = screenGrid(this.pitch(), dpr);   // as the display's
-    const centreY = height * (1 - CENTRE_Y);       // GL counts y from the bottom
-    // as wide as SIZE of the column, but within the screen
-    const radius = Math.min(this.columnWidth() * SIZE * dpr, centreY * 0.96, width * 0.47);
+    const centreY = height / 2;
+    const radius = Math.min(width, height) * SIZE;   // as large as fits the canvas
 
     gl.uniformMatrix3fv(u.uRotation, false, new Float32Array(m));
     gl.uniform2f(u.uCentre, width / 2, centreY);

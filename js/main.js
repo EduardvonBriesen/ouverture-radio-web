@@ -32,7 +32,6 @@ function createGlobe() {
     return new Globe($("globe"), {
       colors: {on: color("--lcd"), off: color("--lcd-off"), selected: color("--sel")},
       pitch: () => display.pitch,
-      columnWidth: () => document.querySelector(".page").clientWidth,
     });
   } catch (error) {                 // the page works without it
     console.error("globe:", error);
@@ -173,6 +172,7 @@ async function poll() {
 function fitHeight() {
   const height = window.visualViewport?.height ?? window.innerHeight;
   document.body.style.height = `${Math.round(height)}px`;
+  document.documentElement.style.setProperty("--screen-h", `${Math.round(height)}px`);
 }
 
 // --- wiring --------------------------------------------------------------------------

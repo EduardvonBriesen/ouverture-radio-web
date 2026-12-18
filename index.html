@@ -12,9 +12,6 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <!-- behind the page: the dot-matrix globe with the station cities -->
-  <canvas id="globe" class="globe" aria-hidden="true"></canvas>
-
   <main class="page">
     <header class="head">OUVERTURE / N.RADIO</header>
 
@@ -36,6 +33,11 @@
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
     <ol id="stations" class="stations" aria-label="Stations"></ol>
+
+    <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
+
+    <!-- the bottom third: the dot-matrix globe with the station cities -->
+    <canvas id="globe" class="globe" aria-hidden="true"></canvas>
 
     <output id="message" class="message"></output>
   </main>
