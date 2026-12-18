@@ -26,6 +26,8 @@ export interface State {
   notes: string;
   beo4note: {n: number; text: string} | null;
   stations: string;
+  /** the browser build's only: 0-20 (the Pi's is the Ouverture's own, unknown) */
+  volume?: number;
 }
 
 export interface Note {

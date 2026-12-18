@@ -39,7 +39,7 @@ let stations: Station[] | null = null;   // the station list, fetched when the s
 let stationsRev: string | null = null;
 let latest: State | null = null;    // the last state from the Pi, maybe waiting for the stations
 let pending: {preset: number; until: number} | null = null;   // a station asked for
-let flash: {text: string; until: number} | null = null;       // a key's feedback
+let flash: {text: string; until: number; volume?: boolean} | null = null;   // a key's feedback
 let explore: Explored | null = null;                          // the globe held on a station
 let entry: {digits: string; until: number} | null = null;     // a preset number being typed
 let hoveredPreset: number | null = null;   // the station hovered or focused in the list
@@ -112,7 +112,7 @@ function press(button: HTMLElement) {
 
 function onKey(button: HTMLElement) {
   const cmd = button.dataset.cmd ?? "";
-  if (cmd in FLASH) flash = {text: FLASH[cmd as keyof typeof FLASH], until: Date.now() + FLASH_MS};
+  if (cmd in FLASH) flash = {text: FLASH[cmd as keyof typeof FLASH], until: Date.now() + FLASH_MS, volume: cmd.startsWith("vol")};
   send(cmd);
 }
 
@@ -293,6 +293,8 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
   }
   if (state.muted) line2 = "MUTE";
   if (flash) line2 = flash.text;
+  // VOLUME +/-, with the level where it is known (the browser build)
+  if (flash?.volume && state.volume != null) line2 = `VOLUME ${pad(state.volume)}`;
   if (entry) [line1, line2] = describeEntry(entry);
   if (explore) [line1, line2] = describeExplore(explore);
   return {line1, line2, title};

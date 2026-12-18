@@ -10,7 +10,11 @@ import type * as Real from "./api";
 import type {CommandResult, Note, NotesChange, State, Station} from "./types";
 import STATIONS from "./stations.json";
 
-const VOLUME_STEP = 0.1;
+// the volume: 0 (silent) to VOLUME_MAX (full), VOLUME_DB a step, as the ear
+// hears it (equal steps of amplitude are lost near the top); the radio's
+// -6 dB to start, as volume_db on the Pi
+const VOLUME_MAX = 20, VOLUME_DB = 2, VOLUME_START = 17;
+const VOLUME_KEY = "radio-web-volume";
 const MAX_TEXT = 300;               // a note's characters, at most, as on the Pi
 const CLIP_MS = 10000;              // the stream read this long for a clip
 const CLIP_S = 12;                  // seconds sent to Shazam, at most
@@ -45,7 +49,13 @@ const audio = new Audio();
 const state: State = {
   source: "SAT", preset: presets[0] ?? null, on: false, playing: false, airplay: false,
   title: "", service: true, muted: false, notes: "0", beo4note: {n: 0, text: ""}, stations: "0",
+  volume: Math.min(VOLUME_MAX, Math.max(0, Math.round(load(VOLUME_KEY, VOLUME_START)))),
 };
+// iOS sets no volume from a page (it stays 1): there the device's buttons only
+const setVolume = (level: number) => {
+  audio.volume = level && 10 ** ((level - VOLUME_MAX) * VOLUME_DB / 20);
+};
+setVolume(state.volume!);
 
 const listeners = new Set<(state: State) => void>();
 function changed() {
@@ -111,7 +121,9 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
     audio.muted = state.muted = false;
     state.on = false;
   } else if (cmd === "volup" || cmd === "voldown") {
-    audio.volume = Math.min(1, Math.max(0, audio.volume + (cmd === "volup" ? VOLUME_STEP : -VOLUME_STEP)));
+    state.volume = Math.min(VOLUME_MAX, Math.max(0, state.volume! + (cmd === "volup" ? 1 : -1)));
+    setVolume(state.volume);
+    localStorage.setItem(VOLUME_KEY, JSON.stringify(state.volume));
   } else if (favorite) {
     const station = stations.find(s => s.preset === Number(favorite[2]));
     if (!station) return "failed";
