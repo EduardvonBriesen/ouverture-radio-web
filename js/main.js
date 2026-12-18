@@ -34,7 +34,7 @@ let flash = null;                   // {text, until}: a key's feedback
 let explore = null;                 // {preset, locked}: the globe held on a station
 let entry = null;                   // {digits, until}: a preset number being typed
 let hoveredPreset = null;           // the station hovered or focused in the list
-// in the bottom third: globe, info or notes; in the address as #globe,
+// below the list: globe, info or notes; in the address as #globe,
 // #info, #notes (a link or a reload opens the same)
 const VIEWS = ["globe", "info", "notes"];
 const viewFromHash = () => VIEWS.find(v => location.hash === `#${v}`) ?? "globe";
@@ -190,7 +190,7 @@ function renderInfo(preset) {
   const signature = JSON.stringify(station ?? null);
   if (signature === infoSignature) return;
   infoSignature = signature;
-  $("info").scrollTop = 0;
+  $("info-body").scrollTop = 0;
   $("info-name").textContent = station ? `${pad(station.preset)}  ${station.name}` : "NO STATION";
   $("info-place").textContent = station ? [station.city, station.continent].filter(Boolean).join(" / ") : "";
   $("info-text").textContent = station?.description ?? "";

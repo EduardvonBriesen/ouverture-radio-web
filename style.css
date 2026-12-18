@@ -1,6 +1,6 @@
 /* The Ouverture radio page: plain text on black, an LCD-style dot-matrix
    display, the keys as icons, the station list and a dot-matrix globe in the
-   bottom third, in square yellow-green pixels. One screen high; only the list scrolls. */
+   rest below the list, in square yellow-green pixels. One screen high; only the list scrolls. */
 
 /* the display's 5x7 dots as a font (tools/make-radio-web-font.py): a dot is
    1/8 em, a character 6 dots wide, a line 8 */
@@ -20,8 +20,6 @@
   --mono: "Dot5x7", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
   /* the text's dot: whole screen pixels (--dot, set by main.js), about 1.5 px */
   --font-size: calc(var(--dot, 1.5px) * 8);
-  /* the globe's height: a third of the visible height (--screen-h, set by main.js) */
-  --globe-h: calc(var(--screen-h, 100dvh) / 3);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -113,9 +111,11 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 /* --- the station list: scrolls by itself, no bar ----------------------------------- */
 
+/* the list a third of the visible height (--screen-h, set by index.html and
+   main.js), the globe below it the rest */
 .list {
   position: relative;
-  flex: 1 1 auto;
+  flex: 0 1 calc(var(--screen-h, 100dvh) / 3);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -197,13 +197,13 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .station.locked,
 .station.locked .city { background: var(--lcd); color: var(--bg); }
 
-/* --- the globe: the bottom third, below the list and a rule ------------------------- */
+/* --- the globe: the rest of the height, below the list and a rule---------------------- */
 
 .globe-box {
   position: relative;
-  flex: none;
+  flex: 1 1 0;              /* the height the list leaves */
+  min-height: 0;
   margin-top: 6px;          /* as below the rule above the list */
-  height: calc(var(--globe-h) - env(safe-area-inset-bottom));
   margin-bottom: env(safe-area-inset-bottom);   /* clear of a phone's home bar */
 }
 
@@ -219,27 +219,38 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .globe[hidden] { display: none; }
 
-/* the view shown in the bottom third: the root's data-view (index.html sets
+/* the view shown below the list: the root's data-view (index.html sets
    it from the address before the first paint, main.js when a key is pressed) */
 .info,
 .notes,
 :root:not([data-view="globe"]) .globe { display: none; }
 
 :root[data-view="info"] .info,
-:root[data-view="notes"] .notes { display: block; }
+:root[data-view="notes"] .notes { display: flex; }
 
-/* the station's info, in the globe's place: name, city / continent, its own
-   words, its website; scrolls when long */
+/* the station's info and the notes, in the globe's place, alike: the first
+   line stays (the station's name; the count), what is below it scrolls by
+   itself (city / continent, its own words, its website; the songs) */
 .info,
 .notes {
+  flex-direction: column;
   height: 100%;
+}
+
+.info-name,
+.notes-head { flex: none; margin: 0 0 1.5em; }
+
+.info-body,
+.notes-list {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
 
-.info::-webkit-scrollbar,
-.notes::-webkit-scrollbar { display: none; }
+.info-body::-webkit-scrollbar,
+.notes-list::-webkit-scrollbar { display: none; }
 
 .info p { margin: 0 0 1.5em; }
 
@@ -273,7 +284,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 /* the notes: the songs noted, newest first; x removes one, the line below
    it is the note, typed in place */
-.notes-head { margin: 0 0 1.5em; color: var(--dim); }
+.notes-head { color: var(--dim); }
 
 .notes-list {
   margin: 0;

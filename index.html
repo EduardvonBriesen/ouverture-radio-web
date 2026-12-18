@@ -61,16 +61,18 @@
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
-    <!-- the bottom third: the dot-matrix globe with the station cities, the
+    <!-- below the list, the rest: the dot-matrix globe with the station cities, the
          station's info, or the notes: the songs noted (the GLOBE, INFO and
          NOTES keys in its corner choose) -->
     <div class="globe-box">
       <canvas id="globe" class="globe" aria-hidden="true"></canvas>
       <section id="info" class="info" aria-label="Station info">
         <p class="info-name"><span id="info-name"></span><button type="button" id="info-fav" class="fav" aria-pressed="false">*</button></p>
-        <p id="info-place" class="info-place"></p>
-        <p id="info-text" class="info-text"></p>
-        <a id="info-link" class="info-link" target="_blank" rel="noopener"></a>
+        <div id="info-body" class="info-body">
+          <p id="info-place" class="info-place"></p>
+          <p id="info-text" class="info-text"></p>
+          <a id="info-link" class="info-link" target="_blank" rel="noopener"></a>
+        </div>
       </section>
       <section id="notes" class="notes" aria-label="Songs noted">
         <p class="notes-head"><span id="notes-count"></span></p>
