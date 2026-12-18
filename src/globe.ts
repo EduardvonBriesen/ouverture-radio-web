@@ -149,6 +149,7 @@ export class Globe {
   land: Uint8Array | null;
   icon: GlobeIcon;
   radiusCss: number;
+  centreY: number;
   drag: {id: number; x: number; y: number; yaw: number; tilt: number} | null;
   swiped: number;
   explored: number;
@@ -197,6 +198,7 @@ export class Globe {
     this.last = performance.now();
     this.land = null;               // Uint8Array, LAND_W x LAND_H, 255 for land
     this.radiusCss = 100;           // the globe's radius on the screen, CSS px
+    this.centreY = 0;               // its centre, device px from the canvas's bottom
     this.drag = null;               // {id, x, y, yaw, tilt}: held at the pointer
     this.swiped = 0;                // when last swiped with the trackpad (performance.now())
     this.explored = -1;             // index in stations: nearest the centre while held
@@ -357,7 +359,7 @@ export class Globe {
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
       const d = Math.hypot((width / 2 + x * radius) / dpr - this.pointer!.x,
-                           (height / 2 - y * radius) / dpr - this.pointer!.y);
+                           (height - this.centreY - y * radius) / dpr - this.pointer!.y);
       if (d < best) [nearest, best] = [i, d];
     });
     return nearest;
@@ -552,9 +554,12 @@ export class Globe {
     const box = size, origin = this.origin();
     const mod = (n: number) => ((Math.round(n) % pitch) + pitch) % pitch;
     const ox = mod((origin.x - box.left) * dpr), oy = mod(height - (origin.y - box.top) * dpr);
-    const centreY = height / 2;
-    // as large as fits the canvas; a phone's (narrow): the whole height
-    const radius = Math.min(width, height) * (width < 600 * dpr ? 0.5 : SIZE);
+    // as large as fits the canvas, in its middle; a phone's (narrow): as wide
+    // as it (the list), its top at the canvas's, cut off below if too tall
+    const phone = width < 600 * dpr;
+    const radius = phone ? width / 2 : Math.min(width, height) * SIZE;
+    const centreY = phone ? height - radius : height / 2;   // gl: from the bottom
+    this.centreY = centreY;
     this.radiusCss = radius / dpr;
 
     // the city the mouse points at: it moves under it as the globe turns
