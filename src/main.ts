@@ -322,10 +322,13 @@ const MEDIA = import.meta.env.MODE !== "pi" && "mediaSession" in navigator;
 let mediaShown: Station | undefined;
 let mediaArt = false;               // the station's picture in it (none before the land)
 
-/** The station playing or tuning on the lock screen: its name, city, and
- * the globe turned to it; nothing when none. */
-function showMedia(station: Station | undefined) {
-  if (!MEDIA || (station === mediaShown && (mediaArt || !station))) return;
+/** The station on the lock screen (playing, tuning or stopped, to play
+ * again from there): its name, city, and the globe turned to it; nothing
+ * when the radio is off. */
+function showMedia(station: Station | undefined, playing: boolean) {
+  if (!MEDIA) return;
+  navigator.mediaSession.playbackState = station ? (playing ? "playing" : "paused") : "none";
+  if (station === mediaShown && (mediaArt || !station)) return;
   mediaShown = station;
   const src = station ? globe.artwork(station.preset) : "";
   mediaArt = Boolean(src);
@@ -335,8 +338,12 @@ function showMedia(station: Station | undefined) {
   }) : null;
 }
 
-// the lock screen's keys: the next and the previous station (not seeking: live)
+// the lock screen's keys (and a headset's, the keyboard's media keys): the
+// page's play and stop, the next and the previous station (not seeking: live)
 if (MEDIA) {
+  navigator.mediaSession.setActionHandler("play", () => send("go"));
+  navigator.mediaSession.setActionHandler("pause", () => send("pause"));
+  navigator.mediaSession.setActionHandler("stop", () => send("pause"));
   navigator.mediaSession.setActionHandler("nexttrack", () => send("next"));
   navigator.mediaSession.setActionHandler("previoustrack", () => send("prev"));
 }
@@ -356,7 +363,7 @@ function render() {
   const station = state.stations.find(s => s.preset === preset);
   const radio = Boolean(state.on || state.playing || pending);
   const {line1, line2, title} = describe(preset, station, radio);
-  showMedia(state.playing || pending ? station : undefined);
+  showMedia(radio ? station : undefined, Boolean(state.playing || pending));
 
   display.setLine(0, line1);
   display.setLine(1, line2);

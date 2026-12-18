@@ -67,6 +67,13 @@ audio.addEventListener("playing", () => {
   state.playing = true;
   changed();
 });
+// paused from outside the page (the system, a call, headphones out): stopped,
+// as the page's stop
+audio.addEventListener("pause", () => {
+  if (!audio.getAttribute("src") || !state.playing) return;   // stopped here already
+  stop();
+  changed();
+});
 // a stream that will not play (down, moved): the display shows STOP
 audio.addEventListener("error", () => {
   if (!audio.getAttribute("src")) return;   // stopped: not an error
