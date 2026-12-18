@@ -311,7 +311,7 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
     line2 = pending ? "TUNING..."
           : state.playing ? state.title || city
           : "STOP";
-    if (station) title = `${title} / ${station.name}`;
+    if (station) title = state.playing && !pending && state.title ? withStation(state.title, station.name) : `${title} / ${station.name}`;
   } else if (state.airplay) {
     [line1, line2] = ["AIRPLAY", state.title || ""];
     title = state.title ? `${state.title} - AirPlay` : "AirPlay";
@@ -327,6 +327,23 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
   if (explore) [line1, line2] = describeExplore(explore);
   return {line1, line2, title};
 }
+
+/** The station's title (the show, the song) with its name: as it is when
+ * it names the station; else after it, "FIP - Club Jazzafip", the title's
+ * own symbol the separator when it starts with one ("FIP: news"), named
+ * in it or not. */
+function withStation(show: string, name: string) {
+  show = show.trim();
+  if (/^[\p{P}\p{S}]/u.test(show)) return `${name} ${show}`;   // the name always before a separator
+  // the name as words of its own ("Jazzafip" is not FIP)
+  const words = fold(name).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp(`(^|[^\\p{L}\\p{N}])${words}($|[^\\p{L}\\p{N}])`, "u").test(fold(show))) return show;
+  return `${name} - ${show}`;
+}
+console.assert(withStation("NTS 1 - Deep Medi", "NTS 1") === "NTS 1 - Deep Medi"
+  && withStation("Club Jazzafip", "FIP") === "FIP - Club Jazzafip"
+  && withStation("| news", "FM4") === "FM4 | news"
+  && withStation("- FM4 Morgen", "FM4") === "FM4 - FM4 Morgen", "withStation");
 
 /** The display's lines while a preset number is typed: the station it
  * names (on top, as every station), and the digits. */
@@ -350,21 +367,25 @@ function describeExplore({preset, locked}: Explored) {
 
 const MEDIA = import.meta.env.MODE !== "pi" && "mediaSession" in navigator;
 let mediaShown: Station | undefined;
+let mediaTitle = "";                // the station's title (the show, the song) in it
 let mediaArt = false;               // the station's picture in it (none before the land)
 
 /** The station on the lock screen (playing, tuning or stopped, to play
- * again from there): its name, city, and the globe turned to it; nothing
- * when the radio is off. */
-function showMedia(station: Station | undefined, playing: boolean) {
+ * again from there): its title (the show, the song) over its name and city,
+ * or those over the radio's name, and the globe turned to it; nothing when
+ * the radio is off. */
+function showMedia(station: Station | undefined, playing: boolean, show = "") {
   if (!MEDIA) return;
   navigator.mediaSession.playbackState = station ? (playing ? "playing" : "paused") : "none";
-  if (station === mediaShown && (mediaArt || !station)) return;
+  if (station === mediaShown && show === mediaTitle && (mediaArt || !station)) return;
   mediaShown = station;
+  mediaTitle = show;
   const src = station ? globe.artwork(station.preset) : "";
   mediaArt = Boolean(src);
+  const name = station ? `${pad(station.preset)} ${station.name}${station.city ? ` / ${station.city}` : ""}` : "";
   navigator.mediaSession.metadata = station ? new MediaMetadata({
-    title: `${pad(station.preset)} ${station.name}${station.city ? ` / ${station.city}` : ""}`,
-    artist: "OUVERTURE / N.RADIO",
+    title: show ? withStation(show, station.name) : name,
+    artist: show ? name : "OUVERTURE / N.RADIO",
     artwork: src ? [{src, sizes: "1024x1024", type: "image/png"}] : [],
   }) : null;
 }
@@ -407,7 +428,7 @@ function render() {
   const station = state.stations.find(s => s.preset === preset);
   const radio = Boolean(state.on || state.playing || pending);
   const {line1, line2, title} = describe(preset, station, radio);
-  showMedia(radio ? station : undefined, Boolean(state.playing || pending));
+  showMedia(radio ? station : undefined, Boolean(state.playing || pending), state.playing && !pending ? state.title : "");   // not the last station's, tuning
 
   display.setLine(0, line1);
   display.setLine(1, line2);
@@ -821,7 +842,9 @@ async function openSong(song: string, search: string) {
 // the show), date ("18 dec", "2026-12-18", "15:15"), station or note. Case
 // and accents do not count.
 
-const fold = (text: string | undefined) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function fold(text: string | undefined) {   // hoisted: withStation's check runs before here
+  return (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
 
 function noteSearchText(n: Note) {
   const t = new Date(n.time);
