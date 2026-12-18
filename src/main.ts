@@ -119,8 +119,11 @@ function onKey(button: HTMLElement) {
   send(cmd);
 }
 
-function onStation(button: HTMLElement) {
-  choose(Number(button.dataset.preset));
+function onStation(button: HTMLElement) {   // playing it as previewed: chosen now, not tuned again
+  const preset = Number(button.dataset.preset);
+  clearTimeout(previewTimer);
+  if (previewing === preset) previewing = null;
+  else choose(preset);
 }
 
 /** Tune to a station. */
@@ -929,6 +932,14 @@ list.addEventListener("focusin", event => {
   if (preset) hover(Number(preset));
 });
 list.addEventListener("mouseleave", () => hover(null));
+// a mouse on a station plays it while none is chosen, as on the globe
+list.addEventListener("pointerover", event => {
+  const preset = hovered(event);
+  if (event.pointerType === "mouse" && preset) preview(Number(preset));
+});
+list.addEventListener("pointerleave", event => {
+  if (event.pointerType === "mouse") preview(null);
+});
 
 // the mouse near the list's top or bottom edge scrolls it that way, faster
 // nearer the edge (a mouse only: a finger scrolls the list itself)
