@@ -115,6 +115,21 @@ function choose(preset) {
   send(`play ${preset}`);
 }
 
+/** Tune to a random station of those the list shows (the filters let
+ * through), not the one playing or tuning, unless it is the only one. */
+function playRandom() {
+  const current = pending?.preset ?? (state?.playing ? state.preset : null);
+  const shown = [...$("stations").children].filter(item => !item.hidden)
+    .map(item => item.querySelector("button[data-preset]"));
+  const others = shown.filter(button => Number(button.dataset.preset) !== current);
+  const pool = others.length ? others : shown;
+  if (!pool.length) return showMessage(emptyText());
+  const button = pool[Math.floor(Math.random() * pool.length)];
+  button.scrollIntoView({block: "nearest"});
+  choose(Number(button.dataset.preset));
+  render();
+}
+
 // --- the station list ----------------------------------------------------------------
 
 let listSignature = "";
@@ -138,7 +153,8 @@ function renderStationList(stations) {
 }
 
 /** The filter keys: all, then the continents with stations, in CONTINENTS'
- * order (when there are two or more), then * for the favorites. */
+ * order (when there are two or more), then ? for a random station of
+ * those shown, and * for the favorites. */
 function renderContinents(stations) {
   const present = new Set(stations.map(s => s.continent).filter(Boolean));
   const keys = CONTINENTS.filter(([name]) => present.has(name));
@@ -154,7 +170,8 @@ function renderContinents(stations) {
   $("continents").replaceChildren(...(keys.length < 2 ? [] : [
     key({continent: ""}, "ALL", "All continents"),
     ...keys.map(([name, label]) => key({continent: name}, label, name)),
-  ]), key({favorites: ""}, "*", "Favorites only"));
+  ]), key({random: ""}, "?", "A random station"),
+      key({favorites: ""}, "*", "Favorites only"));
   filterStations();
 }
 
@@ -163,9 +180,11 @@ function filterStations() {
   for (const item of $("stations").children)
     item.hidden = (favoritesOnly && item.dataset.favorite !== "true")
                 || (Boolean(continent) && item.dataset.continent !== continent);
-  for (const button of $("continents").children)
+  for (const button of $("continents").children) {
+    if ("random" in button.dataset) continue;      // a key, not a filter
     button.setAttribute("aria-pressed", String("favorites" in button.dataset
       ? favoritesOnly : button.dataset.continent === continent));
+  }
   const empty = $("stations-empty");
   empty.hidden = [...$("stations").children].some(item => !item.hidden);
   empty.textContent = emptyText();
@@ -713,6 +732,7 @@ $("continents").addEventListener("click", event => {
   if (!button) return;
   press(button);
   if ("favorites" in button.dataset) return setFilters({favoritesOnly: !favoritesOnly});
+  if ("random" in button.dataset) return playRandom();
   // the continent shown, pressed again: back to all
   const name = button.dataset.continent;
   setFilters({continent: name === continent ? "" : name});
