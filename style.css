@@ -174,17 +174,67 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 /* --- the globe: the bottom third, below the list and a rule ------------------------- */
 
-.globe {
-  display: block;
-  width: 100%;
+.globe-box {
+  position: relative;
+  flex: none;
   margin-top: 6px;          /* as below the rule above the list */
   height: calc(var(--globe-h) - env(safe-area-inset-bottom));
   margin-bottom: env(safe-area-inset-bottom);   /* clear of a phone's home bar */
+}
+
+.globe {
+  display: block;
+  width: 100%;
+  height: 100%;
   touch-action: none;       /* turned by hand, not scrolling the page */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+.globe[hidden] { display: none; }
+
+/* the station's info, in the globe's place: name, city / continent, its own
+   words, its website; scrolls when long */
+.info {
+  height: 100%;
+  padding-right: 3ch;       /* clear of the i key */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.info::-webkit-scrollbar { display: none; }
+
+.info p { margin: 0 0 1.5em; }
+
+.info-name { color: var(--lcd); }
+
+.info-place {
+  color: var(--dim);
+  text-transform: lowercase;
+}
+
+.info-text:empty { display: none; }
+
+.info-link {
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.info-link:hover,
+.info-link:focus-visible { color: var(--lcd); outline: none; }
+
+/* the i key: the top right corner, lit while the info shows */
+.info-key {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  padding: 6px 8px;
+}
+
+#info-key[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */
 

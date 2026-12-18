@@ -42,8 +42,19 @@
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
-    <!-- the bottom third: the dot-matrix globe with the station cities -->
-    <canvas id="globe" class="globe" aria-hidden="true"></canvas>
+    <!-- the bottom third: the dot-matrix globe with the station cities, or
+         the station's info (the i key in its corner switches) -->
+    <div class="globe-box">
+      <canvas id="globe" class="globe" aria-hidden="true"></canvas>
+      <section id="info" class="info" aria-label="Station info" hidden>
+        <p id="info-name" class="info-name"></p>
+        <p id="info-place" class="info-place"></p>
+        <p id="info-text" class="info-text"></p>
+        <a id="info-link" class="info-link" target="_blank" rel="noopener"></a>
+      </section>
+      <button type="button" id="info-key" class="info-key" aria-controls="info"
+              aria-pressed="false" aria-label="Station info">i</button>
+    </div>
   </main>
 
   <template id="station-template">

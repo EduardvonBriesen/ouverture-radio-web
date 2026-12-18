@@ -23,11 +23,14 @@ const color = name => css.getPropertyValue(name).trim();
 
 const display = new DotMatrix($("display"), {on: color("--lcd"), off: color("--lcd-off")});
 const globe = createGlobe();
+const globeShown = !$("globe").hidden;   // hidden without WebGL
 
 let state = null;                   // the last /api/state
 let pending = null;                 // {preset, until}: a station asked for
 let flash = null;                   // {text, until}: a key's feedback
 let explore = null;                 // {preset, locked}: the globe held on a station
+let hoveredPreset = null;           // the station hovered or focused in the list
+let showInfo = false;               // the station's info in the globe's place
 
 function createGlobe() {
   try {
@@ -108,6 +111,32 @@ function markStations(preset, radio) {
   }
 }
 
+// --- the station's info, in the globe's place --------------------------------------
+
+/** A website as text: no scheme, no www., no trailing slash. */
+const shortUrl = url => url.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
+
+let infoSignature = "";
+function renderInfo(preset) {
+  $("info").hidden = !showInfo;
+  $("globe").hidden = showInfo || !globeShown;
+  $("info-key").setAttribute("aria-pressed", String(showInfo));
+  if (!showInfo) return;
+  const station = state.stations.find(s => s.preset === preset);
+  const signature = JSON.stringify(station ?? null);
+  if (signature === infoSignature) return;
+  infoSignature = signature;
+  $("info").scrollTop = 0;
+  $("info-name").textContent = station ? `${pad(station.preset)}  ${station.name}` : "NO STATION";
+  $("info-place").textContent = station ? [station.city, station.continent].filter(Boolean).join(" / ") : "";
+  $("info-text").textContent = station?.description ?? "";
+  const link = $("info-link");
+  const website = /^https?:\/\//.test(station?.website ?? "") ? station.website : "";
+  link.hidden = !website;
+  link.href = website || "#";
+  link.textContent = website ? shortUrl(website) : "";
+}
+
 // --- what to show --------------------------------------------------------------------
 
 /** The display's two lines and the tab title for the current state. */
@@ -177,6 +206,7 @@ function render() {
   markStations(preset, radio);
   globe.setStations(state.stations);
   globe.setActive(radio ? preset : null);
+  renderInfo(hoveredPreset ?? preset);
 }
 
 async function poll() {
@@ -235,18 +265,29 @@ document.addEventListener("click", event => {
   render();
 });
 
+$("info-key").addEventListener("click", event => {
+  press(event.currentTarget);
+  showInfo = !showInfo;
+  render();
+});
+
 const list = $("stations");
 const hovered = event => event.target.closest(".station")?.dataset.preset;
+function hover(preset) {            // on the globe, and in the info
+  hoveredPreset = preset;
+  globe.hover(preset);
+  render();
+}
 list.addEventListener("mouseover", event => {
   const preset = hovered(event);
-  if (preset) globe.hover(Number(preset));
+  if (preset) hover(Number(preset));
 });
 list.addEventListener("focusin", event => {
   const preset = hovered(event);
-  if (preset) globe.hover(Number(preset));
+  if (preset) hover(Number(preset));
 });
-list.addEventListener("mouseleave", () => globe.hover(null));
-list.addEventListener("focusout", () => globe.hover(null));
+list.addEventListener("mouseleave", () => hover(null));
+list.addEventListener("focusout", () => hover(null));
 
 window.visualViewport?.addEventListener("resize", fitHeight);
 window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));

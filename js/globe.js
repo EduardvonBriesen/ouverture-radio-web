@@ -359,6 +359,10 @@ export class Globe {
   frame(now) {
     const {gl, canvas, uniforms: u} = this;
     this.advance(now);
+    if (!canvas.clientWidth) {      // hidden (the info in its place): turn, not draw
+      requestAnimationFrame(t => this.frame(t));
+      return;
+    }
 
     const dpr = window.devicePixelRatio || 1;
     const width = Math.round(canvas.clientWidth * dpr), height = Math.round(canvas.clientHeight * dpr);
