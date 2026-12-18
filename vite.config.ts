@@ -23,6 +23,10 @@ const relay: Plugin = {
   },
 };
 
+// the site's address for index.html's link previews (%VITE_SITE_URL%): Netlify
+// sets URL in its builds; elsewhere none, the image's path alone
+process.env.VITE_SITE_URL ??= process.env.URL ?? "";
+
 export default defineConfig(({mode}) => ({
   plugins: mode === "pi" ? [] : [relay],
   resolve: {
