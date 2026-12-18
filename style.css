@@ -68,6 +68,7 @@ body {
 .display {
   display: block;
   width: 100%;
+  height: var(--display-h, 58px);   /* as matrix.js makes it (index.html sets it first) */
   margin: 10px 0 14px;
   background: var(--bg);
 }
@@ -218,6 +219,15 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .globe[hidden] { display: none; }
 
+/* the view shown in the bottom third: the root's data-view (index.html sets
+   it from the address before the first paint, main.js when a key is pressed) */
+.info,
+.notes,
+:root:not([data-view="globe"]) .globe { display: none; }
+
+:root[data-view="info"] .info,
+:root[data-view="notes"] .notes { display: block; }
+
 /* the station's info, in the globe's place: name, city / continent, its own
    words, its website; scrolls when long */
 .info,
@@ -263,8 +273,6 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 /* the notes: the songs noted, newest first; x removes one, the line below
    it is the note, typed in place */
-.notes[hidden] { display: none; }
-
 .notes-head { margin: 0 0 1.5em; color: var(--dim); }
 
 .notes-list {
@@ -336,7 +344,10 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .views button { padding: 4px 8px; }
 
-.views button[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
+/* the view shown, lit (from the root, as the view itself) */
+:root[data-view="globe"] .views [data-view="globe"]:not(:active, .pressed),
+:root[data-view="info"] .views [data-view="info"]:not(:active, .pressed),
+:root[data-view="notes"] .views [data-view="notes"]:not(:active, .pressed) { color: var(--lcd); }
 
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */
@@ -354,7 +365,8 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .keys button,
 .continents button { padding: 4px 8px; }
 
-.continents:empty { display: none; }
+/* the continents' row is there before its keys come with the stations */
+.continents { min-height: calc(1.5em + 8px); }
 
 /* START and STOP in the same room: the keys stay put when it changes */
 #playpause { min-width: calc(5ch + 16px); }

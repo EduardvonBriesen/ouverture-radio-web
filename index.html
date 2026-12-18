@@ -11,6 +11,23 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preload" href="dot5x7.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Before the first paint, so that nothing moves or flashes when main.js
+    // runs: the view from the address (#globe, #info, #notes), the text's
+    // dot, the visible height and the display's height, as main.js
+    // (fitText, fitHeight) and matrix.js (resize) set them later: keep in step.
+    (() => {
+      const root = document.documentElement, dpr = window.devicePixelRatio || 1;
+      const view = location.hash.slice(1);
+      root.dataset.view = ["info", "notes"].includes(view) ? view : "globe";
+      root.style.setProperty("--dot", `${Math.max(1, Math.round(1.5 * dpr)) / dpr}px`);
+      const height = window.visualViewport?.height ?? window.innerHeight;
+      root.style.setProperty("--screen-h", `${Math.round(height)}px`);
+      const width = Math.min(560, root.clientWidth);
+      const pitch = Math.max(2, Math.round((width < 420 ? 3.4 : 4.2) * dpr)) / dpr;
+      root.style.setProperty("--display-h", `${17 * pitch}px`);
+    })();
+  </script>
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -49,13 +66,13 @@
          NOTES keys in its corner choose) -->
     <div class="globe-box">
       <canvas id="globe" class="globe" aria-hidden="true"></canvas>
-      <section id="info" class="info" aria-label="Station info" hidden>
+      <section id="info" class="info" aria-label="Station info">
         <p class="info-name"><span id="info-name"></span><button type="button" id="info-fav" class="fav" aria-pressed="false">*</button></p>
         <p id="info-place" class="info-place"></p>
         <p id="info-text" class="info-text"></p>
         <a id="info-link" class="info-link" target="_blank" rel="noopener"></a>
       </section>
-      <section id="notes" class="notes" aria-label="Songs noted" hidden>
+      <section id="notes" class="notes" aria-label="Songs noted">
         <p class="notes-head"><span id="notes-count"></span></p>
         <ol id="notes-list" class="notes-list"></ol>
       </section>

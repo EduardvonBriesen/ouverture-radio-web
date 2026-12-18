@@ -27,7 +27,6 @@ const color = name => css.getPropertyValue(name).trim();
 
 const display = new DotMatrix($("display"), {on: color("--lcd"), off: color("--lcd-off")});
 const globe = createGlobe();
-const globeShown = !$("globe").hidden;   // hidden without WebGL
 
 let state = null;                   // the last /api/state
 let pending = null;                 // {preset, until}: a station asked for
@@ -35,7 +34,11 @@ let flash = null;                   // {text, until}: a key's feedback
 let explore = null;                 // {preset, locked}: the globe held on a station
 let entry = null;                   // {digits, until}: a preset number being typed
 let hoveredPreset = null;           // the station hovered or focused in the list
-let view = "globe";                 // in the bottom third: globe, info or notes
+// in the bottom third: globe, info or notes; in the address as #globe,
+// #info, #notes (a link or a reload opens the same)
+const VIEWS = ["globe", "info", "notes"];
+const viewFromHash = () => VIEWS.find(v => location.hash === `#${v}`) ?? "globe";
+let view = viewFromHash();
 let notes = [];                     // the songs noted, newest first (/api/notes)
 let notesRev = null;                // the state's "notes" when they were fetched
 
@@ -182,11 +185,6 @@ const shortUrl = url => url.replace(/^https?:\/\//, "").replace(/^www\./, "").re
 
 let infoSignature = "";
 function renderInfo(preset) {
-  $("info").hidden = view !== "info";
-  $("notes").hidden = view !== "notes";
-  $("globe").hidden = view !== "globe" || !globeShown;
-  for (const button of document.querySelectorAll(".views button"))
-    button.setAttribute("aria-pressed", String(button.dataset.view === view));
   if (view !== "info") return;
   const station = state.stations.find(s => s.preset === preset);
   const signature = JSON.stringify(station ?? null);
@@ -591,9 +589,25 @@ document.querySelector(".views").addEventListener("click", event => {
   const button = event.target.closest("button[data-view]");
   if (!button) return;
   press(button);
-  view = button.dataset.view;
-  render();
+  setView(button.dataset.view);
 });
+
+/** Show a view and put it in the address (no history entry: Back leaves the page). */
+function setView(name) {
+  view = name;
+  if (location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
+  showView();
+  render();
+}
+
+/** The view shown: the root's data-view (style.css), its key pressed. */
+function showView() {
+  document.documentElement.dataset.view = view;
+  for (const button of document.querySelectorAll(".views button"))
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+}
+
+window.addEventListener("hashchange", () => setView(viewFromHash()));
 
 const list = $("stations");
 const hovered = event => event.target.closest(".station")?.dataset.preset;
@@ -644,6 +658,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) poll
 fitHeight();
 fitText();
 display.resize();
+showView();
 poll();
 setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
 setInterval(render, RENDER_MS);
