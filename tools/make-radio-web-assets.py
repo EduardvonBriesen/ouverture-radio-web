@@ -9,6 +9,9 @@
   public/apple-touch-icon.png
                          the same globe, 20x20 dots, as a 180x180 PNG, the icon iOS uses
                          for the page on the home screen (it ignores SVG)
+  public/og-image.png the same globe, 56x56 dots, in the middle of a 1024x1024
+                         PNG: the link preview's picture (og:image), as the
+                         lock screen's
 
 Usage:
   curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson
@@ -37,6 +40,10 @@ ICON_CENTRE = (48.14, 11.58)                 # latitude, longitude facing us: Mu
 # the home screen icon: square, full bleed (iOS rounds the corners), finer
 # than the tab icon: 20x20 dots, 5-pixel squares, 2-pixel gaps
 TOUCH_SIZE, TOUCH_DOTS, TOUCH_PITCH, TOUCH_SIDE = 180, 20, 7, 5
+# the link preview's picture (og:image): square, as the lock screen's
+# (src/favicon.ts, artwork): 1024x1024, 16-pixel pitch, 11-pixel squares,
+# the globe 56 dots across (of 64), a margin round it
+OG_W, OG_H, OG_DOTS, OG_PITCH, OG_SIDE = 1024, 1024, 56, 16, 11
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public")
 
@@ -147,17 +154,20 @@ def favicon(grid):
             + "\n".join(rows) + "\n</svg>\n")
 
 
-def touch_icon(grid):
-    """The dots as the home screen icon: opaque, square, black."""
-    img = Image.new("RGB", (TOUCH_SIZE, TOUCH_SIZE), "#000")
+def dots_image(grid, width, height, pitch, side):
+    """The dots in the middle of an opaque black width x height picture:
+    the home screen icon (square, full bleed: iOS rounds the corners), the
+    link preview's."""
+    img = Image.new("RGB", (width, height), "#000")
     draw = ImageDraw.Draw(img)
-    margin = (TOUCH_SIZE - len(grid) * TOUCH_PITCH + TOUCH_PITCH - TOUCH_SIDE) // 2
+    left = (width - len(grid) * pitch + pitch - side) // 2
+    top = (height - len(grid) * pitch + pitch - side) // 2
     for j, row in enumerate(grid):
         for i, land in enumerate(row):
             if land is None:
                 continue
-            x, y = margin + i * TOUCH_PITCH, margin + j * TOUCH_PITCH
-            draw.rectangle((x, y, x + TOUCH_SIDE - 1, y + TOUCH_SIDE - 1),
+            x, y = left + i * pitch, top + j * pitch
+            draw.rectangle((x, y, x + side - 1, y + side - 1),
                            fill=RED if centre(i, j, len(grid)) else LED if land else LED_OFF)
     return img
 
@@ -168,16 +178,19 @@ def main():
     if sys.argv[1].endswith(".bin"):            # the favicon from land.bin
         with open(sys.argv[1], "rb") as f:
             bitmap = unpack(f.read())
-        written = "favicon.svg and apple-touch-icon.png"
+        written = "favicon.svg, apple-touch-icon.png and og-image.png"
     else:
         with open(sys.argv[1]) as f:
             bitmap = land_bitmap(json.load(f))
         with open(os.path.join(OUT, "land.bin"), "wb") as f:
             f.write(pack(bitmap))
-        written = "land.bin, favicon.svg and apple-touch-icon.png"
+        written = "land.bin, favicon.svg, apple-touch-icon.png and og-image.png"
     with open(os.path.join(OUT, "favicon.svg"), "w") as f:
         f.write(favicon(icon_dots(bitmap, ICON_DOTS)))
-    touch_icon(icon_dots(bitmap, TOUCH_DOTS)).save(os.path.join(OUT, "apple-touch-icon.png"), optimize=True)
+    dots_image(icon_dots(bitmap, TOUCH_DOTS), TOUCH_SIZE, TOUCH_SIZE, TOUCH_PITCH, TOUCH_SIDE) \
+        .save(os.path.join(OUT, "apple-touch-icon.png"), optimize=True)
+    dots_image(icon_dots(bitmap, OG_DOTS), OG_W, OG_H, OG_PITCH, OG_SIDE) \
+        .save(os.path.join(OUT, "og-image.png"), optimize=True)
     print(f"wrote {written} in {os.path.normpath(OUT)}")
 
 

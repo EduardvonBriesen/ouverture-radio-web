@@ -48,7 +48,7 @@ and install as its README says (`ouverture/radio-web/dist` goes to
 | `src/globe.ts`, `src/favicon.ts` | the WebGL globe, and the live tab icon drawn from it |
 | `src/caret.ts`, `src/sound.ts` | the fields' LCD caret; the hover and click ticks |
 | `src/stations.json` | the browser build's stations: mdtv2-tools' `beo-sat-radio.toml.example`, as the Pi's `/api/stations` gives it, with the stream urls, less those a browser cannot play |
-| `public/` | `land.bin`, `dot5x7.woff`, `favicon.svg`, `apple-touch-icon.png` |
+| `public/` | `land.bin`, `dot5x7.woff`, `favicon.svg`, `apple-touch-icon.png`, `og-image.png` (the link preview's picture) |
 | `tools/make-stations.py` | makes `src/stations.json` from mdtv2-tools' stations (run it from the submodule, or give the path) |
 | `tools/make-radio-web-font.py` | makes `public/dot5x7.woff` from `src/font.ts` (needs fontTools) |
 | `tools/make-radio-web-assets.py` | makes `public/land.bin` and the icons from Natural Earth's 110m land GeoJSON |
