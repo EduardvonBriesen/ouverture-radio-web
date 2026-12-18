@@ -293,11 +293,17 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .globe[hidden] { display: none; }
 
-/* a phone: the list a little shorter (1.5em + 4px: the line of the GLOBE,
-   INFO and NOTES keys), the globe as large as the height below it allows,
-   its top beside those keys (globe.ts) */
+/* a phone: the globe as large as the height below the GLOBE, INFO and NOTES
+   keys allows (globe.ts), starting below their line (1.5em + 4px: their
+   padding, less the 4px they rise); the list shorter by two such lines for it */
 @media (max-width: 600px) {
-  .list { flex-basis: calc(var(--screen-h, 100dvh) / 3 - 1.5em - 4px); }
+  .list { flex-basis: calc(var(--screen-h, 100dvh) / 3 - 3em - 8px); }
+
+  .globe {
+    height: calc(100% - 1.5em - 4px);
+    height: round(down, calc(100% - 1.5em - 4px), var(--dot, 1px));
+    margin-top: calc(1.5em + 4px);
+  }
 }
 
 /* the view shown below the list: the root's data-view (index.html sets
@@ -470,12 +476,6 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 }
 
 .views button { padding: 4px .5ch; }
-
-/* a phone: the globe's top runs up beside these keys: they sit over it */
-@media (max-width: 600px) {
-  .views { z-index: 1; }
-  .views button { background: var(--bg); }
-}
 
 /* the view shown, lit (from the root, as the view itself) */
 :root[data-view="globe"] .views [data-view="globe"]:not(:active, .pressed),
