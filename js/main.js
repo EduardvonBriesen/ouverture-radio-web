@@ -5,6 +5,7 @@ import {watchState, sendCommand, fetchStations, fetchNotes, changeNotes} from ".
 import {DotMatrix} from "./matrix.js";
 import {Globe} from "./globe.js";
 import {installCaret} from "./caret.js";
+import {installHoverSound, blip, click} from "./sound.js";
 
 const RENDER_MS = 500;              // pending and messages expire on their own
 const TUNING_MS = 10000;            // "tuning" until the station plays, at most
@@ -419,6 +420,7 @@ globe.onExplore = e => {
 // the mouse on the globe points at a station: shown as hovered (lit in the
 // list, brought into view there, in the info), not played; the globe turns on
 globe.onPoint = preset => {
+  if (preset != null && preset !== pointedPreset) blip();
   pointedPreset = preset;
   render();
   if (preset != null)
@@ -427,6 +429,7 @@ globe.onPoint = preset => {
 };
 
 globe.onChoose = preset => {      // unless it plays already
+  click();
   if (!(state?.playing && state.preset === preset && !pending)) choose(preset);
   render();
 };
@@ -824,6 +827,7 @@ window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
 
 installCaret();
+installHoverSound();
 fitHeight();
 fitText();
 display.resize();
