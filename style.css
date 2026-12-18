@@ -163,14 +163,15 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .station { flex: 1; min-width: 0; }
 
-/* the star: grey as the city, lit for a favorite; easy to tap */
+/* the star: grey as the city, lit for a favorite and when hovered, as
+   every key; easy to tap */
 .fav {
   padding: 3px 0 3px 2ch;
   color: var(--dim);
 }
 
 .fav:hover,
-.fav:focus-visible { color: var(--text); }
+.fav:focus-visible { color: var(--lcd); }
 
 .fav[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
 
