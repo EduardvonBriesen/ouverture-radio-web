@@ -75,7 +75,7 @@ function filtersToAddress() {
 }
 
 /** The parts of the globe the page uses: a stand-in when it cannot be made. */
-type PageGlobe = Pick<Globe, "setStations" | "setActive" | "setPlaying" | "hover" | "onExplore" | "onPoint" | "onChoose" | "artwork">;
+type PageGlobe = Pick<Globe, "setStations" | "setActive" | "setPlaying" | "hover" | "onExplore" | "onPoint" | "onChoose" | "onRelease" | "artwork">;
 
 function createGlobe(): PageGlobe {
   try {
@@ -88,7 +88,7 @@ function createGlobe(): PageGlobe {
   } catch (error) {                 // the page works without it
     console.error("globe:", error);
     $("globe").hidden = true;
-    return {setStations() {}, setActive() {}, setPlaying() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null,
+    return {setStations() {}, setActive() {}, setPlaying() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null, onRelease: null,
             artwork: () => ""};
   }
 }
@@ -495,6 +495,7 @@ function fitText() {
 globe.onExplore = e => {
   const moved = e && e.preset !== explore?.preset;
   explore = e;
+  preview(e?.preset ?? null);         // played while none is chosen, as the mouse's
   render();
   if (e && moved)                        // the station explored into view in the list
     document.querySelector(`.station[data-preset="${e.preset}"]`)
@@ -514,12 +515,18 @@ globe.onPoint = preset => {
       ?.scrollIntoView({block: "nearest"});
 };
 
-globe.onChoose = preset => {      // unless it plays already (previewed: chosen now)
+globe.onChoose = preset => {      // unless it plays or tunes already (previewed: chosen now)
   click();
   clearTimeout(previewTimer);
   previewing = null;
-  if (!(state?.playing && state.preset === preset && !pending)) choose(preset);
+  if ((pending?.preset ?? (state?.playing ? state.preset : null)) !== preset) choose(preset);
   render();
+};
+
+// a finger let go on the globe: the station playing as explored there is
+// chosen; another, when held there till locked
+globe.onRelease = (preset, locked) => {
+  if (preset === previewing || locked) globe.onChoose?.(preset);
 };
 
 const PREVIEW_MS = 400;             // the mouse on a city this long: it plays (not every city passed)

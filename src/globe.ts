@@ -16,11 +16,11 @@
 // leaves the city. A click there chooses it (onChoose).
 //
 // It can be turned by hand, by touch only (on a phone; a mouse leaves it
-// be): while held, the red dot stays in the centre, blinking fast (lit
-// steady while no sound plays: it blinks only then), and the
-// station city nearest it is explored; held steady (within STEADY_PX) for
-// LOCK_MS, it is locked (the dot lit); moved, and the wait starts again. Let
-// go when locked, and that station is chosen (the dot goes to it); before,
+// be): while held, the station city nearest the centre (within EXPLORE_PX)
+// is explored, the red dot on it as the mouse's (main.js plays it while none
+// is chosen, and let go, chooses it); held steady (within STEADY_PX) for
+// LOCK_MS, it is locked; moved, and the wait starts again. Let go when
+// locked, and that station is chosen (onRelease); before,
 // and nothing is (the globe turns back to the station playing).
 //
 // On a computer, two fingers on the trackpad (wheel events) swipe it round
@@ -50,6 +50,7 @@ const EXPLORE_PERIOD = 0.3;       // seconds: the red dot's fast blink while exp
 const MAX_TILT = 80;              // degrees, turning by hand
 const EASE_IN_MS = 600;           // after a swipe: back to full motion in this long
 const POINT_PX = 8;               // CSS pixels: the mouse this near a city points at it
+const EXPLORE_PX = 16;            // CSS pixels: a city this near the centre, held, is explored
 
 const VERTEX_SHADER = `
 attribute vec2 position;
@@ -150,6 +151,7 @@ export class Globe {
   told: string;
   onExplore: ((e: Explored | null) => void) | null;
   onChoose: ((preset: number) => void) | null;
+  onRelease: ((preset: number, locked: boolean) => void) | null;
   pointer: {x: number; y: number} | null;
   blinking: number;
   blinkSince: number;
@@ -194,7 +196,8 @@ export class Globe {
     this.steady = null;             // {x, y, since}: where and since when held still
     this.told = "";                 // what onExplore was told last
     this.onExplore = null;          // the station explored, or null when let go
-    this.onChoose = null;           // let go on a locked station
+    this.onChoose = null;           // a click on a city
+    this.onRelease = null;          // let go on a station explored: locked or not
     this.pointer = null;            // {x, y}: the mouse over the canvas, CSS px
     this.blinking = -1;             // index in stations: the city the red dot blinks on
     this.blinkSince = 0;            // since when (performance.now()): it starts red
@@ -296,12 +299,14 @@ export class Globe {
     });
     const letGo = (chosen: boolean) => (event: PointerEvent) => {
       if (!this.drag || event.pointerId !== this.drag.id) return;
-      const preset = chosen && this.locked(performance.now()) ? this.exploredPreset() : null;
+      const preset = chosen ? this.exploredPreset() : null;
+      const locked = this.locked(performance.now());
       this.drag = null;
       this.explored = -1;
       this.steady = null;
+      // before onExplore(null): a station playing as explored is chosen, not stopped
+      if (preset != null) this.onRelease?.(preset, locked);
       this.tell(null);
-      if (preset != null) this.onChoose?.(preset);
     };
     canvas.addEventListener("pointerup", letGo(true));
     canvas.addEventListener("pointercancel", letGo(false));
@@ -360,12 +365,14 @@ export class Globe {
     this.onPoint?.(preset);
   }
 
-  /** The station city nearest the globe's centre: explored. */
+  /** The station city nearest the globe's centre, within EXPLORE_PX of it: explored. */
   explore() {
     // the centre, in the world: view (0, 0, 1), latitude tilt, longitude yaw
     const c = [Math.sin(this.yaw) * Math.cos(this.tilt), Math.sin(this.tilt),
                Math.cos(this.yaw) * Math.cos(this.tilt)];
-    let nearest = -1, best = -2;
+    // EXPLORE_PX from the centre, as the cosine of the angle out to it
+    const near = Math.sqrt(1 - Math.min(1, (EXPLORE_PX / this.radiusCss) ** 2));
+    let nearest = -1, best = near;
     this.stations.forEach((s, i) => {
       const d = s.vector[0] * c[0] + s.vector[1] * c[1] + s.vector[2] * c[2];
       if (d > best) [nearest, best] = [i, d];
@@ -535,7 +542,8 @@ export class Globe {
     const mod = (n: number) => ((Math.round(n) % pitch) + pitch) % pitch;
     const ox = mod((origin.x - box.left) * dpr), oy = mod(height - (origin.y - box.top) * dpr);
     const centreY = height / 2;
-    const radius = Math.min(width, height) * SIZE;   // as large as fits the canvas
+    // as large as fits the canvas; a phone's (narrow): the whole height
+    const radius = Math.min(width, height) * (width < 600 * dpr ? 0.5 : SIZE);
     this.radiusCss = radius / dpr;
 
     // the city the mouse points at: it moves under it as the globe turns
@@ -566,14 +574,11 @@ export class Globe {
     gl.uniform2f(u.uOffset, ox, oy);
     gl.uniform1f(u.uSide, side);
     gl.uniform1f(u.uRedLevel, redLevel);
-    // held, and between the red blinks: the city lit as the others
-    gl.uniform1i(u.uSelected, this.drag || !recOn ? -1 : selected);
+    // between the red blinks: the city lit as the others
+    gl.uniform1i(u.uSelected, !recOn ? -1 : selected);
 
-    // the red dot: held, the centre cell; else the one cell the station falls
-    // in (world -> view: m transposed)
-    if (this.drag) {
-      gl.uniform3f(u.uRedDot, Math.floor((width / 2 - ox) / pitch), Math.floor((centreY - oy) / pitch), 1);
-    } else if (selected >= 0) {
+    // the red dot: the one cell the station falls in (world -> view: m transposed)
+    if (selected >= 0) {
       const v = this.stations[selected].vector;
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
