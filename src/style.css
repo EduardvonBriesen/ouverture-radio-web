@@ -304,6 +304,12 @@ button.pressed { background: var(--lcd); color: var(--bg); }
    main.js sets */
 @media (max-width: 600px) {
   html, body { height: 100lvh !important; overscroll-behavior: none; }
+  /* INFO and NOTES end under Safari's bars: room after their end to scroll it
+     up into view (the bars' height, and the home bar's) */
+  .info-body,
+  .notes-list {
+    padding-bottom: calc(100lvh - var(--screen-h, 100dvh) + env(safe-area-inset-bottom) + 1.5em);
+  }
   body { padding-top: max(44px, calc(env(safe-area-inset-top) + 20px)); }   /* clear of Safari's top bar */
   /* the globe's view past it (INFO and NOTES scroll: their end on the screen) */
   html[data-view="globe"], html[data-view="globe"] body { height: calc(100lvh + 25vh) !important; }
