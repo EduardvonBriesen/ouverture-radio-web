@@ -150,6 +150,17 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .stations li[hidden] { display: none; }   /* filtered out (display: flex would show it) */
 
+/* no station to show (the filters, or none at all): a line where the first would be */
+.stations-empty {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 3px 0;
+  color: var(--dim);
+}
+
 .station { flex: 1; min-width: 0; }
 
 /* the star: grey as the city, lit for a favorite; easy to tap */

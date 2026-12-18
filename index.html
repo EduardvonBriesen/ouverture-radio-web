@@ -50,12 +50,13 @@
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
-    <!-- the continents: the list shows one, or all (keys made by main.js) -->
-    <nav id="continents" class="continents" aria-label="Continent"></nav>
+    <!-- the filters: a continent (or all) and the favorites, each on its own (keys made by main.js) -->
+    <nav id="continents" class="continents" aria-label="Filters"></nav>
 
     <!-- the list, and messages over its end -->
     <div class="list">
       <ol id="stations" class="stations" aria-label="Stations"></ol>
+      <p id="stations-empty" class="stations-empty" hidden></p>
       <output id="message" class="message"></output>
     </div>
 

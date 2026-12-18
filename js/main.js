@@ -43,11 +43,26 @@ let view = viewFromHash();
 let notes = [];                     // the songs noted, newest first (/api/notes)
 let notesRev = null;                // the state's "notes" when they were fetched
 
-// the list's continent filter: "" for all; kept in the browser
+// the list's filters, each on its own, together (the favorites of one
+// continent): a continent ("" for all) and the favorites only; in the
+// address as ?continent=eu (the key's label) and ?fav=1, none for all
 const CONTINENTS = [["Europe", "EU"], ["North America", "NA"], ["South America", "SA"],
                     ["Africa", "AF"], ["Asia", "AS"], ["Oceania", "OC"]];
-let continent = "";                // or "*": the favorites
-try { continent = localStorage.getItem("continent") || ""; } catch {}
+const params = new URLSearchParams(location.search);
+let continent = CONTINENTS.find(([, label]) =>
+  label.toLowerCase() === (params.get("continent") ?? "").toLowerCase())?.[0] ?? "";
+let favoritesOnly = params.has("fav");
+
+/** Put the filters in the address (no history entry, as the view). */
+function filtersToAddress() {
+  const url = new URL(location.href);
+  const label = CONTINENTS.find(([name]) => name === continent)?.[1].toLowerCase();
+  if (label) url.searchParams.set("continent", label);
+  else url.searchParams.delete("continent");
+  if (favoritesOnly) url.searchParams.set("fav", "1");
+  else url.searchParams.delete("fav");
+  if (url.href !== location.href) history.replaceState(null, "", url);
+}
 
 function createGlobe() {
   try {
@@ -121,40 +136,51 @@ function renderStationList(stations) {
   renderContinents(stations);
 }
 
-/** The continent keys: all, then those with stations, in CONTINENTS' order,
- * then * for the favorites. */
+/** The filter keys: all, then the continents with stations, in CONTINENTS'
+ * order (when there are two or more), then * for the favorites. */
 function renderContinents(stations) {
   const present = new Set(stations.map(s => s.continent).filter(Boolean));
   const keys = CONTINENTS.filter(([name]) => present.has(name));
-  if (continent !== "*" && !present.has(continent)) continent = "";
-  const key = (name, label, title) => {
+  if (keys.length < 2 || !present.has(continent)) continent = "";   // no key to undo it
+  const key = (data, label, title) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.dataset.continent = name;
+    Object.assign(button.dataset, data);
     button.textContent = label;
     button.setAttribute("aria-label", title);
     return button;
   };
   $("continents").replaceChildren(...(keys.length < 2 ? [] : [
-    key("", "ALL", "All continents"),
-    ...keys.map(([name, label]) => key(name, label, name)),
-    key("*", "*", "Favorites"),
-  ]));
+    key({continent: ""}, "ALL", "All continents"),
+    ...keys.map(([name, label]) => key({continent: name}, label, name)),
+  ]), key({favorites: ""}, "*", "Favorites only"));
   filterStations();
 }
 
-/** Show the stations of the chosen continent; light its key. */
+/** Show the stations the filters let through; light their keys. */
 function filterStations() {
   for (const item of $("stations").children)
-    item.hidden = continent === "*" ? item.dataset.favorite !== "true"
-                : Boolean(continent) && item.dataset.continent !== continent;
+    item.hidden = (favoritesOnly && item.dataset.favorite !== "true")
+                || (Boolean(continent) && item.dataset.continent !== continent);
   for (const button of $("continents").children)
-    button.setAttribute("aria-pressed", String(button.dataset.continent === continent));
+    button.setAttribute("aria-pressed", String("favorites" in button.dataset
+      ? favoritesOnly : button.dataset.continent === continent));
+  const empty = $("stations-empty");
+  empty.hidden = [...$("stations").children].some(item => !item.hidden);
+  empty.textContent = emptyText();
 }
 
-function chooseContinent(name) {
-  continent = name;
-  try { localStorage.setItem("continent", name); } catch {}
+/** Why the list shows no station. */
+function emptyText() {
+  if (!$("stations").children.length) return "No stations: they come from /etc/beo-sat-radio.toml.";
+  const where = continent ? ` in ${continent}` : "";
+  return `No favorites${where} yet: * at the end of a station's row makes it one.`;
+}
+
+function setFilters(next) {
+  if ("continent" in next) continent = next.continent;
+  if ("favoritesOnly" in next) favoritesOnly = next.favoritesOnly;
+  filtersToAddress();
   filterStations();
   $("stations").scrollTop = 0;
 }
@@ -612,12 +638,13 @@ document.addEventListener("click", event => {
 });
 
 $("continents").addEventListener("click", event => {
-  const button = event.target.closest("button[data-continent]");
+  const button = event.target.closest("button");
   if (!button) return;
   press(button);
-  // the filter shown, pressed again: back to all
+  if ("favorites" in button.dataset) return setFilters({favoritesOnly: !favoritesOnly});
+  // the continent shown, pressed again: back to all
   const name = button.dataset.continent;
-  chooseContinent(name === continent ? "" : name);
+  setFilters({continent: name === continent ? "" : name});
 });
 
 document.querySelector(".views").addEventListener("click", event => {
