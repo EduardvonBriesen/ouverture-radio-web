@@ -280,8 +280,12 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .globe {
   display: block;
   width: 100%;
-  height: 100%;
-  height: round(down, 100%, var(--dot, 1px));   /* whole screen pixels: its dots unstretched */
+  /* below the GLOBE, INFO and NOTES keys' line (1.5em + 4px: their padding,
+     less the 4px they rise), its top there (globe.ts); whole screen pixels:
+     its dots unstretched */
+  height: calc(100% - 1.5em - 4px);
+  height: round(down, calc(100% - 1.5em - 4px), var(--dot, 1px));
+  margin-top: calc(1.5em + 4px);
   touch-action: none;       /* turned by hand, not scrolling the page */
   user-select: none;
   -webkit-user-select: none;
@@ -293,17 +297,13 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .globe[hidden] { display: none; }
 
-/* a phone: the globe as large as the height below the GLOBE, INFO and NOTES
-   keys allows (globe.ts), starting below their line (1.5em + 4px: their
-   padding, less the 4px they rise); the list shorter by two such lines for it */
+/* a phone: the page down to the screen's bottom, under Safari's bars (they
+   show it through), not only the height they leave: the globe runs on there
+   (the list still a third of the visible height); !important over the height
+   main.js sets */
 @media (max-width: 600px) {
-  .list { flex-basis: calc(var(--screen-h, 100dvh) / 3 - 3em - 8px); }
-
-  .globe {
-    height: calc(100% - 1.5em - 4px);
-    height: round(down, calc(100% - 1.5em - 4px), var(--dot, 1px));
-    margin-top: calc(1.5em + 4px);
-  }
+  html, body { height: 100lvh !important; }
+  .globe-box { margin-bottom: 0; }
 }
 
 /* the view shown below the list: the root's data-view (index.html sets

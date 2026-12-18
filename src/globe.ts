@@ -41,6 +41,7 @@ import {GlobeIcon} from "./favicon";
 const MAX_STATIONS = 64;          // cities (uniform array size): fits phone GPUs too
 const LAND_W = 360, LAND_H = 180;
 const SIZE = 0.47;                // radius, of the canvas's smaller side
+const PHONE_SIZE = 0.45;          // a phone's radius, of the canvas's width (the list's)
 const REST_PITCH = 25;            // degrees of tilt at the start (kept after: see turn)
 const SPIN = 0.12;                // radians a second when no station is shown
 const TURN = 0.02;                // left of the way to a station after a second
@@ -554,11 +555,11 @@ export class Globe {
     const box = size, origin = this.origin();
     const mod = (n: number) => ((Math.round(n) % pitch) + pitch) % pitch;
     const ox = mod((origin.x - box.left) * dpr), oy = mod(height - (origin.y - box.top) * dpr);
-    // as large as fits the canvas, in its middle; a phone's (narrow): as wide
-    // as it (the list), its top at the canvas's, cut off below if too tall
+    // as large as fits the canvas; a phone's (narrow): 90% as wide as it (the
+    // list), cut off below if too tall; its top at the canvas's either way
     const phone = width < 600 * dpr;
-    const radius = phone ? width / 2 : Math.min(width, height) * SIZE;
-    const centreY = phone ? height - radius : height / 2;   // gl: from the bottom
+    const radius = phone ? width * PHONE_SIZE : Math.min(width, height) * SIZE;
+    const centreY = height - radius;                  // gl: from the bottom
     this.centreY = centreY;
     this.radiusCss = radius / dpr;
 
