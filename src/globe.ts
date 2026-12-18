@@ -103,6 +103,14 @@ void main() {
 
 const radians = (degrees: number) => degrees * Math.PI / 180;
 
+/** View -> world, column-major: Ry(yaw) * Rx(-tilt); a city faces us at
+ * yaw = its longitude, tilt = its latitude. */
+export function rotationFor(yaw: number, tilt: number): number[] {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cx = Math.cos(-tilt), sx = Math.sin(-tilt);
+  return [cy, 0, -sy,  sy * sx, cx, cy * sx,  sy * cx, -sx, cy * cx];
+}
+
 function rgb(hex: string): number[] {
   const n = parseInt(hex.replace("#", ""), 16);
   return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
@@ -130,6 +138,7 @@ export class Globe {
   tilt: number;
   last: number;
   land: Uint8Array | null;
+  icon: GlobeIcon;
   radiusCss: number;
   drag: {id: number; x: number; y: number; yaw: number; tilt: number} | null;
   swiped: number;
@@ -186,7 +195,7 @@ export class Globe {
     this.onPoint = null;            // the station the mouse points at, or null
 
     // the tab's icon: the same globe, small, also without WebGL
-    const icon = new GlobeIcon(this, colors, {period: REC_PERIOD, on: REC_ON});
+    const icon = this.icon = new GlobeIcon(this, colors, {period: REC_PERIOD, on: REC_ON});
     const land = this.loadLand(landUrl);
     land.then(() => icon.start(), error => console.error("globe:", error));
 
@@ -480,11 +489,10 @@ export class Globe {
   }
 
   /** View -> world: Ry(yaw) * Rx(-tilt), column-major. */
-  rotation(): number[] {
-    const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
-    const cx = Math.cos(-this.tilt), sx = Math.sin(-this.tilt);
-    return [cy, 0, -sy,  sy * sx, cx, cy * sx,  sy * cx, -sx, cy * cx];
-  }
+  rotation(): number[] { return rotationFor(this.yaw, this.tilt); }
+
+  /** A station's lock screen picture (PNG data url), "" before the land. */
+  artwork(preset: number): string { return this.land ? this.icon.artwork(preset) : ""; }
 
   frame(now: number) {
     const {gl, canvas, uniforms: u} = this;

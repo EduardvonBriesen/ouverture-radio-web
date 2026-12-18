@@ -75,7 +75,7 @@ function filtersToAddress() {
 }
 
 /** The parts of the globe the page uses: a stand-in when it cannot be made. */
-type PageGlobe = Pick<Globe, "setStations" | "setActive" | "hover" | "onExplore" | "onPoint" | "onChoose">;
+type PageGlobe = Pick<Globe, "setStations" | "setActive" | "hover" | "onExplore" | "onPoint" | "onChoose" | "artwork">;
 
 function createGlobe(): PageGlobe {
   try {
@@ -86,7 +86,8 @@ function createGlobe(): PageGlobe {
   } catch (error) {                 // the page works without it
     console.error("globe:", error);
     $("globe").hidden = true;
-    return {setStations() {}, setActive() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null};
+    return {setStations() {}, setActive() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null,
+            artwork: () => ""};
   }
 }
 
@@ -280,10 +281,7 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
     line2 = pending ? "TUNING..."
           : state.playing ? state.title || city
           : "STOP";
-    if (station)                    // title first: a narrow tab still shows it
-      title = pending ? `${station.name} - tuning`
-            : state.playing ? (state.title ? `${state.title} - ${station.name}` : station.name)
-            : `${station.name} - stop`;
+    if (station) title = `${title} / ${station.name}`;
   } else if (state.airplay) {
     [line1, line2] = ["AIRPLAY", state.title || ""];
     title = state.title ? `${state.title} - AirPlay` : "AirPlay";
@@ -318,6 +316,31 @@ function describeExplore({preset, locked}: Explored) {
   return [line1, station?.city ?? ""];
 }
 
+// --- the phone's lock screen (the browser build: the page plays it) --------------
+
+const MEDIA = import.meta.env.MODE !== "pi" && "mediaSession" in navigator;
+let mediaShown: Station | undefined;
+let mediaArt = false;               // the station's picture in it (none before the land)
+
+/** The station playing or tuning on the lock screen: its name, city, and
+ * the globe turned to it; nothing when none. */
+function showMedia(station: Station | undefined) {
+  if (!MEDIA || (station === mediaShown && (mediaArt || !station))) return;
+  mediaShown = station;
+  const src = station ? globe.artwork(station.preset) : "";
+  mediaArt = Boolean(src);
+  navigator.mediaSession.metadata = station ? new MediaMetadata({
+    title: station.name, artist: station.city, album: "OUVERTURE / N.RADIO",
+    artwork: src ? [{src, sizes: "512x512", type: "image/png"}] : [],
+  }) : null;
+}
+
+// the lock screen's keys: the next and the previous station (not seeking: live)
+if (MEDIA) {
+  navigator.mediaSession.setActionHandler("nexttrack", () => send("next"));
+  navigator.mediaSession.setActionHandler("previoustrack", () => send("prev"));
+}
+
 /** The state, once there is one (render returns before without it). */
 const shown = () => state!;
 
@@ -333,6 +356,7 @@ function render() {
   const station = state.stations.find(s => s.preset === preset);
   const radio = Boolean(state.on || state.playing || pending);
   const {line1, line2, title} = describe(preset, station, radio);
+  showMedia(state.playing || pending ? station : undefined);
 
   display.setLine(0, line1);
   display.setLine(1, line2);
