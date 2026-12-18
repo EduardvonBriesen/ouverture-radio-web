@@ -16,6 +16,7 @@ const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: "STANDBY"};
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
+const ICON_PAUSE = "\uE001", ICON_PLAY = "\uE002";   // in the page's dot font
 
 const css = getComputedStyle(document.documentElement);
 const color = name => css.getPropertyValue(name).trim();
@@ -147,8 +148,14 @@ function render() {
   if (document.title !== title) document.title = title;
 
   const mute = $("mute");
-  mute.textContent = state.muted ? "[mute*]" : "[mute]";
   mute.setAttribute("aria-pressed", String(Boolean(state.muted)));
+
+  // one key: pause while playing or tuning, else play
+  const playing = Boolean(state.playing || pending);
+  const playpause = $("playpause");
+  playpause.dataset.cmd = playing ? "pause" : "go";
+  playpause.textContent = playing ? ICON_PAUSE : ICON_PLAY;
+  playpause.setAttribute("aria-label", playing ? "Pause" : "Play");
 
   renderStationList(state.stations);
   markStations(preset, radio);

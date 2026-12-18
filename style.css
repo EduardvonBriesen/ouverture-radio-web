@@ -1,6 +1,6 @@
 /* The Ouverture radio page: plain text on black, an LCD-style dot-matrix
-   display, the station list, and a dot-matrix globe in the bottom third, in
-   square yellow-green pixels. One screen high; only the list scrolls. */
+   display, the keys as icons, the station list and a dot-matrix globe in the
+   bottom third, in square yellow-green pixels. One screen high; only the list scrolls. */
 
 /* the display's 5x7 dots as a font (tools/make-radio-web-font.py): a dot is
    1/8 em, a character 6 dots wide, a line 8 */
@@ -81,7 +81,7 @@ body {
   white-space: nowrap;
 }
 
-/* --- keys: text buttons ---------------------------------------------------------- */
+/* --- buttons: text ---------------------------------------------------------- */
 
 button {
   margin: 0;
@@ -103,13 +103,6 @@ button:focus-visible { color: var(--hi); outline: none; }
 button:active,
 button.pressed { background: var(--hi); color: var(--bg); }
 
-.keys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-bottom: 6px;       /* as below the rule */
-}
-
 .rule {
   color: var(--dim);
   white-space: pre;
@@ -120,6 +113,14 @@ button.pressed { background: var(--hi); color: var(--bg); }
 
 /* margin and padding keep the hanging marker inside the scroll box and the
    text where it was */
+.list {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .stations {
   flex: 1 1 auto;
   min-height: 0;
@@ -168,25 +169,38 @@ button.pressed { background: var(--hi); color: var(--bg); }
 .station:active .city,
 .station.pressed .city { color: var(--bg); }
 
-/* --- the globe: the bottom third, below the list and a rule ------------------------------- */
+/* --- the globe: the bottom third, below the list and a rule ------------------------- */
 
-/* the margin keeps it clear of a phone's home bar */
 .globe {
   display: block;
   width: 100%;
   margin-top: 6px;          /* as below the rule above the list */
   height: calc(var(--globe-h) - env(safe-area-inset-bottom));
-  margin-bottom: env(safe-area-inset-bottom);
+  margin-bottom: env(safe-area-inset-bottom);   /* clear of a phone's home bar */
   pointer-events: none;
 }
 
-/* --- messages (no connection, busy): over the list's end, above the rule -------------- */
+/* --- the keys, above the list: the font's icons, as large as the text -------------- */
+
+/* the buttons' padding makes them easier to tap; the margins take it back, so
+   the icons keep the display's gap above and the rule's below */
+.keys {
+  display: flex;
+  justify-content: space-between;
+  margin: -8px -8px -2px;
+}
+
+.keys button { padding: 8px; }
+
+#mute[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }   /* muted: lit */
+
+/* --- messages (no connection, busy): over the list's end, no room taken ------------- */
 
 .message {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(var(--globe-h) + 6px + 1.5em);   /* the globe, its margin, the rule's line */
+  bottom: 0;
   padding: 4px 0;
   background: var(--bg);
   white-space: pre;

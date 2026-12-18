@@ -20,27 +20,29 @@
     <canvas id="display" class="display" aria-hidden="true"></canvas>
     <p id="display-text" class="visually-hidden" aria-live="polite"></p>
 
+    <!-- the keys: icons of the dot font (tools/make-radio-web-font.py) -->
     <nav class="keys" aria-label="Radio">
-      <button type="button" data-cmd="prev" aria-label="Previous station">[|&lt;]</button>
-      <button type="button" data-cmd="pause">[stop]</button>
-      <button type="button" data-cmd="go">[play]</button>
-      <button type="button" data-cmd="next" aria-label="Next station">[&gt;|]</button>
-      <button type="button" data-cmd="voldown" aria-label="Volume down">[vol-]</button>
-      <button type="button" data-cmd="volup" aria-label="Volume up">[vol+]</button>
-      <button type="button" data-cmd="mute" id="mute" aria-pressed="false">[mute]</button>
-      <button type="button" data-cmd="standby" aria-label="Standby">[off]</button>
+      <button type="button" data-cmd="prev" aria-label="Previous station">&#xE000;</button>
+      <button type="button" data-cmd="go" id="playpause" aria-label="Play">&#xE002;</button>
+      <button type="button" data-cmd="next" aria-label="Next station">&#xE003;</button>
+      <button type="button" data-cmd="voldown" aria-label="Volume down">&#xE004;-</button>
+      <button type="button" data-cmd="volup" aria-label="Volume up">&#xE004;+</button>
+      <button type="button" data-cmd="mute" id="mute" aria-label="Mute" aria-pressed="false">&#xE004;&#xE006;</button>
+      <button type="button" data-cmd="standby" aria-label="Standby">&#xE005;</button>
     </nav>
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
-    <ol id="stations" class="stations" aria-label="Stations"></ol>
+    <!-- the list, and messages over its end -->
+    <div class="list">
+      <ol id="stations" class="stations" aria-label="Stations"></ol>
+      <output id="message" class="message"></output>
+    </div>
 
     <div class="rule" aria-hidden="true">------------------------------------------------------------------------------------------------------------------------</div>
 
     <!-- the bottom third: the dot-matrix globe with the station cities -->
     <canvas id="globe" class="globe" aria-hidden="true"></canvas>
-
-    <output id="message" class="message"></output>
   </main>
 
   <template id="station-template">
