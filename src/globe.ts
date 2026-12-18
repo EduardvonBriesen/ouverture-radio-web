@@ -58,6 +58,7 @@ const FRAGMENT_SHADER = `
 precision highp float;
 uniform vec2 uCentre;             // globe centre, device pixels from bottom left
 uniform float uRadius, uPitch, uSide;   // pitch and side: whole device pixels
+uniform vec2 uOffset;             // the grid's first line, device pixels: on the display's
 uniform mat3 uRotation;           // view -> world
 uniform sampler2D uLand;
 uniform vec3 uStations[${MAX_STATIONS}];
@@ -68,8 +69,8 @@ uniform float uRedLevel;          // the red dot's brightness: its blink
 const float PI = 3.14159265;
 
 void main() {
-  vec2 cell = floor(gl_FragCoord.xy / uPitch);
-  vec2 centre = (cell + 0.5) * uPitch;
+  vec2 cell = floor((gl_FragCoord.xy - uOffset) / uPitch);
+  vec2 centre = (cell + 0.5) * uPitch + uOffset;
   vec2 p = (centre - uCentre) / uRadius;
   float rr = dot(p, p);
   if (rr > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
@@ -90,13 +91,14 @@ void main() {
     if (i == uSelected) continue;                // the red dot instead
     vec3 s = uStations[i];                       // world -> view: uRotation transposed
     vec3 v = vec3(dot(uRotation[0], s), dot(uRotation[1], s), dot(uRotation[2], s));
-    if (v.z > 0.0 && floor((uCentre + v.xy * uRadius) / uPitch) == cell)
+    if (v.z > 0.0 && floor((uCentre + v.xy * uRadius - uOffset) / uPitch) == cell)
       color = bright;
   }
   if (uRedDot.z > 0.5 && cell == uRedDot.xy)     // exactly one dot, blinking like REC
     color = uRed * uRedLevel;
 
-  vec2 inCell = floor(gl_FragCoord.xy) - cell * uPitch;   // screen pixels into the cell
+  vec2 inCell = floor(gl_FragCoord.xy) - uOffset - cell * uPitch;   // screen pixels into the cell
+  inCell.y = uPitch - 1.0 - inCell.y;            // from its top (gl counts up): the gap below, as the display's
   if (max(inCell.x, inCell.y) >= uSide) color = vec3(0.0);   // the gap
   gl_FragColor = vec4(color, 1.0);
 }`;
@@ -122,12 +124,13 @@ interface City { lat: number; lon: number; vector: number[] }
 
 export interface Explored { preset: number; locked: boolean }
 
-type Uniform = "uCentre" | "uRadius" | "uPitch" | "uSide" | "uRedLevel" | "uRotation" | "uLand"
+type Uniform = "uCentre" | "uRadius" | "uPitch" | "uSide" | "uOffset" | "uRedLevel" | "uRotation" | "uLand"
   | "uStations" | "uCount" | "uSelected" | "uLed" | "uLedOff" | "uRed" | "uRedDot";
 
 export class Globe {
   canvas: HTMLCanvasElement;
   pitch: () => number;
+  origin: () => {x: number; y: number};
   stations: City[];
   index: Map<number, number>;
   presets: number[][];
@@ -163,12 +166,16 @@ export class Globe {
    * @param {object} options
    * @param {{on: string, off: string, selected: string}} options.colors
    * @param {() => number} options.pitch       the display's dot pitch, CSS px
+   * @param {() => {x: number, y: number}} options.origin  a corner of the display's
+   *   dots (client CSS px): the globe's dots on the same grid
    * @param {string} [options.landUrl]
    */
-  constructor(canvas: HTMLCanvasElement, {colors, pitch, landUrl = "land.bin"}:
-              {colors: GlobeColors; pitch: () => number; landUrl?: string}) {
+  constructor(canvas: HTMLCanvasElement, {colors, pitch, origin, landUrl = "land.bin"}:
+              {colors: GlobeColors; pitch: () => number; origin: () => {x: number; y: number};
+               landUrl?: string}) {
     this.canvas = canvas;
     this.pitch = pitch;
+    this.origin = origin;
     this.stations = [];             // [{lat, lon, vector}] in radians
     this.index = new Map();         // preset -> index in stations
     this.presets = [];              // index in stations -> [presets in that city]
@@ -408,7 +415,7 @@ export class Globe {
   }
 
   locate() {
-    const names: Uniform[] = ["uCentre", "uRadius", "uPitch", "uSide", "uRedLevel", "uRotation", "uLand",
+    const names: Uniform[] = ["uCentre", "uRadius", "uPitch", "uSide", "uOffset", "uRedLevel", "uRotation", "uLand",
                    "uStations", "uCount", "uSelected", "uLed", "uLedOff", "uRed", "uRedDot"];
     return <Record<Uniform, WebGLUniformLocation | null>>Object.fromEntries(names.map(n => [n, this.gl.getUniformLocation(this.program, n)]));
   }
@@ -507,7 +514,9 @@ export class Globe {
     }
 
     const dpr = window.devicePixelRatio || 1;
-    const width = Math.round(canvas.clientWidth * dpr), height = Math.round(canvas.clientHeight * dpr);
+    // its size exactly (clientWidth is rounded to CSS px): one canvas pixel a screen pixel
+    const size = canvas.getBoundingClientRect();
+    const width = Math.round(size.width * dpr), height = Math.round(size.height * dpr);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
@@ -516,6 +525,11 @@ export class Globe {
 
     const m = this.rotation();
     const {pitch, side} = screenGrid(this.pitch(), dpr);   // as the display's
+    // the grid's lines where the display's are (gl counts from the bottom
+    // left): device pixels into the canvas to the first, left and bottom
+    const box = size, origin = this.origin();
+    const mod = (n: number) => ((Math.round(n) % pitch) + pitch) % pitch;
+    const ox = mod((origin.x - box.left) * dpr), oy = mod(height - (origin.y - box.top) * dpr);
     const centreY = height / 2;
     const radius = Math.min(width, height) * SIZE;   // as large as fits the canvas
     this.radiusCss = radius / dpr;
@@ -544,6 +558,7 @@ export class Globe {
     gl.uniform2f(u.uCentre, width / 2, centreY);
     gl.uniform1f(u.uRadius, radius);
     gl.uniform1f(u.uPitch, pitch);
+    gl.uniform2f(u.uOffset, ox, oy);
     gl.uniform1f(u.uSide, side);
     gl.uniform1f(u.uRedLevel, redLevel);
     // held, and between the red blinks: the city lit as the others
@@ -552,14 +567,14 @@ export class Globe {
     // the red dot: held, the centre cell; else the one cell the station falls
     // in (world -> view: m transposed)
     if (this.drag) {
-      gl.uniform3f(u.uRedDot, Math.floor(width / 2 / pitch), Math.floor(centreY / pitch), 1);
+      gl.uniform3f(u.uRedDot, Math.floor((width / 2 - ox) / pitch), Math.floor((centreY - oy) / pitch), 1);
     } else if (selected >= 0) {
       const v = this.stations[selected].vector;
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
       const z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];
-      gl.uniform3f(u.uRedDot, Math.floor((width / 2 + x * radius) / pitch),
-                   Math.floor((centreY + y * radius) / pitch), z > 0 && recOn ? 1 : 0);
+      gl.uniform3f(u.uRedDot, Math.floor((width / 2 + x * radius - ox) / pitch),
+                   Math.floor((centreY + y * radius - oy) / pitch), z > 0 && recOn ? 1 : 0);
     } else {
       gl.uniform3f(u.uRedDot, 0, 0, 0);
     }

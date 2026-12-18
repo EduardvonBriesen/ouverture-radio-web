@@ -2,7 +2,7 @@
 // display, the station list, the tab title and the globe; sends the keys.
 
 import {watchState, sendCommand, fetchStations, fetchNotes, changeNotes} from "@api";
-import {DotMatrix} from "./matrix";
+import {DotMatrix, textDot} from "./matrix";
 import {Globe, type Explored} from "./globe";
 import {installCaret} from "./caret";
 import {installHoverSound, blip, click} from "./sound";
@@ -82,6 +82,8 @@ function createGlobe(): PageGlobe {
     return new Globe($<HTMLCanvasElement>("globe"), {
       colors: {on: color("--lcd"), off: color("--lcd-off"), selected: color("--sel")},
       pitch: () => display.pitch,
+      // where the display's dots start: the globe's on the same grid
+      origin: () => { const box = $("display").getBoundingClientRect(); return {x: box.left + display.left(), y: box.top}; },
     });
   } catch (error) {                 // the page works without it
     console.error("globe:", error);
@@ -370,7 +372,20 @@ if (MEDIA) {
 /** The state, once there is one (render returns before without it). */
 const shown = () => state!;
 
+/** Move an element by under a screen pixel so that its top left falls on
+ * one: a canvas's dots on the screen's pixels (sharp, and the display's and
+ * the globe's on one grid), wherever the layout above leaves it. */
+function snapToPixels(el: HTMLElement) {
+  const dpr = window.devicePixelRatio || 1;
+  const box = el.getBoundingClientRect();
+  const [x = 0, y = 0] = (el.style.translate || "0px").split(" ").map(parseFloat);
+  const off = (v: number) => (Math.round(v * dpr) - v * dpr) / dpr;
+  el.style.translate = `${x + off(box.left)}px ${y + off(box.top)}px`;
+}
+
 function render() {
+  snapToPixels($("display"));
+  snapToPixels($("globe"));
   if (!state) return;
   const now = Date.now();
   if (pending && (now > pending.until || (state.playing && state.preset === pending.preset)))
@@ -471,9 +486,7 @@ function fitHeight() {
 // so the dots stay sharp squares (2 px on a plain screen, 1.5 on a 2x one).
 
 function fitText() {
-  const dpr = window.devicePixelRatio || 1;
-  const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
-  document.documentElement.style.setProperty("--dot", `${dot}px`);
+  document.documentElement.style.setProperty("--dot", `${textDot()}px`);
 }
 
 // --- the globe, turned by hand ------------------------------------------------------
@@ -934,7 +947,7 @@ window.visualViewport?.addEventListener("resize", fitHeight);
 // browser sends no resize after it)
 document.addEventListener("focusout", () => setTimeout(fitHeight, 300));
 window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
-window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); spreadKeys(); });
+window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); spreadKeys(); render(); });
 document.fonts.ready.then(spreadKeys);   // measured in the font's characters
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
 

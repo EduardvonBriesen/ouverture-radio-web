@@ -41,12 +41,11 @@
       }
       const view = location.hash.slice(1);
       root.dataset.view = ["info", "notes"].includes(view) ? view : "globe";
-      root.style.setProperty("--dot", `${Math.max(1, Math.round(1.5 * dpr)) / dpr}px`);
+      const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
+      root.style.setProperty("--dot", `${dot}px`);
       const height = window.visualViewport?.height ?? window.innerHeight;
       root.style.setProperty("--screen-h", `${Math.round(height)}px`);
-      const width = Math.min(560, root.clientWidth);
-      const pitch = Math.max(2, Math.round((width < 420 ? 3.4 : 4.2) * dpr)) / dpr;
-      root.style.setProperty("--display-h", `${17 * pitch}px`);
+      root.style.setProperty("--display-h", `${17 * 2 * dot}px`);   // a display dot: two text dots
     })();
   </script>
   <script type="module" src="/src/main.ts"></script>

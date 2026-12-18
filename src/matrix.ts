@@ -11,6 +11,10 @@ const SCROLL_MS = 45;         // one dot further every SCROLL_MS
 const SCROLL_GAP = 18;        // blank columns before the text comes round again
 const SCROLL_HOLD = 30;       // steps to wait at the start
 
+/** The text's dot, CSS px: about 1.5, whole screen pixels (the page's font is
+ * 8 of them an em; index.html sets it first: keep in step). */
+export const textDot = (dpr = window.devicePixelRatio || 1) => Math.max(1, Math.round(1.5 * dpr)) / dpr;
+
 /**
  * Pitch and pixel side in whole screen (device) pixels, so that every pixel
  * of the display and the globe is the same size, with the same gap.
@@ -52,10 +56,13 @@ export class DotMatrix {
 
   /** Fit the dots to the canvas's width (call when the window resizes). */
   resize() {
-    const width = this.canvas.clientWidth;
+    const width = this.canvas.getBoundingClientRect().width;
     const dpr = window.devicePixelRatio || 1;
-    this.pitch = screenGrid(width < 420 ? 3.4 : 4.2).pitch / dpr;   // CSS px
-    this.cols = Math.floor(width / this.pitch);
+    // CSS px: two of the text's dots, so the display's dots and the text's
+    // share a grid (a character of the page's is three of the display's)
+    this.pitch = 2 * textDot(dpr);
+    // as many whole dots as fit (the layout's widths are rounded to 1/64 px)
+    this.cols = Math.floor(width / this.pitch + 0.02);
     this.canvas.style.height = `${ROWS * this.pitch}px`;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(ROWS * this.pitch * dpr);
@@ -95,14 +102,21 @@ export class DotMatrix {
     if (moved) this.draw();
   }
 
+  /** Where the dots start, CSS px into the canvas: centred, on a screen
+   * pixel, as the pitch and side are whole ones (0 when the page is whole
+   * characters wide: three dots each). */
+  left() {
+    const dpr = window.devicePixelRatio || 1;
+    return Math.round((this.canvas.getBoundingClientRect().width - this.cols * this.pitch) / 2 * dpr) / dpr;
+  }
+
   draw() {
     const {ctx, pitch, cols} = this;
-    const width = this.canvas.clientWidth;
+    const width = this.canvas.getBoundingClientRect().width;
     const dpr = window.devicePixelRatio || 1;
     const grid = screenGrid(pitch, dpr);
     const size = grid.side / dpr;
-    // the left edge on a screen pixel, as the pitch and side are whole ones
-    const x0 = Math.round((width - cols * pitch) / 2 * dpr) / dpr;
+    const x0 = this.left();
     ctx.clearRect(0, 0, width, ROWS * pitch);
     for (let x = 0; x < cols; x++) {
       const bits = this.lines.map(line => this.columnAt(line, x));
