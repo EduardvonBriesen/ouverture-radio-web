@@ -46,7 +46,8 @@ export interface Song {
   preset?: number | null;
 }
 
-export type NotesChange = {add: Song} | {remove: string} | {edit: string; note: string};
+// a note's title edited: the browser build's only (beo-radio-web edits the note)
+export type NotesChange = {add: Song} | {remove: string} | {edit: string; note: string} | {edit: string; title: string};
 
 export type CommandResult = "sent" | "busy" | "failed";
 

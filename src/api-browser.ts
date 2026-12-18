@@ -1,7 +1,10 @@
 // The browser's API: the radio in the browser, no Pi (the default build,
 // Netlify's; pnpm run dev). The same functions as api.ts; the
 // stations' streams play in an <audio> element, favorites and notes are kept
-// in this browser. No titles: a browser cannot read a stream's ICY metadata.
+// in this browser. No titles while playing: a browser cannot read a stream's
+// ICY metadata. A song noted is identified as on the Pi: a clip of the stream,
+// decoded here, to Shazam through the relay (netlify/functions/identify.mts),
+// which also reads the station's title, the program when nothing is found.
 
 import type * as Real from "./api";
 import type {CommandResult, Note, NotesChange, State, Station} from "./types";
@@ -9,11 +12,15 @@ import STATIONS from "./stations.json";
 
 const VOLUME_STEP = 0.1;
 const MAX_TEXT = 300;               // a note's characters, at most, as on the Pi
+const CLIP_MS = 10000;              // the stream read this long for a clip
+const CLIP_S = 12;                  // seconds sent to Shazam, at most
+const CLIP_BYTES = 4 << 20;         // the stream read this far, at most
+const RATE = 16000;                 // the clip: 16 kHz mono s16le, as Shazam takes it
 // the demo's names still: favorites and notes kept from before
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
 
-const stations = STATIONS as (Station & {url: string})[];
+const stations = STATIONS as (Station & {url: string; titles?: boolean})[];
 const presets = stations.map(s => s.preset);
 
 function load<T>(key: string, fallback: T): T {
@@ -26,6 +33,12 @@ function load<T>(key: string, fallback: T): T {
 
 let favorites = new Set<string>(load<string[]>(FAVORITES_KEY, []));
 let notes = load<Note[]>(NOTES_KEY, []);
+// identifying when the page was left: no longer (as forget_identifying on the Pi)
+for (const n of notes) {
+  if (n.status !== "identifying") continue;
+  delete n.status;
+  if (!n.title) n.status = "unknown";
+}
 let rev = 0;                        // stations' and notes' revision: changes with them
 const audio = new Audio();
 
@@ -114,7 +127,7 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
 }
 
 export async function fetchStations(): Promise<Station[]> {
-  return stations.map(({url: _url, ...s}) => ({...s, favorite: favorites.has(s.name)}));
+  return stations.map(({url: _url, titles: _titles, ...s}) => ({...s, favorite: favorites.has(s.name)}));
 }
 
 export async function fetchNotes(): Promise<Note[]> {
@@ -125,23 +138,110 @@ export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
   if ("add" in change) {
     const title = String(change.add.title ?? "").slice(0, MAX_TEXT);
     const station = String(change.add.station ?? "").slice(0, MAX_TEXT);
-    if (!notes.some(n => n.title === title && n.station === station)) {
+    const preset = stations.find(s => s.name === station)?.preset;
+    // noted already: a song's title, or the note being identified there
+    const noted = notes.some(n => n.station === station && (title ? n.title === title : n.status === "identifying"));
+    if (!noted) {
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      notes.unshift({id, time: new Date().toISOString(), title, station, heard: title});
+      const note: Note = {id, time: new Date().toISOString(), title, station, heard: title};
+      if (preset != null) {
+        note.status = "identifying";
+        void identify(id, preset);
+      }
+      notes.unshift(note);
     }
   } else if ("remove" in change) {
     notes = notes.filter(n => n.id !== change.remove);
   } else if ("edit" in change) {
     const note = notes.find(n => n.id === change.edit);
     if (!note) return null;
-    note.note = String(change.note).trim().slice(0, MAX_TEXT);
+    if ("title" in change) {
+      note.title = String(change.title).trim().slice(0, MAX_TEXT);
+      if (note.status === "unknown" && note.title) delete note.status;
+    } else {
+      note.note = String(change.note).trim().slice(0, MAX_TEXT);
+    }
   } else {
     return null;
   }
+  saveNotes();
+  return fetchNotes();
+}
+
+function saveNotes() {
   localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
   state.notes = String(++rev);
   changed();
-  return fetchNotes();
+}
+
+/** Identify a note's song: Shazam's title; not found (or failed), the
+ * station's title (the program); none either, "unknown", the title for
+ * whoever noted it to write. */
+async function identify(id: string, preset: number) {
+  let found: {title: string | null; heard: string} = {title: null, heard: ""};
+  try {
+    const clip = await recordClip(stations.find(s => s.preset === preset)!.url).catch(error => {
+      console.warn("clip:", error);       // no CORS, down: the station's title only
+      return new Uint8Array(new ArrayBuffer(0));
+    });
+    const response = await fetch(`api/identify?preset=${preset}`, {method: "POST", body: clip});
+    if (response.ok) found = await response.json();
+    else console.warn("identify: HTTP", response.status);
+  } catch (error) {
+    console.warn("identify:", error);
+  }
+  const note = notes.find(n => n.id === id);
+  if (!note) return;                // removed meanwhile
+  delete note.status;
+  const {title, heard} = found;
+  note.heard = heard;
+  if (title && notes.some(n => n !== note && n.station === note.station && [n.title, n.identified].includes(title))) {
+    notes = notes.filter(n => n !== note);   // a song noted already: once
+  } else if (title) {
+    note.title = title;
+    if (heard) note.show = heard;
+  } else if (heard) {
+    note.title = heard;
+  } else {
+    note.status = "unknown";
+  }
+  saveNotes();
+}
+
+/** A clip of a stream: read for CLIP_MS (a separate download, the <audio>
+ * plays on), decoded, as 16 kHz mono s16le PCM. Throws when the stream lets
+ * no page read it (no CORS) or does not decode. */
+async function recordClip(url: string): Promise<Uint8Array<ArrayBuffer>> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), CLIP_MS);
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  try {
+    const reader = (await fetch(url, {signal: abort.signal, cache: "no-store"})).body!.getReader();
+    while (size < CLIP_BYTES) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      size += value.length;
+    }
+  } catch (error) {
+    if (!abort.signal.aborted || !size) throw error;   // aborted: long enough
+  } finally {
+    clearTimeout(timer);
+    abort.abort();                  // a live stream: stop reading it
+  }
+  const decoded = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await new Blob(chunks).arrayBuffer());
+  // resampled and mixed down to one channel, by rendering it
+  const length = Math.floor(Math.min(decoded.duration, CLIP_S) * RATE);
+  const context = new OfflineAudioContext(1, length, RATE);
+  const source = context.createBufferSource();
+  source.buffer = decoded;
+  source.connect(context.destination);
+  source.start();
+  const samples = (await context.startRendering()).getChannelData(0);
+  const pcm = new DataView(new ArrayBuffer(samples.length * 2));
+  samples.forEach((x, i) => pcm.setInt16(i * 2, Math.max(-1, Math.min(1, x)) * 0x7fff, true));
+  return new Uint8Array(pcm.buffer);
 }
 
 // the same functions as the real API, or this does not compile

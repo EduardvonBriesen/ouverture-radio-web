@@ -613,9 +613,10 @@ function renderNotes() {
     const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
     item.dataset.id = n.id;
     item.dataset.search = noteSearchText(n);
-    const name = item.querySelector(".note-name")!;
-    name.textContent = n.title || (n.status === "identifying" ? "identifying..." : "not recognised");
-    name.classList.toggle("untitled", !n.title);
+    const name = item.querySelector<HTMLInputElement>(".note-name")!;
+    name.value = n.title;
+    name.placeholder = n.status === "identifying" ? "identifying..." : "not recognised";
+    name.readOnly = !EDIT_TITLES || n.status === "identifying";
     // Shazam's title, when it differs from the station's song title
     if (n.identified) {
       const alt = document.createElement("p");
@@ -724,20 +725,23 @@ $("notes-list").addEventListener("click", event => {
   removeNote(id);
 });
 
-// a note: kept when left or on Enter
+// a note's text, or its title (the browser build): kept when left or on Enter
+const EDIT_TITLES = import.meta.env.MODE !== "pi";   // beo-radio-web edits only the note
+const fieldOf = (field: HTMLInputElement) => field.classList.contains("note-name") ? "title" : "note";
 $("notes-list").addEventListener("change", event => {
   const field = event.target as HTMLInputElement;
   const id = field.closest("li")?.dataset.id;
   const note = notes.find(n => n.id === id);
-  if (!id || !note || field.value.trim() === (note.note || "")) return;
-  changeNotes({edit: id, note: field.value}).then(setNotes);
+  const key = fieldOf(field);
+  if (!id || !note || field.value.trim() === (note[key] || "")) return;
+  changeNotes(key === "title" ? {edit: id, title: field.value} : {edit: id, note: field.value}).then(setNotes);
 });
 $("notes-list").addEventListener("keydown", event => {
   const field = event.target as HTMLInputElement;
   if (event.key === "Enter" || event.key === "Escape") {
     if (event.key === "Escape") {
       const note = notes.find(n => n.id === field.closest("li")?.dataset.id);
-      field.value = note?.note || "";
+      field.value = note?.[fieldOf(field)] || "";
     }
     field.blur();
   }

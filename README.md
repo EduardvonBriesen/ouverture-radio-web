@@ -10,7 +10,7 @@ Two builds from the same code:
 
 | Build | Command | Output | API |
 |---|---|---|---|
-| **Browser** (default) | `pnpm run build` | `dist-browser/` | `src/api-browser.ts`: the stations play in the browser (no song titles; the ones that cannot, http:// and HLS streams, are left out); favorites and notes kept in the browser. The Pi's API is not in this bundle. Netlify builds it (`netlify.toml`) |
+| **Browser** (default) | `pnpm run build` | `dist-browser/` | `src/api-browser.ts`: the stations play in the browser (no song titles; the ones that cannot, http:// and HLS streams, are left out); favorites and notes kept in the browser; a song noted is identified with Shazam through the relay (below), and its title can be edited. The Pi's API is not in this bundle. Netlify builds it (`netlify.toml`) |
 | **Pi** | `pnpm run build:pi` | `dist/` (committed) | `src/api.ts`, on the server that serves the page: `beo-radio-web` on the Pi, `http://<the Pi>/` on the local network |
 
 The two never talk to each other: the Pi serves its own copy, and the
@@ -43,6 +43,7 @@ and install as its README says (`ouverture/radio-web/dist` goes to
 | `index.html` | the page; sets the view, the text's dot and the heights before the first paint |
 | `src/main.ts` | wiring: the state, the display, the list, the keys, notes, favorites |
 | `src/api.ts`, `src/api-browser.ts`, `src/types.ts` | the API (`@api` is one or the other, by build mode) and its shapes |
+| `netlify/functions/identify.mts` | the browser build's relay, `POST /api/identify`: a clip of the stream (16 kHz mono PCM, decoded by the page) to Shazam with `shazam-api`, an unofficial client (it can stop working whenever Shazam changes something; GPL, so it runs only here, never in the page), and the station's own title (ICY), the program when the song is not found. Only the stations' streams. `pnpm run dev` serves it too (`vite.config.ts`) |
 | `src/matrix.ts`, `src/font.ts` | the dot-matrix display and its 5x7 font |
 | `src/globe.ts`, `src/favicon.ts` | the WebGL globe, and the live tab icon drawn from it |
 | `src/caret.ts`, `src/sound.ts` | the fields' LCD caret; the hover and click ticks |

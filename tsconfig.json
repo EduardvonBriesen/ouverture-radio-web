@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "paths": {"@api": ["./src/api.ts"]}
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "netlify", "vite.config.ts"]
 }

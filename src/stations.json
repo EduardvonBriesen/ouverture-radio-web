@@ -250,7 +250,8 @@
   "continent": "Europe",
   "website": "https://stegi.radio",
   "description": "stegi.radio is an international radio station based in Athens.",
-  "url": "https://movementathens.out.airtime.pro/movementathens_a"
+  "url": "https://movementathens.out.airtime.pro/movementathens_a",
+  "titles": false
  },
  {
   "preset": 26,
@@ -547,7 +548,8 @@
   "continent": "North America",
   "website": "https://lumpenradio.com",
   "description": "Lumpen Radio is a project of Public Media Institute a registered 501 (c) non-profit organization. We are committed to the spread of knowledge and positive vibrations on the public airwaves.",
-  "url": "https://radio.mensajito.mx/lumpenradio"
+  "url": "https://radio.mensajito.mx/lumpenradio",
+  "titles": false
  },
  {
   "preset": 60,

@@ -376,12 +376,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .note-name {
   flex: 1;
   min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  color: var(--lcd);
 }
-
-.note-name.untitled { color: var(--dim); }
 
 .note-del { padding: 0 0 0 2ch; color: var(--dim); }
 
@@ -404,7 +399,7 @@ a.note-station { color: var(--text); text-decoration: none; }
 a.note-station:hover,
 a.note-station:focus-visible { color: var(--lcd); outline: none; }
 
-.note-text {
+.note-text, .note-name {
   display: block;
   width: 100%;
   margin: 0;
@@ -422,7 +417,7 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
   cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14' fill='%23b4e45a'><rect x='0' y='0' width='2' height='2'/><rect x='2' y='0' width='2' height='2'/><rect x='6' y='0' width='2' height='2'/><rect x='8' y='0' width='2' height='2'/><rect x='4' y='2' width='2' height='2'/><rect x='4' y='4' width='2' height='2'/><rect x='4' y='6' width='2' height='2'/><rect x='4' y='8' width='2' height='2'/><rect x='4' y='10' width='2' height='2'/><rect x='0' y='12' width='2' height='2'/><rect x='2' y='12' width='2' height='2'/><rect x='6' y='12' width='2' height='2'/><rect x='8' y='12' width='2' height='2'/></svg>") 5 7, text;
 }
 
-.note-text::selection { background: var(--lcd); color: var(--bg); }
+.note-text::selection, .note-name::selection { background: var(--lcd); color: var(--bg); }
 
 /* the caret: a block of 5x7 dots in the character cell, blinking over the
    character as an LCD's cursor does (half a second each), solid at once
@@ -440,9 +435,13 @@ a.note-station:focus-visible { color: var(--lcd); outline: none; }
 
 @keyframes caret-blink { 50% { visibility: hidden; } }
 
-.note-text::placeholder { color: var(--dim); opacity: 1; }
+.note-text::placeholder, .note-name::placeholder { color: var(--dim); opacity: 1; }
 
-.note-text:focus { color: var(--lcd); }
+.note-name { color: var(--lcd); }
+
+.note-text:focus, .note-name:focus { color: var(--lcd); }
+
+.note-name[readonly] { cursor: default; }
 
 .notes-empty { color: var(--dim); }
 

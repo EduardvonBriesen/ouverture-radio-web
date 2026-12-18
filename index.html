@@ -109,7 +109,8 @@
   <template id="note-template">
     <li>
       <p class="note-title">
-        <span class="note-name"></span>
+        <input type="text" class="note-name" maxlength="300" enterkeyhint="done"
+               autocomplete="off" aria-label="Title">
         <button type="button" class="note-del" aria-label="Remove">x</button>
       </p>
       <p class="note-meta"></p>
