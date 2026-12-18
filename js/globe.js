@@ -7,11 +7,12 @@
 // (or else the one playing) is turned into view and shown as one red dot
 // blinking like a recording light. With no station the globe turns slowly.
 //
-// It can be turned by hand: while held, the red dot stays in the centre,
-// blinking fast, and the station city nearest it is explored; held there
-// LOCK_MS, it is locked (the dot lit). Let go when locked, and that station
-// is chosen (the dot goes to it); before, and nothing is (the globe turns
-// back to the station playing).
+// It can be turned by hand, by touch only (on a phone; a mouse leaves it
+// be): while held, the red dot stays in the centre, blinking fast, and the
+// station city nearest it is explored; held steady (within STEADY_PX) for
+// LOCK_MS, it is locked (the dot lit); moved, and the wait starts again. Let
+// go when locked, and that station is chosen (the dot goes to it); before,
+// and nothing is (the globe turns back to the station playing).
 //
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-radio-web-assets.py).
@@ -27,10 +28,10 @@ const SPIN = 0.12;                // radians a second when no station is shown
 const TURN = 0.02;                // left of the way to a station after a second
 const REC_PERIOD = 1.2, REC_ON = 0.6;   // seconds, and the part of it lit
 const MAX_STEP = 2;               // seconds the globe turns on at most in one go
-const LOCK_MS = 900;              // held on one station this long: locked
+const LOCK_MS = 500;              // held steady this long: locked
+const STEADY_PX = 6;              // CSS pixels the finger may wander and still be steady
 const EXPLORE_PERIOD = 0.3;       // seconds: the red dot's fast blink while exploring
 const MAX_TILT = 80;              // degrees, turning by hand
-const PROGRESS_STEPS = 8;         // onExplore is told the progress in these steps
 
 const VERTEX_SHADER = `
 attribute vec2 position;
@@ -109,9 +110,9 @@ export class Globe {
     this.radiusCss = 100;           // the globe's radius on the screen, CSS px
     this.drag = null;               // {id, x, y, yaw, tilt}: held at the pointer
     this.explored = -1;             // index in stations: nearest the centre while held
-    this.exploredSince = 0;
+    this.steady = null;             // {x, y, since}: where and since when held still
     this.told = "";                 // what onExplore was told last
-    /** @type {?(e: ?{preset: number, progress: number, locked: boolean}) => void} */
+    /** @type {?(e: ?{preset: number, locked: boolean}) => void} */
     this.onExplore = null;          // the station explored, or null when let go
     /** @type {?(preset: number) => void} */
     this.onChoose = null;           // let go on a locked station
@@ -182,11 +183,14 @@ export class Globe {
   listen() {
     const canvas = this.canvas;
     canvas.addEventListener("pointerdown", event => {
-      if (event.button !== 0 || this.drag) return;
+      // by touch only: on a computer the list is there to choose from
+      if (event.pointerType !== "touch" || this.drag) return;
       canvas.setPointerCapture(event.pointerId);
+      const now = performance.now();
       this.drag = {id: event.pointerId, x: event.clientX, y: event.clientY,
                    yaw: this.yaw, tilt: this.tilt};
-      this.explore(performance.now());
+      this.steady = {x: event.clientX, y: event.clientY, since: now};
+      this.explore();
     });
     canvas.addEventListener("pointermove", event => {
       const drag = this.drag;
@@ -195,13 +199,18 @@ export class Globe {
       this.yaw = drag.yaw - (event.clientX - drag.x) / this.radiusCss;
       const limit = radians(MAX_TILT);
       this.tilt = Math.max(-limit, Math.min(limit, drag.tilt + (event.clientY - drag.y) / this.radiusCss));
-      this.explore(performance.now());
+      // moved off where it rested: not steady, the wait starts again from here
+      const steady = this.steady;
+      if (Math.hypot(event.clientX - steady.x, event.clientY - steady.y) > STEADY_PX)
+        this.steady = {x: event.clientX, y: event.clientY, since: performance.now()};
+      this.explore();
     });
     const letGo = chosen => event => {
       if (!this.drag || event.pointerId !== this.drag.id) return;
       const preset = chosen && this.locked(performance.now()) ? this.exploredPreset() : null;
       this.drag = null;
       this.explored = -1;
+      this.steady = null;
       this.tell(null);
       if (preset != null) this.onChoose?.(preset);
     };
@@ -211,8 +220,8 @@ export class Globe {
     canvas.addEventListener("contextmenu", event => event.preventDefault());   // a long press
   }
 
-  /** The station city nearest the globe's centre: explored from now if new. */
-  explore(now) {
+  /** The station city nearest the globe's centre: explored. */
+  explore() {
     // the centre, in the world: view (0, 0, 1), latitude tilt, longitude yaw
     const c = [Math.sin(this.yaw) * Math.cos(this.tilt), Math.sin(this.tilt),
                Math.cos(this.yaw) * Math.cos(this.tilt)];
@@ -221,13 +230,13 @@ export class Globe {
       const d = s.vector[0] * c[0] + s.vector[1] * c[1] + s.vector[2] * c[2];
       if (d > best) [nearest, best] = [i, d];
     });
-    if (nearest !== this.explored) {
-      this.explored = nearest;
-      this.exploredSince = now;
-    }
+    this.explored = nearest;
   }
 
-  locked(now) { return this.explored >= 0 && now - this.exploredSince >= LOCK_MS; }
+  /** Held steady LOCK_MS on a station. */
+  locked(now) { return this.explored >= 0 && this.steadyFor(now) >= LOCK_MS; }
+
+  steadyFor(now) { return this.steady ? now - this.steady.since : 0; }
 
   /** The explored city's preset: the one playing if it is there, else its first. */
   exploredPreset() {
@@ -373,9 +382,7 @@ export class Globe {
       const locked = this.locked(now);
       redLevel = locked || t / EXPLORE_PERIOD % 1 < 0.5 ? 1 : 0.18;
       const preset = this.exploredPreset();
-      const progress = Math.min(1, (now - this.exploredSince) / LOCK_MS);
-      this.tell(preset == null ? null
-        : {preset, progress: Math.floor(progress * PROGRESS_STEPS) / PROGRESS_STEPS, locked});
+      this.tell(preset == null ? null : {preset, locked});
     }
 
     gl.uniformMatrix3fv(u.uRotation, false, new Float32Array(m));
