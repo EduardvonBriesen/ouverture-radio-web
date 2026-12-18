@@ -827,7 +827,7 @@ window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
 
 installCaret();
-installHoverSound();
+installHoverSound($("sound"));
 fitHeight();
 fitText();
 display.resize();
