@@ -947,9 +947,10 @@ $("notes-list").addEventListener("click", event => {
 // a note's text, or its title (the browser build): kept when left or on Enter
 const EDIT_TITLES = import.meta.env.MODE !== "pi";   // beo-radio-web edits only the note
 const fieldOf = (field: HTMLInputElement) => field.classList.contains("note-name") ? "title" : "note";
-// a note's text, never typed: the show (when the station's title was its name);
-// emptied, it stays empty
-const noteText = (n: Note, key: "title" | "note") => (key === "note" ? n.note ?? n.show : n.title) || "";
+// a note's text, never typed: the show (when the station's title was its
+// name), as on the display (no station's name before it); emptied, it stays empty
+const noteText = (n: Note, key: "title" | "note") =>
+  (key === "title" ? n.title : n.note ?? (n.show && withoutStation(n.show, n.station))) || "";
 $("notes-list").addEventListener("change", event => {
   const field = event.target as HTMLInputElement;
   const id = field.closest("li")?.dataset.id;
