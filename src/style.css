@@ -311,7 +311,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   .setup-body {
     padding-bottom: calc(100lvh - var(--screen-h, 100dvh) + env(safe-area-inset-bottom) + 1.5em);
   }
-  body { padding-top: max(32px, calc(env(safe-area-inset-top) + 12px)); }   /* clear of Safari's top bar */
+  body { padding-top: env(safe-area-inset-top); }   /* clear of the notch, no more */
   /* the globe's view past it (INFO and NOTES scroll: their end on the screen) */
   html[data-view="globe"], html[data-view="globe"] body { height: calc(100lvh + 25vh) !important; }
   .globe-box { margin-bottom: 0; }
