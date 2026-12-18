@@ -277,7 +277,7 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
   } else if (radio) {
     line1 = station ? `${pad(station.preset)} ${station.name}` : "N.RADIO";
     const city = station?.city || state.source;
-    line2 = pending ? `TUNING... ${station?.city || ""}`
+    line2 = pending ? "TUNING..."
           : state.playing ? state.title || city
           : "STOP";
     if (station)                    // title first: a narrow tab still shows it
