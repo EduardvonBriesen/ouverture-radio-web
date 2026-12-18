@@ -9,19 +9,20 @@
 
 // each a soft wave falling in pitch, faded in and out (no click at either
 // end): the hover a light tick, the click the same a little lower and longer
-const HOVER = {wave: "triangle", from: 1500, to: 1100, length: 0.03, volume: 0.03};  // Hz, s
-const CLICK = {wave: "triangle", from: 1100, to: 700, length: 0.045, volume: 0.04};
+interface Tone { wave: OscillatorType; from: number; to: number; length: number; volume: number }
+const HOVER: Tone = {wave: "triangle", from: 1500, to: 1100, length: 0.03, volume: 0.03};  // Hz, s
+const CLICK: Tone = {wave: "triangle", from: 1100, to: 700, length: 0.045, volume: 0.04};
 const ATTACK_S = 0.003;
 const HOVERED = "button, a[href], input";
 
 const STORE_KEY = "radio-web-sound";
 
-let audio = null;                   // the AudioContext, made on the first click or key
+let audio: AudioContext | null = null;   // the AudioContext, made on the first click or key
 let enabled = localStorage.getItem(STORE_KEY) !== "off";
 
 /** A sound, unless the page may not sound yet. */
-function beep({wave, from, to, length, volume}) {
-  if (!enabled || audio?.state !== "running") return;
+function beep({wave, from, to, length, volume}: Tone) {
+  if (!enabled || !audio || audio.state !== "running") return;
   const now = audio.currentTime;
   const tone = audio.createOscillator();
   const gain = audio.createGain();
@@ -40,7 +41,7 @@ export const blip = () => beep(HOVER);
 export const click = () => beep(CLICK);
 
 /** The sounds, and the key that turns them off and on. */
-export function installHoverSound(key) {
+export function installHoverSound(key: HTMLElement) {
   const show = () => key.setAttribute("aria-pressed", String(enabled));
   show();
   // before the document's click below: turned on, the key's own click sounds
@@ -59,17 +60,17 @@ export function installHoverSound(key) {
 
   // once for each element the mouse comes onto (not for its children, not
   // for a finger: a tap sends a mouseover too)
-  let current = null;
+  let current: HTMLElement | null = null;
   document.addEventListener("pointerover", event => {
     if (event.pointerType !== "mouse") return;
-    const element = event.target.closest(HOVERED);
-    if (element && element !== current && !element.disabled) blip();
+    const element = (event.target as Element).closest<HTMLElement>(HOVERED);
+    if (element && element !== current && !(element as HTMLButtonElement).disabled) blip();
     current = element;
   });
 
   // after unlock (pointerdown), so the first click sounds too
   document.addEventListener("click", event => {
-    const element = event.target.closest(HOVERED);
-    if (element && !element.disabled) click();
+    const element = (event.target as Element).closest<HTMLElement>(HOVERED);
+    if (element && !(element as HTMLButtonElement).disabled) click();
   });
 }

@@ -1,4 +1,6 @@
-// The radio's HTTP API (beo-radio-web).
+// The radio's HTTP API (beo-radio-web), on the server that serves the page.
+
+import type {CommandResult, Note, NotesChange, State, Station} from "./types";
 
 /**
  * The current state:
@@ -6,7 +8,7 @@
  *  stations, notes}: stations and notes change whenever those do
  * (fetchStations, fetchNotes)
  */
-export async function fetchState() {
+export async function fetchState(): Promise<State> {
   const response = await fetch("api/state", {cache: "no-store"});
   if (!response.ok) throw new Error(`state: HTTP ${response.status}`);
   return response.json();
@@ -20,16 +22,16 @@ const RECONNECT_MS = [500, 1000, 2000, 5000];   // then every 5 s
  * drops (it connects again on its own). Returns {reconnect()}: connect now
  * if not connected (the page shown again after a phone slept).
  */
-export function watchState(onState, onLost) {
-  let socket = null;
+export function watchState(onState: (state: State) => void, onLost: () => void): {reconnect(): void} {
+  let socket: WebSocket | null = null;
   let tries = 0;
-  let timer = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const url = new URL("api/ws", location.href);
   url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
 
   function connect() {
     clearTimeout(timer);
-    timer = null;
+    timer = undefined;
     socket = new WebSocket(url);
     socket.onmessage = event => {
       tries = 0;
@@ -56,7 +58,7 @@ export function watchState(onState, onLost) {
  * Send a command: "play 3", next, prev, pause, go, volup, voldown, mute,
  * standby. Resolves to "sent", "busy" (too many keys waiting) or "failed".
  */
-export async function sendCommand(cmd) {
+export async function sendCommand(cmd: string): Promise<CommandResult> {
   try {
     const response = await fetch("api/cmd", {
       method: "POST",
@@ -74,14 +76,14 @@ export async function sendCommand(cmd) {
  * The stations, in preset order: [{preset, name, city, lat, lon, continent,
  * website, description, favorite}].
  */
-export async function fetchStations() {
+export async function fetchStations(): Promise<Station[]> {
   const response = await fetch("api/stations", {cache: "no-store"});
   if (!response.ok) throw new Error(`stations: HTTP ${response.status}`);
   return response.json();
 }
 
 /** The songs noted, newest first: [{id, time, title, station, note}]. */
-export async function fetchNotes() {
+export async function fetchNotes(): Promise<Note[]> {
   const response = await fetch("api/notes", {cache: "no-store"});
   if (!response.ok) throw new Error(`notes: HTTP ${response.status}`);
   return response.json();
@@ -91,7 +93,7 @@ export async function fetchNotes() {
  * Change the notes: {add: {title, station}}, {remove: id} or
  * {edit: id, note}. Resolves to the notes after it, or null if it failed.
  */
-export async function changeNotes(change) {
+export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
   try {
     const response = await fetch("api/notes", {
       method: "POST",

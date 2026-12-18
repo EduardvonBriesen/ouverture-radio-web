@@ -1,0 +1,52 @@
+// What the radio's API (beo-radio-web) sends and takes.
+
+export interface Station {
+  preset: number;
+  name: string;
+  city: string;
+  lat: number | null;
+  lon: number | null;
+  continent: string;
+  website: string;
+  description: string;
+  favorite?: boolean;
+}
+
+/** /api/state and the WebSocket: stations and notes are revisions, they
+ * change whenever those do (fetch them again). */
+export interface State {
+  source: string;
+  preset: number | null;
+  on: boolean;
+  playing: boolean;
+  airplay: boolean;
+  title: string;
+  service: boolean;
+  muted: boolean;
+  notes: string;
+  beo4note: {n: number; text: string} | null;
+  stations: string;
+}
+
+export interface Note {
+  id: string;
+  time: string;
+  title: string;
+  station: string;
+  note?: string;
+  heard?: string;
+  show?: string;
+  identified?: string;
+  status?: "identifying" | "unknown";
+}
+
+export interface Song {
+  title: string;
+  station: string;
+  preset?: number | null;
+}
+
+export type NotesChange = {add: Song} | {remove: string} | {edit: string; note: string};
+
+export type CommandResult = "sent" | "busy" | "failed";
+

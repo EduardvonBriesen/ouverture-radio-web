@@ -6,7 +6,7 @@
    1/8 em, a character 6 dots wide, a line 8 */
 @font-face {
   font-family: "Dot5x7";
-  src: url("dot5x7.woff") format("woff");
+  src: url("/dot5x7.woff") format("woff");
   font-display: block;
 }
 

@@ -1,0 +1,4 @@
+# The demo: a mock API in the browser, no Pi
+[build]
+  command = "npm run build:demo"
+  publish = "dist-demo"

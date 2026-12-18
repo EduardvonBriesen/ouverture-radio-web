@@ -2,7 +2,7 @@
 // pixels like the Ouverture's LCD. A line too long for the display scrolls
 // a dot at a time, with a pause at the start.
 
-import {textColumns, toDisplayText} from "./font.js";
+import {textColumns, toDisplayText} from "./font";
 
 const ROWS = 17;              // a dot row, line 1 (7), a gap, line 2 (7), a dot row
 const LINE_TOP = [1, 9];      // first dot row of each line
@@ -17,20 +17,31 @@ const SCROLL_HOLD = 30;       // steps to wait at the start
  * @param {number} pitch  the pitch wanted, CSS px
  * @returns {{pitch: number, side: number}}  device pixels
  */
-export function screenGrid(pitch, dpr = window.devicePixelRatio || 1) {
+export function screenGrid(pitch: number, dpr = window.devicePixelRatio || 1): {pitch: number; side: number} {
   const device = Math.max(2, Math.round(pitch * dpr));
   const gap = Math.max(1, Math.round(device * (1 - PIXEL)));
   return {pitch: device, side: device - gap};
 }
 
+interface Line { text: string; columns: number[]; offset: number; hold: number }
+
+export interface Colors { on: string; off: string }
+
 export class DotMatrix {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  colors: Colors;
+  pitch: number;
+  cols: number;
+  lines: Line[];
+
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {{on: string, off: string}} colors  lit and unlit dots
    */
-  constructor(canvas, colors) {
+  constructor(canvas: HTMLCanvasElement, colors: Colors) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
+    this.ctx = canvas.getContext("2d")!;
     this.colors = colors;
     this.pitch = 4;           // CSS pixels from one dot to the next
     this.cols = 96;
@@ -53,7 +64,7 @@ export class DotMatrix {
   }
 
   /** Show text on line 0 or 1. */
-  setLine(n, text) {
+  setLine(n: number, text: string) {
     const line = this.lines[n];
     text = toDisplayText(text);
     if (line.text === text) return;
@@ -61,12 +72,12 @@ export class DotMatrix {
     this.draw();
   }
 
-  scrolls(line) {
+  scrolls(line: Line) {
     return line.columns.length > this.cols;
   }
 
   /** The dot column of a line at display column x. */
-  columnAt(line, x) {
+  columnAt(line: Line, x: number) {
     if (!this.scrolls(line)) return line.columns[x] || 0;
     const i = (x + line.offset) % (line.columns.length + SCROLL_GAP);
     return line.columns[i] || 0;
@@ -102,7 +113,7 @@ export class DotMatrix {
     }
   }
 
-  isLit(bits, y) {
+  isLit(bits: number[], y: number) {
     for (let n = 0; n < LINE_TOP.length; n++) {
       const row = y - LINE_TOP[n];
       if (row >= 0 && row < 7) return (bits[n] >> row) & 1;

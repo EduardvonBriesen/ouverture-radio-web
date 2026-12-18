@@ -13,7 +13,7 @@ export function installCaret() {
   caret.setAttribute("aria-hidden", "true");
   document.body.append(caret);
 
-  let field = null;                 // the text field focused, or null
+  let field: HTMLInputElement | HTMLTextAreaElement | null = null;   // the text field focused
   let frame = 0;
 
   /** Place the block at the caret, or hide it (no field, a selection). */
@@ -27,7 +27,7 @@ export function installCaret() {
     const style = getComputedStyle(field);
     const dot = parseFloat(style.fontSize) / 8;        // the font's dot: 1/8 em
     const left = box.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
-    const x = left + field.selectionStart * 6 * dot - field.scrollLeft;
+    const x = left + (field.selectionStart ?? 0) * 6 * dot - field.scrollLeft;
     const lineTop = box.top + (box.height - 12 * dot) / 2;   // a line of 12 dots, centred
     const y = lineTop + 2 * dot;                        // the leading above the 7 rows
     // outside the field (scrolled away in the notes' list): not shown
@@ -50,7 +50,8 @@ export function installCaret() {
     update();
   }
 
-  const isField = el => el?.matches?.("input[type=text], input[type=search], textarea");
+  const isField = (el: EventTarget | null): el is HTMLInputElement | HTMLTextAreaElement =>
+    el instanceof Element && el.matches("input[type=text], input[type=search], textarea");
 
   document.addEventListener("focusin", event => {
     field = isField(event.target) ? event.target : null;

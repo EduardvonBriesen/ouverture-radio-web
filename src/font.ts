@@ -22,7 +22,7 @@ const GLYPHS = [
 const SPACE = 32;
 
 /** Text as the display shows it: ASCII only, in capitals. */
-export function toDisplayText(text) {
+export function toDisplayText(text: string | null | undefined): string {
   return (text || "")
     .replace(/ł/g, "l").replace(/Ł/g, "L").replace(/ø/g, "o").replace(/Ø/g, "O")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")          // accents off
@@ -33,8 +33,8 @@ export function toDisplayText(text) {
 }
 
 /** The dot columns of a display text: five per character and a blank one. */
-export function textColumns(text) {
-  const columns = [];
+export function textColumns(text: string): number[] {
+  const columns: number[] = [];
   for (const ch of text) {
     const glyph = GLYPHS[ch.charCodeAt(0) - SPACE] || GLYPHS["?".charCodeAt(0) - SPACE];
     for (let k = 0; k < 5; k++) columns.push(parseInt(glyph.substr(2 * k, 2), 16));

@@ -1,11 +1,15 @@
 // The Ouverture radio page: watches the state (a WebSocket), shows it on the dot-matrix
 // display, the station list, the tab title and the globe; sends the keys.
 
-import {watchState, sendCommand, fetchStations, fetchNotes, changeNotes} from "./api.js";
-import {DotMatrix} from "./matrix.js";
-import {Globe} from "./globe.js";
-import {installCaret} from "./caret.js";
-import {installHoverSound, blip, click} from "./sound.js";
+import {watchState, sendCommand, fetchStations, fetchNotes, changeNotes} from "@api";
+import {DotMatrix} from "./matrix";
+import {Globe, type Explored} from "./globe";
+import {installCaret} from "./caret";
+import {installHoverSound, blip, click} from "./sound";
+import type {Note, Song, State, Station} from "./types";
+
+/** The state with its station list (fetched when the state's "stations" changes). */
+type Shown = Omit<State, "stations"> & {stations: Station[]};
 
 const RENDER_MS = 500;              // pending and messages expire on their own
 const TUNING_MS = 10000;            // "tuning" until the station plays, at most
@@ -19,37 +23,39 @@ const ENTRY_DIGITS = 2;
 const EDGE_PX = 40;                 // the mouse this near the list's top or bottom scrolls it
 const EDGE_SPEED = 500;             // px a second at the very edge
 
-const $ = id => document.getElementById(id);
-const pad = n => String(n).padStart(2, "0");
+// the page's elements, all in index.html
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const input = (id: string) => $<HTMLInputElement>(id);
+const pad = (n: number) => String(n).padStart(2, "0");
 
 const css = getComputedStyle(document.documentElement);
-const color = name => css.getPropertyValue(name).trim();
+const color = (name: string) => css.getPropertyValue(name).trim();
 
-const display = new DotMatrix($("display"), {on: color("--lcd"), off: color("--lcd-off")});
+const display = new DotMatrix($<HTMLCanvasElement>("display"), {on: color("--lcd"), off: color("--lcd-off")});
 const globe = createGlobe();
 
-let state = null;                   // the last state, with the stations (/api/stations)
-let stations = null;                // the station list, fetched when the state's "stations" changes
-let stationsRev = null;
-let latest = null;                  // the last state from the Pi, maybe waiting for the stations
-let pending = null;                 // {preset, until}: a station asked for
-let flash = null;                   // {text, until}: a key's feedback
-let explore = null;                 // {preset, locked}: the globe held on a station
-let entry = null;                   // {digits, until}: a preset number being typed
-let hoveredPreset = null;           // the station hovered or focused in the list
-let pointedPreset = null;           // the station the mouse points at on the globe
+let state: Shown | null = null;     // the last state, with the stations (/api/stations)
+let stations: Station[] | null = null;   // the station list, fetched when the state's "stations" changes
+let stationsRev: string | null = null;
+let latest: State | null = null;    // the last state from the Pi, maybe waiting for the stations
+let pending: {preset: number; until: number} | null = null;   // a station asked for
+let flash: {text: string; until: number} | null = null;       // a key's feedback
+let explore: Explored | null = null;                          // the globe held on a station
+let entry: {digits: string; until: number} | null = null;     // a preset number being typed
+let hoveredPreset: number | null = null;   // the station hovered or focused in the list
+let pointedPreset: number | null = null;   // the station the mouse points at on the globe
 // below the list: globe, info or notes; in the address as #globe,
 // #info, #notes (a link or a reload opens the same)
 const VIEWS = ["globe", "info", "notes"];
 const viewFromHash = () => VIEWS.find(v => location.hash === `#${v}`) ?? "globe";
 let view = viewFromHash();
-let notes = [];                     // the songs noted, newest first (/api/notes)
-let notesRev = null;                // the state's "notes" when they were fetched
+let notes: Note[] = [];             // the songs noted, newest first (/api/notes)
+let notesRev: string | null = null;                // the state's "notes" when they were fetched
 
 // the list's filters, each on its own, together (the favorites of one
 // continent): a continent ("" for all) and the favorites only; in the
 // address as ?continent=eu (the key's label) and ?fav=1, none for all
-const CONTINENTS = [["Europe", "EU"], ["North America", "NA"], ["South America", "SA"],
+const CONTINENTS: [string, string][] = [["Europe", "EU"], ["North America", "NA"], ["South America", "SA"],
                     ["Africa", "AF"], ["Asia", "AS"], ["Oceania", "OC"]];
 const params = new URLSearchParams(location.search);
 let continent = CONTINENTS.find(([, label]) =>
@@ -67,51 +73,54 @@ function filtersToAddress() {
   if (url.href !== location.href) history.replaceState(null, "", url);
 }
 
-function createGlobe() {
+/** The parts of the globe the page uses: a stand-in when it cannot be made. */
+type PageGlobe = Pick<Globe, "setStations" | "setActive" | "hover" | "onExplore" | "onPoint" | "onChoose">;
+
+function createGlobe(): PageGlobe {
   try {
-    return new Globe($("globe"), {
+    return new Globe($<HTMLCanvasElement>("globe"), {
       colors: {on: color("--lcd"), off: color("--lcd-off"), selected: color("--sel")},
       pitch: () => display.pitch,
     });
   } catch (error) {                 // the page works without it
     console.error("globe:", error);
     $("globe").hidden = true;
-    return {setStations() {}, setActive() {}, hover() {}};
+    return {setStations() {}, setActive() {}, hover() {}, onExplore: null, onPoint: null, onChoose: null};
   }
 }
 
 // --- messages and commands ---------------------------------------------------------
 
-let messageTimer;
-function showMessage(text) {
+let messageTimer: ReturnType<typeof setTimeout> | undefined;
+function showMessage(text: string) {
   $("message").textContent = text;
   clearTimeout(messageTimer);
   messageTimer = setTimeout(() => { $("message").textContent = ""; }, MESSAGE_MS);
 }
 
-async function send(cmd) {
+async function send(cmd: string) {
   const result = await sendCommand(cmd);
   if (result === "busy") showMessage("busy");
   else if (result === "failed") showMessage("not sent");
 }
 
-function press(button) {
+function press(button: HTMLElement) {
   button.classList.add("pressed");
   setTimeout(() => button.classList.remove("pressed"), PRESS_MS);
 }
 
-function onKey(button) {
-  const cmd = button.dataset.cmd;
-  if (FLASH[cmd]) flash = {text: FLASH[cmd], until: Date.now() + FLASH_MS};
+function onKey(button: HTMLElement) {
+  const cmd = button.dataset.cmd ?? "";
+  if (cmd in FLASH) flash = {text: FLASH[cmd as keyof typeof FLASH], until: Date.now() + FLASH_MS};
   send(cmd);
 }
 
-function onStation(button) {
+function onStation(button: HTMLElement) {
   choose(Number(button.dataset.preset));
 }
 
 /** Tune to a station. */
-function choose(preset) {
+function choose(preset: number) {
   pending = {preset, until: Date.now() + TUNING_MS};
   flash = null;
   send(`play ${preset}`);
@@ -121,8 +130,8 @@ function choose(preset) {
  * through), not the one playing or tuning, unless it is the only one. */
 function playRandom() {
   const current = pending?.preset ?? (state?.playing ? state.preset : null);
-  const shown = [...$("stations").children].filter(item => !item.hidden)
-    .map(item => item.querySelector("button[data-preset]"));
+  const shown = [...$("stations").children as HTMLCollectionOf<HTMLElement>].filter(item => !item.hidden)
+    .map(item => item.querySelector<HTMLElement>("button[data-preset]")!);
   const others = shown.filter(button => Number(button.dataset.preset) !== current);
   const pool = others.length ? others : shown;
   if (!pool.length) return showMessage(emptyText());
@@ -135,20 +144,20 @@ function playRandom() {
 // --- the station list ----------------------------------------------------------------
 
 let listSignature = "";
-function renderStationList(stations) {
+function renderStationList(stations: Station[]) {
   // favorites change on the rows (markStations), not by building them anew
   const signature = JSON.stringify(stations.map(({favorite, ...s}) => s));
   if (signature === listSignature) return;
   listSignature = signature;
-  const template = $("station-template");
+  const template = $<HTMLTemplateElement>("station-template");
   $("stations").replaceChildren(...stations.map(s => {
-    const item = template.content.firstElementChild.cloneNode(true);
-    const button = item.querySelector(".station");
-    button.dataset.preset = s.preset;
-    button.querySelector(".name").textContent = `${pad(s.preset)}  ${s.name}`;
-    button.querySelector(".city").textContent = s.city || "";
+    const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const button = item.querySelector<HTMLElement>(".station")!;
+    button.dataset.preset = String(s.preset);
+    button.querySelector(".name")!.textContent = `${pad(s.preset)}  ${s.name}`;
+    button.querySelector(".city")!.textContent = s.city || "";
     item.dataset.continent = s.continent || "";
-    item.querySelector(".fav").dataset.fav = s.preset;
+    item.querySelector<HTMLElement>(".fav")!.dataset.fav = String(s.preset);
     return item;
   }));
   renderContinents(stations);
@@ -157,11 +166,11 @@ function renderStationList(stations) {
 /** The filter keys: all, then the continents with stations, in CONTINENTS'
  * order (when there are two or more), then ? for a random station of
  * those shown, and * for the favorites. */
-function renderContinents(stations) {
+function renderContinents(stations: Station[]) {
   const present = new Set(stations.map(s => s.continent).filter(Boolean));
   const keys = CONTINENTS.filter(([name]) => present.has(name));
   if (keys.length < 2 || !present.has(continent)) continent = "";   // no key to undo it
-  const key = (data, label, title) => {
+  const key = (data: Record<string, string>, label: string, title: string) => {
     const button = document.createElement("button");
     button.type = "button";
     Object.assign(button.dataset, data);
@@ -179,16 +188,16 @@ function renderContinents(stations) {
 
 /** Show the stations the filters let through; light their keys. */
 function filterStations() {
-  for (const item of $("stations").children)
+  for (const item of $("stations").children as HTMLCollectionOf<HTMLElement>)
     item.hidden = (favoritesOnly && item.dataset.favorite !== "true")
                 || (Boolean(continent) && item.dataset.continent !== continent);
-  for (const button of $("continents").children) {
+  for (const button of $("continents").children as HTMLCollectionOf<HTMLElement>) {
     if ("random" in button.dataset) continue;      // a key, not a filter
     button.setAttribute("aria-pressed", String("favorites" in button.dataset
       ? favoritesOnly : button.dataset.continent === continent));
   }
   const empty = $("stations-empty");
-  empty.hidden = [...$("stations").children].some(item => !item.hidden);
+  empty.hidden = [...$("stations").children as HTMLCollectionOf<HTMLElement>].some(item => !item.hidden);
   empty.textContent = emptyText();
 }
 
@@ -199,43 +208,43 @@ function emptyText() {
   return `No favorites${where} yet: * at the end of a station's row makes it one.`;
 }
 
-function setFilters(next) {
-  if ("continent" in next) continent = next.continent;
-  if ("favoritesOnly" in next) favoritesOnly = next.favoritesOnly;
+function setFilters(next: {continent?: string; favoritesOnly?: boolean}) {
+  if (next.continent !== undefined) continent = next.continent;
+  if (next.favoritesOnly !== undefined) favoritesOnly = next.favoritesOnly;
   filtersToAddress();
   filterStations();
   $("stations").scrollTop = 0;
 }
 
-function markStations(preset, radio, typed) {
-  const favorite = new Set(state.stations.filter(s => s.favorite).map(s => s.preset));
-  for (const star of $("stations").querySelectorAll(".fav")) {
+function markStations(preset: number | null, radio: boolean, typed: number | null) {
+  const favorite = new Set(state!.stations.filter(s => s.favorite).map(s => s.preset));
+  for (const star of $("stations").querySelectorAll<HTMLElement>(".fav")) {
     const on = favorite.has(Number(star.dataset.fav));
     star.setAttribute("aria-pressed", String(on));
     star.setAttribute("aria-label", on ? "Favorite (tap to remove)" : "Make a favorite");
-    star.closest("li").dataset.favorite = String(on);
+    star.closest("li")!.dataset.favorite = String(on);
   }
   filterStations();                 // the favorites shown change with them
-  for (const button of $("stations").querySelectorAll(".station")) {
+  for (const button of $("stations").querySelectorAll<HTMLElement>(".station")) {
     const selected = radio && Number(button.dataset.preset) === preset;
     const explored = explore?.preset === Number(button.dataset.preset);
     button.classList.toggle("selected", selected);
     button.classList.toggle("typed", Number(button.dataset.preset) === typed);
     button.classList.toggle("pointed", Number(button.dataset.preset) === pointedPreset);
     button.classList.toggle("explored", explored);
-    button.classList.toggle("locked", explored && explore.locked);
+    button.classList.toggle("locked", explored && explore!.locked);
   }
 }
 
 // --- the station's info, in the globe's place --------------------------------------
 
 /** A website as text: no scheme, no www., no trailing slash. */
-const shortUrl = url => url.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
+const shortUrl = (url: string) => url.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
 
 let infoSignature = "";
-function renderInfo(preset) {
+function renderInfo(preset: number | null) {
   if (view !== "info") return;
-  const station = state.stations.find(s => s.preset === preset);
+  const station = state!.stations.find(s => s.preset === preset);
   const signature = JSON.stringify(station ?? null);
   if (signature === infoSignature) return;
   infoSignature = signature;
@@ -245,11 +254,11 @@ function renderInfo(preset) {
   $("info-text").textContent = station?.description ?? "";
   const fav = $("info-fav");
   fav.hidden = !station;
-  fav.dataset.fav = station?.preset ?? "";
+  fav.dataset.fav = String(station?.preset ?? "");
   fav.setAttribute("aria-pressed", String(Boolean(station?.favorite)));
   fav.setAttribute("aria-label", station?.favorite ? "Favorite (tap to remove)" : "Make a favorite");
-  const link = $("info-link");
-  const website = /^https?:\/\//.test(station?.website ?? "") ? station.website : "";
+  const link = $<HTMLAnchorElement>("info-link");
+  const website = station && /^https?:\/\//.test(station.website ?? "") ? station.website : "";
   link.hidden = !website;
   link.href = website || "#";
   link.textContent = website ? shortUrl(website) : "";
@@ -258,12 +267,13 @@ function renderInfo(preset) {
 // --- what to show --------------------------------------------------------------------
 
 /** The display's two lines and the tab title for the current state. */
-function describe(preset, station, radio) {
-  let line1, line2, title = "Ouverture Radio";
+function describe(preset: number | null, station: Station | undefined, radio: boolean) {
+  const state = shown();
+  let line1: string, line2: string, title = "Ouverture Radio";
   if (!state.service) {
     [line1, line2] = ["N.RADIO", "SERVICE OFF"];
   } else if (radio) {
-    line1 = station ? `${pad(preset)} ${station.name}` : "N.RADIO";
+    line1 = station ? `${pad(station.preset)} ${station.name}` : "N.RADIO";
     const city = station?.city || state.source;
     line2 = pending ? `TUNING... ${station?.city || ""}`
           : state.playing ? state.title || city
@@ -276,7 +286,7 @@ function describe(preset, station, radio) {
     [line1, line2] = ["AIRPLAY", state.title || ""];
     title = state.title ? `${state.title} - AirPlay` : "AirPlay";
   } else {
-    [line1, line2] = ["N.RADIO", `-- ${station ? pad(preset) : ""}`];
+    [line1, line2] = ["N.RADIO", `-- ${station ? pad(station.preset) : ""}`];
   }
   if (state.muted) line2 = "MUTE";
   if (flash) line2 = flash.text;
@@ -287,20 +297,24 @@ function describe(preset, station, radio) {
 
 /** The display's lines while a preset number is typed: the digits, and the
  * station it names. */
-function describeEntry({digits}) {
-  const station = state.stations.find(s => s.preset === Number(digits));
+function describeEntry({digits}: {digits: string}) {
+  const station = shown().stations.find(s => s.preset === Number(digits));
   return [`PRESET ${digits}${"-".repeat(ENTRY_DIGITS - digits.length)}`,
           station ? station.name : "NO STATION"];
 }
 
 /** The display's lines while the globe is held on a station: its city, then locked. */
-function describeExplore({preset, locked}) {
+function describeExplore({preset, locked}: Explored) {
+  const state = shown();
   const station = state.stations.find(s => s.preset === preset);
   const line1 = `${pad(preset)} ${station?.name ?? ""}`;
   if (state.playing && state.preset === preset && !pending) return [line1, "PLAYING"];
   if (locked) return [line1, "RELEASE TO PLAY"];
   return [line1, station?.city ?? ""];
 }
+
+/** The state, once there is one (render returns before without it). */
+const shown = () => state!;
 
 function render() {
   if (!state) return;
@@ -334,7 +348,7 @@ function render() {
   playpause.setAttribute("aria-label", playing ? "Stop" : "Start");
 
   // the head's red dot blinks while something plays: the radio or AirPlay
-  document.querySelector(".head").classList.toggle("playing", Boolean(state.playing || state.airplay));
+  document.querySelector(".head")!.classList.toggle("playing", Boolean(state.playing || state.airplay));
 
   // a station typed is shown as one hovered: lit in the list, on the globe, in the info
   const typed = typedPreset();
@@ -354,12 +368,12 @@ function render() {
 /** The station the number typed names, or null. */
 function typedPreset() {
   const preset = entry ? Number(entry.digits) : null;
-  return state.stations.some(s => s.preset === preset) ? preset : null;
+  return shown().stations.some(s => s.preset === preset) ? preset : null;
 }
-let shownTyped = null;
-let beo4Note = null;                // the state's beo4note.n last seen
+let shownTyped: number | null = null;
+let beo4Note: number | null = null;                // the state's beo4note.n last seen
 
-async function onState(next) {
+async function onState(next: State) {
   latest = next;
   if (next.stations !== stationsRev) {
     try {
@@ -370,11 +384,12 @@ async function onState(next) {
     }
     if (latest !== next) return;    // a newer state came meanwhile
   }
+  if (!stations) return;
   state = {...next, stations};
   if (state.notes !== notesRev) loadNotes(state.notes);
   // the Beo4's note key (GREEN): its outcome on the display, not one from before the page
   const beo4 = state.beo4note?.n ?? 0;
-  if (beo4Note !== null && beo4 !== beo4Note && state.beo4note.text)
+  if (beo4Note !== null && beo4 !== beo4Note && state.beo4note?.text)
     flash = {text: state.beo4note.text, until: Date.now() + FLASH_MS};
   beo4Note = beo4;
   render();
@@ -412,7 +427,7 @@ globe.onExplore = e => {
   const moved = e && e.preset !== explore?.preset;
   explore = e;
   render();
-  if (moved)                        // the station explored into view in the list
+  if (e && moved)                        // the station explored into view in the list
     document.querySelector(`.station[data-preset="${e.preset}"]`)
       ?.scrollIntoView({block: "nearest"});
 };
@@ -437,7 +452,7 @@ globe.onChoose = preset => {      // unless it plays already
 // --- wiring --------------------------------------------------------------------------
 
 document.addEventListener("click", event => {
-  const button = event.target.closest("button[data-cmd], button[data-preset]");
+  const button = (event.target as Element).closest<HTMLElement>("button[data-cmd], button[data-preset]");
   if (!button) return;
   press(button);
   if (button.dataset.preset) onStation(button);
@@ -454,10 +469,10 @@ document.addEventListener("click", event => {
 
 /** Focus the station before (-1) or after (+1) the one focused; from outside
  * the list, the one playing or else the first. */
-function stepList(step) {
-  const buttons = [...$("stations").querySelectorAll("li:not([hidden]) .station")];
+function stepList(step: number) {
+  const buttons = [...$("stations").querySelectorAll<HTMLElement>("li:not([hidden]) .station")];
   if (!buttons.length) return;
-  const at = buttons.indexOf(document.activeElement);
+  const at = buttons.indexOf(document.activeElement as HTMLElement);
   let next;
   if (at >= 0) next = buttons[Math.min(buttons.length - 1, Math.max(0, at + step))];
   else next = buttons.find(b => b.classList.contains("selected")) ?? buttons[0];
@@ -467,7 +482,7 @@ function stepList(step) {
 
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.metaKey || event.altKey || !state) return;
-  if (event.target.closest?.("input, textarea")) return;   // a note being typed
+  if ((event.target as Element).closest?.("input, textarea")) return;   // a note being typed
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     entry = null;
     stepList(event.key === "ArrowUp" ? -1 : 1);
@@ -475,8 +490,9 @@ document.addEventListener("keydown", event => {
     render();
     return;
   }
-  if (event.key === "Escape" && !entry && document.activeElement?.classList.contains("station")) {
-    document.activeElement.blur();
+  const focused = document.activeElement as HTMLElement | null;
+  if (event.key === "Escape" && !entry && focused?.classList.contains("station")) {
+    focused.blur();
     return;
   }
   const digits = entry?.digits ?? "";
@@ -505,10 +521,11 @@ document.addEventListener("keydown", event => {
 /** The song playing as the display shows it: {title, station, preset}, or
  * null (tuning, nothing playing). A station that sends no title: title ""
  * (the Pi identifies it from the stream, with Shazam). */
-function currentSong() {
+function currentSong(): Song | null {
   if (!state || pending) return null;
   if (state.playing) {
-    const station = state.stations.find(s => s.preset === state.preset);
+    const preset = state.preset;
+    const station = state.stations.find(s => s.preset === preset);
     return {title: state.title || "", station: station?.name ?? "", preset: state.preset};
   }
   if (state.airplay && state.title) return {title: state.title, station: "AirPlay"};
@@ -517,20 +534,20 @@ function currentSong() {
 
 /** A station's title that names a song ("Artist - Title"), not a show: as
  * looks_like_song in beo-radio-web. */
-const looksLikeSong = title => /\S \s*[-\u2013\u2014] \s*\S/.test(title || "");
+const looksLikeSong = (title: string | undefined) => /\S \s*[-\u2013\u2014] \s*\S/.test(title || "");
 
 /** The note of the song playing, or undefined, as find_noted in
  * beo-radio-web: a song's title, a note heard with it or found as it; a
  * show's title or none, only the note being identified there (the next
  * song in the show is a song of its own). */
-const notedNote = song => notes.find(n => {
+const notedNote = (song: Song) => notes.find(n => {
   if (n.station !== song.station) return false;
   const heard = n.heard ?? n.title ?? "";
   if (!looksLikeSong(song.title)) return n.status === "identifying" && heard === song.title;
   return [heard, n.title, n.identified].includes(song.title);
 });
 
-function flashText(text) {
+function flashText(text: string) {
   flash = {text, until: Date.now() + FLASH_MS};
   render();
 }
@@ -547,13 +564,13 @@ async function toggleNote() {
 }
 
 $("note").addEventListener("click", event => {
-  press(event.currentTarget);
+  press(event.currentTarget as HTMLElement);
   toggleNote();
 });
 
 // --- notes: the songs noted, in the globe's place ------------------------------------
 
-async function loadNotes(rev) {
+async function loadNotes(rev: string | null) {
   notesRev = rev;
   try {
     setNotes(await fetchNotes());
@@ -563,7 +580,7 @@ async function loadNotes(rev) {
 }
 
 /** The notes from the Pi (null: the change failed). */
-function setNotes(list) {
+function setNotes(list: Note[] | null) {
   if (!list) return showMessage("notes not saved");
   // a song identified since, Shazam's title not the station's: on the
   // display for a while
@@ -576,9 +593,9 @@ function setNotes(list) {
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-function noteTime(iso) {
+function noteTime(iso: string) {
   const t = new Date(iso);
-  if (isNaN(t)) return "";
+  if (isNaN(t.getTime())) return "";
   const year = t.getFullYear() !== new Date().getFullYear() ? ` ${t.getFullYear()}` : "";
   return `${t.getDate()} ${MONTHS[t.getMonth()]}${year} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
 }
@@ -587,16 +604,16 @@ let notesSignature = "";
 function renderNotes() {
   const list = $("notes-list");
   // not while a note is typed: the list again when it is left (focusout)
-  if (list.contains(document.activeElement) && document.activeElement.matches("input")) return;
+  if (list.contains(document.activeElement) && document.activeElement!.matches("input")) return;
   const signature = JSON.stringify(notes);
   if (signature === notesSignature) return;
   notesSignature = signature;
-  const template = $("note-template");
+  const template = $<HTMLTemplateElement>("note-template");
   list.replaceChildren(...notes.map(n => {
-    const item = template.content.firstElementChild.cloneNode(true);
+    const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
     item.dataset.id = n.id;
     item.dataset.search = noteSearchText(n);
-    const name = item.querySelector(".note-name");
+    const name = item.querySelector(".note-name")!;
     name.textContent = n.title || (n.status === "identifying" ? "identifying..." : "not recognised");
     name.classList.toggle("untitled", !n.title);
     // Shazam's title, when it differs from the station's song title
@@ -604,20 +621,20 @@ function renderNotes() {
       const alt = document.createElement("p");
       alt.className = "note-alt";
       alt.textContent = `shazam: ${n.identified}`;
-      item.querySelector(".note-meta").before(alt);
+      item.querySelector(".note-meta")!.before(alt);
     }
     // "18 dec 15:15 on FIP": the station plays when clicked, unless it is
     // no longer in the list or was AirPlay
-    const meta = item.querySelector(".note-meta");
+    const meta = item.querySelector(".note-meta")!;
     meta.append(noteTime(n.time));
     if (n.station) {
       const preset = state?.stations.find(s => s.name === n.station)?.preset;
       const station = document.createElement(preset != null ? "a" : "span");
       station.className = "note-station";
       station.textContent = n.station;
-      if (preset != null) {
+      if (preset != null && station instanceof HTMLAnchorElement) {
         station.href = "#notes";
-        station.dataset.play = preset;
+        station.dataset.play = String(preset);
         station.title = `Play ${n.station}`;
       }
       meta.append(" on ", station);
@@ -625,7 +642,7 @@ function renderNotes() {
     // the show, when the station's title was its name; still identifying
     if (n.show) meta.append(` / ${n.show}`);
     if (n.status === "identifying" && n.title) meta.append(" / identifying...");
-    item.querySelector(".note-text").value = n.note || "";
+    item.querySelector<HTMLInputElement>(".note-text")!.value = n.note || "";
     return item;
   }));
   const empty = document.createElement("li");
@@ -640,24 +657,24 @@ function renderNotes() {
 // the show), date ("18 dec", "2026-12-18", "15:15"), station or note. Case
 // and accents do not count.
 
-const fold = text => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const fold = (text: string | undefined) => (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-function noteSearchText(n) {
+function noteSearchText(n: Note) {
   const t = new Date(n.time);
-  const date = isNaN(t) ? "" : `${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  const date = isNaN(t.getTime()) ? "" : `${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
   return fold([n.title, n.heard, n.identified, n.show, n.station, n.note, date, (n.time || "").slice(0, 10)].join("\n"));
 }
 
 /** Show the notes that match the search; a line when none does. */
 function filterNotes() {
-  const words = fold($("notes-search").value).split(/\s+/).filter(Boolean);
+  const words = fold(input("notes-search").value).split(/\s+/).filter(Boolean);
   let shown = 0;
-  for (const item of $("notes-list").children) {
+  for (const item of $("notes-list").children as HTMLCollectionOf<HTMLElement>) {
     if (item.classList.contains("notes-empty")) continue;
-    item.hidden = !words.every(w => item.dataset.search.includes(w));
+    item.hidden = !words.every(w => item.dataset.search!.includes(w));
     if (!item.hidden) shown++;
   }
-  const empty = $("notes-list").querySelector(".notes-empty");
+  const empty = $("notes-list").querySelector<HTMLElement>(".notes-empty");
   if (empty) empty.hidden = shown > 0;
 }
 
@@ -665,19 +682,20 @@ $("notes-search").addEventListener("input", () => {
   filterNotes();
   $("notes-list").scrollTop = 0;
 });
-$("notes-search").addEventListener("keydown", event => {
-  if (event.key === "Escape" && event.target.value) {   // clear, then leave
-    event.target.value = "";
+input("notes-search").addEventListener("keydown", event => {
+  const field = event.target as HTMLInputElement;
+  if (event.key === "Escape" && field.value) {   // clear, then leave
+    field.value = "";
     filterNotes();
     event.preventDefault();
   } else if (event.key === "Enter" || event.key === "Escape") {
-    event.target.blur();
+    field.blur();
   }
 });
 
 // the station of a note: plays it
 $("notes-list").addEventListener("click", event => {
-  const link = event.target.closest("a[data-play]");
+  const link = (event.target as Element).closest<HTMLElement>("a[data-play]");
   if (!link) return;
   event.preventDefault();
   choose(Number(link.dataset.play));
@@ -685,8 +703,8 @@ $("notes-list").addEventListener("click", event => {
 });
 
 // remove: at once on the page, then on the Pi; back if the Pi failed
-const removing = new Set();         // ids removed here, the Pi not done yet
-async function removeNote(id) {
+const removing = new Set<string>();         // ids removed here, the Pi not done yet
+async function removeNote(id: string) {
   removing.add(id);
   setNotes(notes);                  // without it (setNotes leaves out removing)
   const list = await changeNotes({remove: id});
@@ -699,27 +717,29 @@ async function removeNote(id) {
 }
 
 $("notes-list").addEventListener("click", event => {
-  const button = event.target.closest(".note-del");
+  const button = (event.target as Element).closest<HTMLElement>(".note-del");
   const id = button?.closest("li")?.dataset.id;
-  if (!id) return;
+  if (!button || !id) return;
   press(button);
   removeNote(id);
 });
 
 // a note: kept when left or on Enter
 $("notes-list").addEventListener("change", event => {
-  const id = event.target.closest("li")?.dataset.id;
+  const field = event.target as HTMLInputElement;
+  const id = field.closest("li")?.dataset.id;
   const note = notes.find(n => n.id === id);
-  if (!note || event.target.value.trim() === (note.note || "")) return;
-  changeNotes({edit: id, note: event.target.value}).then(setNotes);
+  if (!id || !note || field.value.trim() === (note.note || "")) return;
+  changeNotes({edit: id, note: field.value}).then(setNotes);
 });
 $("notes-list").addEventListener("keydown", event => {
+  const field = event.target as HTMLInputElement;
   if (event.key === "Enter" || event.key === "Escape") {
     if (event.key === "Escape") {
-      const note = notes.find(n => n.id === event.target.closest("li")?.dataset.id);
-      event.target.value = note?.note || "";
+      const note = notes.find(n => n.id === field.closest("li")?.dataset.id);
+      field.value = note?.note || "";
     }
-    event.target.blur();
+    field.blur();
   }
 });
 $("notes-list").addEventListener("focusout", () => setTimeout(renderNotes));
@@ -727,7 +747,7 @@ $("notes-list").addEventListener("focusout", () => setTimeout(renderNotes));
 // --- favorites: the star on a row, and the FAVORITE key in the info ---------------
 
 /** Make a station a favorite, or no longer; shown at once, kept on the Pi. */
-function toggleFavorite(preset) {
+function toggleFavorite(preset: number) {
   const station = state?.stations.find(s => s.preset === preset);
   if (!station) return;
   station.favorite = !station.favorite;
@@ -736,32 +756,32 @@ function toggleFavorite(preset) {
 }
 
 document.addEventListener("click", event => {
-  const button = event.target.closest("button[data-fav]");
+  const button = (event.target as Element).closest<HTMLElement>("button[data-fav]");
   if (!button || !button.dataset.fav) return;
   press(button);
   toggleFavorite(Number(button.dataset.fav));
 });
 
 $("continents").addEventListener("click", event => {
-  const button = event.target.closest("button");
+  const button = (event.target as Element).closest("button");
   if (!button) return;
   press(button);
   if ("favorites" in button.dataset) return setFilters({favoritesOnly: !favoritesOnly});
   if ("random" in button.dataset) return playRandom();
   // the continent shown, pressed again: back to all
-  const name = button.dataset.continent;
+  const name = button.dataset.continent ?? "";
   setFilters({continent: name === continent ? "" : name});
 });
 
-document.querySelector(".views").addEventListener("click", event => {
-  const button = event.target.closest("button[data-view]");
+document.querySelector(".views")!.addEventListener("click", event => {
+  const button = (event.target as Element).closest<HTMLElement>("button[data-view]");
   if (!button) return;
   press(button);
-  setView(button.dataset.view);
+  setView(button.dataset.view!);
 });
 
 /** Show a view and put it in the address (no history entry: Back leaves the page). */
-function setView(name) {
+function setView(name: string) {
   view = name;
   if (location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
   showView();
@@ -771,15 +791,15 @@ function setView(name) {
 /** The view shown: the root's data-view (style.css), its key pressed. */
 function showView() {
   document.documentElement.dataset.view = view;
-  for (const button of document.querySelectorAll(".views button"))
+  for (const button of document.querySelectorAll<HTMLElement>(".views button"))
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
 }
 
 window.addEventListener("hashchange", () => setView(viewFromHash()));
 
 const list = $("stations");
-const hovered = event => event.target.closest(".station")?.dataset.preset;
-function hover(preset) {            // on the globe, and in the info (render)
+const hovered = (event: Event) => (event.target as Element).closest<HTMLElement>(".station")?.dataset.preset;
+function hover(preset: number | null) {            // on the globe, and in the info (render)
   hoveredPreset = preset;
   render();
 }
@@ -796,7 +816,7 @@ list.addEventListener("mouseleave", () => hover(null));
 // the mouse near the list's top or bottom edge scrolls it that way, faster
 // nearer the edge (a mouse only: a finger scrolls the list itself)
 let edgeSpeed = 0, edgeLast = 0;
-function edgeScroll(now) {
+function edgeScroll(now: number) {
   if (!edgeSpeed) return;
   const dt = Math.min(0.1, (now - edgeLast) / 1000);
   edgeLast = now;
@@ -825,6 +845,9 @@ document.addEventListener("focusout", () => setTimeout(fitHeight, 300));
 window.addEventListener("orientationchange", () => setTimeout(fitHeight, 300));
 window.addEventListener("resize", () => { fitHeight(); fitText(); display.resize(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) watch.reconnect(); });
+
+// the demo (Netlify): says so, as it controls no radio
+if (import.meta.env.MODE === "demo") document.querySelector(".head")!.prepend("DEMO / ");
 
 installCaret();
 installHoverSound($("sound"));

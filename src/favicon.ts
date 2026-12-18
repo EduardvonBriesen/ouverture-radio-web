@@ -6,25 +6,39 @@
 // then; timers go on, a second or more apart) or the page has no WebGL. Until it starts, and without
 // JavaScript, the icon is favicon.svg.
 
+import type {Globe, GlobeColors} from "./globe";
+
+type Rgb = [number, number, number];
+
 const SIZE = 32, DOTS = 10, PITCH = 3, SIDE = 2;
 const MARGIN = (SIZE - DOTS * PITCH + PITCH - SIDE) >> 1;
 const EVERY_MS = 200;             // while the tab is shown; hidden, as allowed
 
-function rgb(hex) {
+function rgb(hex: string): Rgb {
   const n = parseInt(hex.replace("#", ""), 16);
   return [n >> 16 & 255, n >> 8 & 255, n & 255];
 }
 
-const css = ([r, g, b]) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
-const scale = (color, k) => color.map(c => c * k);
+const css = ([r, g, b]: Rgb) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+const scale = (color: Rgb, k: number): Rgb => [color[0] * k, color[1] * k, color[2] * k];
 
 export class GlobeIcon {
+  globe: Globe;
+  on: Rgb;
+  off: string;
+  red: Rgb;
+  blink: {period: number; on: number};
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  url: string;
+  link!: HTMLLinkElement;
+
   /**
    * @param {object} globe   the page's Globe: rotation(), selected(), stations, isLand(), advance()
    * @param {{on: string, off: string, selected: string}} colors
    * @param {{period: number, on: number}} blink  the red dot's blink, seconds
    */
-  constructor(globe, colors, blink) {
+  constructor(globe: Globe, colors: GlobeColors, blink: {period: number; on: number}) {
     this.globe = globe;
     this.on = rgb(colors.on);
     this.off = css(rgb(colors.off));
@@ -32,12 +46,12 @@ export class GlobeIcon {
     this.blink = blink;
     this.canvas = document.createElement("canvas");
     this.canvas.width = this.canvas.height = SIZE;
-    this.ctx = this.canvas.getContext("2d");
+    this.ctx = this.canvas.getContext("2d")!;
     this.url = "";
   }
 
   start() {
-    const link = document.querySelector('link[rel="icon"]') || document.createElement("link");
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]') || document.createElement("link");
     link.rel = "icon";
     link.type = "image/png";
     link.removeAttribute("sizes");
@@ -56,7 +70,7 @@ export class GlobeIcon {
     if (url !== this.url) this.link.href = this.url = url;
   }
 
-  draw(now) {
+  draw(now: number) {
     const {ctx, globe} = this;
     const m = globe.rotation();                     // view -> world, column-major
     const selected = globe.selected();
