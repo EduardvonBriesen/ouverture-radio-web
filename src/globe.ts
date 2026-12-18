@@ -6,7 +6,7 @@
 // leaves it unlit, a station city lights it. The station hovered in the list
 // (or else the one playing) is turned into view and shown as one red dot
 // blinking like a recording light (red, then the city's own dot). A city is
-// one whole dot, a brighter green than the land (seen on it, around the
+// one whole dot, white (seen on the land, around the
 // station playing too); with no station the globe turns slowly.
 //
 // The mouse over it points at a station city (the nearest within POINT_PX):
@@ -81,10 +81,9 @@ void main() {
   float land = texture2D(uLand, vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI)).r;
   vec3 color = land > 0.5 ? uLed : uLedOff;      // flat: no shading to the edge
 
-  // a city: the one whole dot its point falls in, as the red dot's, at full
-  // brightness, brighter than the land: the
-  // green at full strength and a little towards white (#b4e45a: about #d1ff7a)
-  vec3 bright = mix(uLed / max(max(uLed.r, uLed.g), uLed.b), vec3(1.0), 0.15);
+  // a city: the one whole dot its point falls in, as the red dot's: white,
+  // as lights at night, seen on the land
+  vec3 bright = vec3(1.0);
   for (int i = 0; i < ${MAX_STATIONS}; i++) {
     if (i >= uCount) break;
     if (i == uSelected) continue;                // the red dot instead

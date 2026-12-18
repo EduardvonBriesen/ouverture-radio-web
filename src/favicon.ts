@@ -55,9 +55,7 @@ export class GlobeIcon {
   constructor(globe: Globe, colors: GlobeColors, blink: {period: number; on: number}) {
     this.globe = globe;
     this.on = rgb(colors.on);
-    // a city: the green at full strength and a little towards white, as the page's globe
-    const top = Math.max(...this.on);
-    this.bright = this.on.map(c => c / top * 255 * 0.85 + 255 * 0.15) as Rgb;
+    this.bright = [255, 255, 255];   // a city: white, as the page's globe
     this.off = css(rgb(colors.off));
     this.red = rgb(colors.selected);
     this.blink = blink;
