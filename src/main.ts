@@ -306,7 +306,7 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
     title = state.title ? `${state.title} - AirPlay` : "AirPlay";
   } else {                          // idle: a station hovered (list, globe) by name
     const hovered = state.stations.find(s => s.preset === (hoveredPreset ?? pointedPreset));
-    [line1, line2] = hovered ? [`${pad(hovered.preset)} ${hovered.name}`, hovered.city] : ["OUVERTURE / N.RADIO", ""];
+    [line1, line2] = hovered ? [`${pad(hovered.preset)} ${hovered.name}`, hovered.city] : ["OUVERTURE/N.RADIO", ""];
   }
   if (state.muted) line2 = "MUTE";
   if (flash) line2 = flash.text;
@@ -352,7 +352,7 @@ function showMedia(station: Station | undefined, playing: boolean) {
   const src = station ? globe.artwork(station.preset) : "";
   mediaArt = Boolean(src);
   navigator.mediaSession.metadata = station ? new MediaMetadata({
-    title: station.name, artist: station.city, album: "OUVERTURE / N.RADIO",
+    title: station.name, artist: station.city, album: "OUVERTURE/N.RADIO",
     artwork: src ? [{src, sizes: "512x512", type: "image/png"}] : [],
   }) : null;
 }
