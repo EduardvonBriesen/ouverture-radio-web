@@ -13,6 +13,8 @@ const FLASH_MS = 1500;              // VOLUME +/- and STANDBY on the display
 const MESSAGE_MS = 3000;
 const PRESS_MS = 120;
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: "STANDBY"};
+const ENTRY_MS = 5000;              // a preset number typed, without Enter, this long
+const ENTRY_DIGITS = 2;
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
@@ -29,6 +31,7 @@ let state = null;                   // the last /api/state
 let pending = null;                 // {preset, until}: a station asked for
 let flash = null;                   // {text, until}: a key's feedback
 let explore = null;                 // {preset, locked}: the globe held on a station
+let entry = null;                   // {digits, until}: a preset number being typed
 let hoveredPreset = null;           // the station hovered or focused in the list
 let showInfo = false;               // the station's info in the globe's place
 
@@ -144,11 +147,12 @@ function chooseContinent(name) {
   $("stations").scrollTop = 0;
 }
 
-function markStations(preset, radio) {
+function markStations(preset, radio, typed) {
   for (const button of $("stations").querySelectorAll(".station")) {
     const selected = radio && Number(button.dataset.preset) === preset;
     const explored = explore?.preset === Number(button.dataset.preset);
     button.classList.toggle("selected", selected);
+    button.classList.toggle("typed", Number(button.dataset.preset) === typed);
     button.classList.toggle("explored", explored);
     button.classList.toggle("locked", explored && explore.locked);
   }
@@ -205,8 +209,17 @@ function describe(preset, station, radio) {
   }
   if (state.muted) line2 = "MUTE";
   if (flash) line2 = flash.text;
+  if (entry) [line1, line2] = describeEntry(entry);
   if (explore) [line1, line2] = describeExplore(explore);
   return {line1, line2, title};
+}
+
+/** The display's lines while a preset number is typed: the digits, and the
+ * station it names. */
+function describeEntry({digits}) {
+  const station = state.stations.find(s => s.preset === Number(digits));
+  return [`PRESET ${digits}${"-".repeat(ENTRY_DIGITS - digits.length)}`,
+          station ? station.name : "NO STATION"];
 }
 
 /** The display's lines while the globe is held on a station: its city, then locked. */
@@ -224,6 +237,7 @@ function render() {
   if (pending && (now > pending.until || (state.playing && state.preset === pending.preset)))
     pending = null;
   if (flash && now > flash.until) flash = null;
+  if (entry && now > entry.until) entry = null;
 
   const preset = pending?.preset ?? state.preset;
   const station = state.stations.find(s => s.preset === preset);
@@ -245,12 +259,27 @@ function render() {
   playpause.textContent = playing ? ICON_PAUSE : ICON_PLAY;
   playpause.setAttribute("aria-label", playing ? "Pause" : "Play");
 
+  // a station typed is shown as one hovered: lit in the list, on the globe, in the info
+  const typed = typedPreset();
   renderStationList(state.stations);
-  markStations(preset, radio);
+  markStations(preset, radio, typed);
+  if (typed !== shownTyped) {
+    shownTyped = typed;
+    if (typed != null)
+      document.querySelector(`.station[data-preset="${typed}"]`)?.scrollIntoView({block: "nearest"});
+  }
   globe.setStations(state.stations);
   globe.setActive(radio ? preset : null);
-  renderInfo(hoveredPreset ?? preset);
+  globe.hover(typed ?? hoveredPreset);
+  renderInfo(typed ?? hoveredPreset ?? preset);
 }
+
+/** The station the number typed names, or null. */
+function typedPreset() {
+  const preset = entry ? Number(entry.digits) : null;
+  return state.stations.some(s => s.preset === preset) ? preset : null;
+}
+let shownTyped = null;
 
 async function poll() {
   try {
@@ -308,6 +337,60 @@ document.addEventListener("click", event => {
   render();
 });
 
+// --- the keyboard: a preset number, as on the Beo4 ------------------------------------
+// Digits (two at most) show on the display; Enter plays that station,
+// Backspace takes the last digit back, Escape forgets them.
+// Up and down step through the list (the stations shown): the station
+// focused is lit, on the globe and in the info as if hovered; Enter plays it
+// (the key's own click), Escape leaves the list.
+
+/** Focus the station before (-1) or after (+1) the one focused; from outside
+ * the list, the one playing or else the first. */
+function stepList(step) {
+  const buttons = [...$("stations").querySelectorAll("li:not([hidden]) .station")];
+  if (!buttons.length) return;
+  const at = buttons.indexOf(document.activeElement);
+  let next;
+  if (at >= 0) next = buttons[Math.min(buttons.length - 1, Math.max(0, at + step))];
+  else next = buttons.find(b => b.classList.contains("selected")) ?? buttons[0];
+  next.focus({preventScroll: true});
+  next.scrollIntoView({block: "nearest"});
+}
+
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || !state) return;
+  if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+    entry = null;
+    stepList(event.key === "ArrowUp" ? -1 : 1);
+    event.preventDefault();
+    render();
+    return;
+  }
+  if (event.key === "Escape" && !entry && document.activeElement?.classList.contains("station")) {
+    document.activeElement.blur();
+    return;
+  }
+  const digits = entry?.digits ?? "";
+  if (/^[0-9]$/.test(event.key)) {
+    if (digits.length < ENTRY_DIGITS) entry = {digits: digits + event.key, until: Date.now() + ENTRY_MS};
+  } else if (!entry) {
+    return;                         // Enter and the rest as ever (a focused key)
+  } else if (event.key === "Enter") {
+    const preset = Number(digits);
+    entry = null;
+    if (state.stations.some(s => s.preset === preset)) choose(preset);
+    else showMessage(`no station ${digits}`);
+  } else if (event.key === "Backspace") {
+    entry = digits.length > 1 ? {digits: digits.slice(0, -1), until: Date.now() + ENTRY_MS} : null;
+  } else if (event.key === "Escape") {
+    entry = null;
+  } else {
+    return;
+  }
+  event.preventDefault();
+  render();
+});
+
 $("continents").addEventListener("click", event => {
   const button = event.target.closest("button[data-continent]");
   if (!button) return;
@@ -323,9 +406,8 @@ $("info-key").addEventListener("click", event => {
 
 const list = $("stations");
 const hovered = event => event.target.closest(".station")?.dataset.preset;
-function hover(preset) {            // on the globe, and in the info
+function hover(preset) {            // on the globe, and in the info (render)
   hoveredPreset = preset;
-  globe.hover(preset);
   render();
 }
 list.addEventListener("mouseover", event => {

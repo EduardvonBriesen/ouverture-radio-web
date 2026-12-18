@@ -154,12 +154,14 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   text-transform: lowercase;
 }
 
-/* the station playing, hovered, or the one the globe is held on: lit, as the
+/* the station playing, hovered or typed, or the one the globe is held on: lit, as the
    display; solid when pressed or locked in, as the globe's choice */
 .station:hover,
 .station:hover .city,
 .station:focus-visible,
 .station:focus-visible .city,
+.station.typed,
+.station.typed .city,
 .station.selected,
 .station.selected .city,
 .station.explored,
@@ -237,30 +239,23 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */
 
-/* the buttons' padding makes them easier to tap; the margins take it back, so
-   the icons keep the display's gap above and the rule's below */
-.keys {
-  display: flex;
-  justify-content: space-between;
-  margin: -8px -8px -2px;
-}
-
-.keys button { padding: 8px; }
-
-#mute[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }   /* muted: lit */
-
-/* the continent keys above the list: short names spread over its width, as
-   the keys above; the one shown lit */
+/* the two rows of controls: the keys, and the continents below the rule;
+   spread over the list's width, styled alike; the side margins take the
+   buttons' padding back, so the first and last line up with the rest */
+.keys,
 .continents {
   display: flex;
   justify-content: space-between;
-  margin: 2px -8px -4px;
+  margin: 0 -8px;
 }
+
+.keys button,
+.continents button { padding: 4px 8px; }
 
 .continents:empty { display: none; }
 
-.continents button { padding: 4px 8px; }
-
+/* lit: muted, and the continent shown */
+#mute[aria-pressed="true"]:not(:active, .pressed),
 .continents button[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
 
 /* --- messages (no connection, busy): over the list's end, no room taken ------------- */
