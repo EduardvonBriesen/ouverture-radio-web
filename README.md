@@ -10,8 +10,8 @@ Two builds from the same code:
 
 | Build | Command | Output | API |
 |---|---|---|---|
-| **Pi** | `npm run build` | `dist/` (committed) | the real one, on the server that serves the page: `beo-radio-web` on the Pi, `http://<the Pi>/` on the local network |
-| **Demo** | `npm run build:demo` | `dist-demo/` | `src/api-demo.ts`: the radio simulated in the browser, nothing plays; favorites and notes kept in the browser. The real API is not in this bundle. Netlify builds it (`netlify.toml`) |
+| **Pi** | `pnpm run build` | `dist/` (committed) | the real one, on the server that serves the page: `beo-radio-web` on the Pi, `http://<the Pi>/` on the local network |
+| **Demo** | `pnpm run build:demo` | `dist-demo/` | `src/api-demo.ts`: the radio simulated in the browser, nothing plays; favorites and notes kept in the browser. The real API is not in this bundle. Netlify builds it (`netlify.toml`) |
 
 The two never talk to each other: the Pi serves its own copy, and the demo
 never connects to a Pi.
@@ -19,16 +19,16 @@ never connects to a Pi.
 ## Develop
 
 ```sh
-npm install
-npm run dev:demo                   # the demo, no Pi needed
-PI=192.168.77.35 npm run dev       # the real page, /api proxied to that Pi
-npm run typecheck
+pnpm install
+pnpm run dev:demo                   # the demo, no Pi needed
+PI=192.168.77.35 pnpm run dev       # the real page, /api proxied to that Pi
+pnpm run typecheck
 ```
 
 ## Release to the Pi
 
 ```sh
-npm run release                    # build dist/ and commit it
+pnpm run release                    # build dist/ and commit it
 ```
 
 Then in mdtv2-tools, move the `ouverture/radio-web` submodule to that commit

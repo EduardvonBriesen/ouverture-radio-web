@@ -2,6 +2,7 @@
   "name": "ouverture-radio-web",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.12.1",
   "license": "CC-BY-NC-SA-4.0",
   "scripts": {
     "dev": "vite",
@@ -9,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "build:demo": "tsc --noEmit && vite build --mode demo --outDir dist-demo",
-    "release": "npm run build && git add -A dist && git commit -m 'dist: build' -- dist"
+    "release": "pnpm run build && git add -A dist && git commit -m 'dist: build' -- dist"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

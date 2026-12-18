@@ -11,7 +11,7 @@ export default defineConfig(({mode}) => ({
   },
   build: {target: "es2022"},
   server: {
-    // npm run dev talks to a Pi: PI=192.168.77.35 npm run dev
+    // pnpm run dev talks to a Pi: PI=192.168.77.35 pnpm run dev
     proxy: process.env.PI ? {"/api": {target: `http://${process.env.PI}`, ws: true}} : undefined,
   },
 }));
