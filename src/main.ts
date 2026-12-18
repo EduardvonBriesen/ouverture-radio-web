@@ -285,8 +285,9 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
   } else if (state.airplay) {
     [line1, line2] = ["AIRPLAY", state.title || ""];
     title = state.title ? `${state.title} - AirPlay` : "AirPlay";
-  } else {
-    [line1, line2] = ["N.RADIO", `-- ${station ? pad(station.preset) : ""}`];
+  } else {                          // idle: a station hovered (list, globe) by name
+    const hovered = state.stations.find(s => s.preset === (hoveredPreset ?? pointedPreset));
+    [line1, line2] = ["OUVERTURE", hovered ? `${pad(hovered.preset)} ${hovered.name}` : "N.RADIO"];
   }
   if (state.muted) line2 = "MUTE";
   if (flash) line2 = flash.text;
