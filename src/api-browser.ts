@@ -90,9 +90,10 @@ function stop() {
 }
 
 // in the click's own call (no await before it): browsers play only on a gesture
+// from one stream to the next in place, not stopped between: the lock screen
+// keeps its player (the pause the switch fires is ignored: not playing yet)
 function tune(preset: number) {
-  stop();
-  Object.assign(state, {preset, on: true});
+  Object.assign(state, {preset, on: true, playing: false, title: ""});
   audio.src = stations.find(s => s.preset === preset)!.url;
   audio.play().catch(() => {});     // a failure comes as the error event
 }
