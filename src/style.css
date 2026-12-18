@@ -297,12 +297,16 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .globe[hidden] { display: none; }
 
-/* a phone: the page down to the screen's bottom, under Safari's bars (they
-   show it through), not only the height they leave: the globe runs on there
-   (the list still a third of the visible height); !important over the height
+/* a phone: the page past the screen's bottom, under Safari's bars (they
+   show it through) and on below, not only the height they leave: the globe
+   runs on there (the list still a third of the visible height); not
+   scrolled (overflow hidden, no overscroll); !important over the height
    main.js sets */
 @media (max-width: 600px) {
-  html, body { height: 100lvh !important; }
+  html, body { height: 100lvh !important; overscroll-behavior: none; }
+  body { padding-top: max(44px, calc(env(safe-area-inset-top) + 20px)); }   /* clear of Safari's top bar */
+  /* the globe's view past it (INFO and NOTES scroll: their end on the screen) */
+  html[data-view="globe"], html[data-view="globe"] body { height: calc(100lvh + 25vh) !important; }
   .globe-box { margin-bottom: 0; }
 }
 
