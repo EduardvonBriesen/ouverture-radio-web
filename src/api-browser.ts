@@ -78,7 +78,8 @@ async function pollTitle() {
   let heard = "";
   try {
     const response = await fetch(`api/identify?preset=${preset}`, {method: "POST"});
-    if (response.ok) heard = (await response.json()).heard || "";
+    if (!response.ok) return;       // rate limited, failed: the title as it was
+    heard = (await response.json()).heard || "";
   } catch {
     // offline: no title
   }

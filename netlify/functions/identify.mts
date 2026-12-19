@@ -36,7 +36,12 @@ export default async (req: Request): Promise<Response> => {
   return Response.json({title, heard}, {headers: {"Cache-Control": "no-store"}});
 };
 
-export const config = {path: "/api/identify"};
+// a listener asks twice a minute (the title) and a clip now and then: 30 a
+// minute an address leaves room for a few tabs, not for a script (429 past it)
+export const config = {
+  path: "/api/identify",
+  rateLimit: {windowLimit: 30, windowSize: 60, aggregateBy: ["ip", "domain"]},
+};
 
 /** "Artist - Title" from Shazam, or null (nothing found, no clip, Shazam failed). */
 async function recognize(clip: Uint8Array): Promise<string | null> {
