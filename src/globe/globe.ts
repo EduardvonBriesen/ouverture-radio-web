@@ -75,6 +75,7 @@ uniform vec3 uStations[${MAX_STATIONS}];
 uniform int uCount, uSelected;
 uniform vec3 uLed, uLedOff, uRed;
 uniform vec3 uRedDot;             // cell x, cell y, shown (1) or not (0)
+uniform vec3 uPlayDot;            // the same: the city playing, blinking, while another is pointed at or explored
 const float PI = 3.14159265;
 
 void main() {
@@ -101,6 +102,8 @@ void main() {
     if (v.z > 0.0 && floor((uCentre + v.xy * uRadius - uOffset) / uPitch) == cell)
       color = bright;
   }
+  if (uPlayDot.z > 0.5 && cell == uPlayDot.xy)
+    color = uRed;
   if (uRedDot.z > 0.5 && cell == uRedDot.xy)     // exactly one dot, blinking like REC
     color = uRed;
 
@@ -161,7 +164,8 @@ type Uniform =
   | "uLed"
   | "uLedOff"
   | "uRed"
-  | "uRedDot";
+  | "uRedDot"
+  | "uPlayDot";
 
 export class Globe {
   canvas: HTMLCanvasElement;
@@ -468,6 +472,11 @@ export class Globe {
     return nearest;
   }
 
+  /** Sound plays from this city (an index in stations): the red dot blinks there only. */
+  playingAt(index: number) {
+    return this.playing && this.active != null && this.index.get(this.active) === index;
+  }
+
   /** A city's preset: the one playing if it is there, else its favorite, else its first. */
   cityPreset(index: number): number | null {
     const presets = this.presets[index] || [];
@@ -547,6 +556,7 @@ export class Globe {
       "uLedOff",
       "uRed",
       "uRedDot",
+      "uPlayDot",
     ];
     return <Record<Uniform, WebGLUniformLocation | null>>(
       Object.fromEntries(names.map(n => [n, this.gl.getUniformLocation(this.program, n)]))
@@ -699,8 +709,10 @@ export class Globe {
     // the red dot: blinking like REC, red and then the city's own dot, in
     // step with the head's; lit steady while held (a finger choosing a station)
     const t = now / 1000;
-    // blinking only while sound plays; else lit steady
-    const recOn = Boolean(this.drag) || !this.playing || REDUCED_MOTION.matches || (t / REC_PERIOD) % 1 < REC_ON;
+    // blinking only on the city playing; else (another pointed at or
+    // explored, nothing playing) lit steady
+    const blinkOn = REDUCED_MOTION.matches || (t / REC_PERIOD) % 1 < REC_ON;
+    const recOn = Boolean(this.drag) || !this.playingAt(selected) || blinkOn;
     if (this.drag) {
       const locked = this.locked(now);
       const preset = this.exploredPreset();
@@ -717,18 +729,30 @@ export class Globe {
     gl.uniform1i(u.uSelected, !recOn ? -1 : selected);
 
     // the red dot: the one cell the station falls in (world -> view: m
-    // transposed); held with none near, the centre's, the aim
-    if (selected >= 0) {
-      const v = this.stations[selected].vector;
+    // transposed), [x, y, on the side seen]; held with none near, the
+    // centre's, the aim
+    const cellOf = (index: number) => {
+      const v = this.stations[index].vector;
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
       const z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];
-      gl.uniform3f(
-        u.uRedDot,
+      return [
         Math.floor((width / 2 + x * radius - ox) / pitch),
         Math.floor((centreY + y * radius - oy) / pitch),
-        z > 0 && recOn ? 1 : 0,
-      );
+        z > 0,
+      ] as const;
+    };
+    // another city pointed at or explored: the one playing blinks on in its place
+    const playingCity = this.playing && this.active != null ? (this.index.get(this.active) ?? -1) : -1;
+    if (playingCity >= 0 && playingCity !== selected) {
+      const [x, y, seen] = cellOf(playingCity);
+      gl.uniform3f(u.uPlayDot, x, y, seen && blinkOn ? 1 : 0);
+    } else {
+      gl.uniform3f(u.uPlayDot, 0, 0, 0);
+    }
+    if (selected >= 0) {
+      const [x, y, seen] = cellOf(selected);
+      gl.uniform3f(u.uRedDot, x, y, seen && recOn ? 1 : 0);
     } else if (this.drag) {
       gl.uniform3f(
         u.uRedDot,

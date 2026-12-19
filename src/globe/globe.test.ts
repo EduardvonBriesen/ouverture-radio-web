@@ -21,3 +21,19 @@ test("a city's station: playing, else favorite, else first", () => {
   expect(city(9, [5])).toBe(9);
   expect(city(42, [9])).toBe(9); // playing elsewhere
 });
+
+test("the red dot blinks only on the city playing: steady on another pointed at", () => {
+  const globe = Object.assign(Object.create(Globe.prototype) as Globe, {
+    playing: true,
+    active: 5,
+    index: new Map([
+      [3, 0],
+      [5, 0],
+      [7, 1],
+    ]),
+  });
+  expect(globe.playingAt(0)).toBe(true);
+  expect(globe.playingAt(1)).toBe(false);
+  globe.playing = false;
+  expect(globe.playingAt(0)).toBe(false);
+});

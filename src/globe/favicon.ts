@@ -112,11 +112,11 @@ export class GlobeIcon {
     if (z <= 0) return;
     const i = Math.min(DOTS - 1, Math.floor(((x + 1) / 2) * DOTS));
     const j = Math.min(DOTS - 1, Math.floor(((1 - y) / 2) * DOTS));
-    // blinking like the page's while sound plays; steady else, and while
+    // blinking like the page's on the city playing; steady else, and while
     // hidden, as updates come seldom then
     const shown =
       document.hidden ||
-      !globe.playing ||
+      !globe.playingAt(selected) ||
       REDUCED_MOTION.matches ||
       (now / 1000 / this.blink.period) % 1 < this.blink.on;
     const dot = cell(SIZE, DOTS, i, j);
