@@ -1,5 +1,5 @@
 import {expect, test} from "vite-plus/test";
-import {combine} from "./sync";
+import {combine, starred} from "./sync";
 import type {Note} from "../types";
 
 const note = (id: string, time: string, title = id): Note => ({id, time, title, station: "S"});
@@ -12,4 +12,8 @@ test("the changed over the base, less the removed, newest first", () => {
     note("b", "2026-02"),
     note("a", "2026-01", "edited"),
   ]);
+});
+
+test("the favorites with the stations starred and unstarred", () => {
+  expect(starred(["A", "B"], {B: false, C: true, D: false})).toEqual(["A", "C"]);
 });

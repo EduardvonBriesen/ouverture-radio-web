@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-// Signed in, the browser build sends the notes changed and removed here and
-// takes every device's back.
+// Signed in, the browser build sends the notes, favorites and settings changed
+// here and takes every device's back.
 
 import {expect, test, vi} from "vite-plus/test";
-import type {Book} from "../lib/sync";
+import {EMPTY, combine, starred, type Book, type Changes} from "../lib/sync";
 
 vi.mock("@netlify/identity", () => ({
   getUser: async () => ({id: "u"}),
@@ -12,24 +12,27 @@ vi.mock("@netlify/identity", () => ({
   refreshSession: async () => null,
 }));
 
-test("the changes sent, the other devices' notes back, a removal kept", async () => {
+test("the changes sent, the other devices' back, a removal kept", async () => {
   const other = {id: "o", time: "2020-01-01T00:00:00.000Z", title: "Other - Song", station: "S"};
-  const sent: Book[] = [];
-  let kept: Book = {notes: [other], removed: []};
+  // another device's: a note, a favorite, the service
+  let kept: Book = {...EMPTY, notes: [other], favorites: ["Elsewhere FM"], settings: {service: "apple"}};
+  const sent: Changes[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    const book: Book = JSON.parse(init.body as string);
-    sent.push(book);
-    const gone = new Set([...kept.removed, ...book.removed]);
+    const changes: Changes = JSON.parse(init.body as string);
+    sent.push(changes);
+    const removed = [...new Set([...kept.removed, ...changes.removed])];
     kept = {
-      notes: [...kept.notes.filter(n => !book.notes.some(m => m.id === n.id)), ...book.notes].filter(
-        n => !gone.has(n.id),
-      ),
-      removed: [...gone],
-    };
+      notes: combine(kept.notes, changes.notes, removed),
+      removed,
+      favorites: starred(kept.favorites, changes.favorites),
+      settings: {...kept.settings, ...changes.settings},
+    }; // as netlify/functions/account.mts
     return Response.json(kept);
   });
   const api = await import("./browser");
-  await vi.waitFor(() => expect(sent).toHaveLength(1)); // signed in: catching up
+  // signed in: catching up
+  await vi.waitFor(async () => expect(await api.fetchSettings()).toEqual({service: "apple"}));
+  expect(sent).toHaveLength(1);
 
   const [mine] = (await api.changeNotes({add: {title: "Mine - Song", station: "NOWHERE"}}))!;
   await vi.waitFor(async () => expect((await api.fetchNotes()).map(n => n.id)).toEqual([mine.id, "o"]));
@@ -38,4 +41,11 @@ test("the changes sent, the other devices' notes back, a removal kept", async ()
   await api.changeNotes({remove: "o"});
   await vi.waitFor(() => expect(sent.at(-1)!.removed).toEqual(["o"]));
   expect((await api.fetchNotes()).map(n => n.id)).toEqual([mine.id]);
+
+  const first = (await api.fetchStations())[0];
+  await api.sendCommand(`favorite ${first.preset}`);
+  await api.changeSettings({service: "spotify"});
+  await vi.waitFor(() => expect(kept.settings).toEqual({service: "spotify"}));
+  expect(kept.favorites).toEqual(["Elsewhere FM", first.name]);
+  expect((await api.fetchStations()).find(s => s.favorite)?.name).toBe(first.name);
 });

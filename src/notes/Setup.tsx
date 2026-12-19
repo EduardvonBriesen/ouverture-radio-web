@@ -5,7 +5,8 @@
 import type {HTMLAttributes} from "preact";
 import {Key} from "../ui/Key";
 import {Account} from "./Account";
-import {ACCOUNTS, SERVICES, notes, setService} from "./notes";
+import {SERVICES} from "../types";
+import {ACCOUNTS, STREAMING, notes, setService} from "./notes";
 
 export function Setup(props: HTMLAttributes<HTMLElement>) {
   return (
@@ -14,8 +15,13 @@ export function Setup(props: HTMLAttributes<HTMLElement>) {
       <div class="setup-body">
         <p class="setup-line">
           <span>SONGS OPEN IN</span>
-          {SERVICES.map(s => (
-            <Key key={s.id} text={s.name} aria-pressed={notes.service === s.id} onClick={() => setService(s.id)} />
+          {SERVICES.map(id => (
+            <Key
+              key={id}
+              text={STREAMING[id].name}
+              aria-pressed={notes.service === id}
+              onClick={() => setService(id)}
+            />
           ))}
         </p>
         {ACCOUNTS && <Account />}

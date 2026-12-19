@@ -5,13 +5,15 @@
 // station's title comes from the relay while it plays. A song noted is identified as on the Pi: a clip of the stream,
 // decoded here, to Shazam through the relay (netlify/functions/identify.mts),
 // which also reads the station's title, the program when nothing is found.
-// Signed in (Netlify Identity, notes/Account.tsx), the notes are also kept for
-// the user (netlify/functions/notes.mts) and the same on every device.
+// Signed in (Netlify Identity, notes/Account.tsx), the notes, favorites and
+// settings are also kept for the user (netlify/functions/account.mts) and the
+// same on every device.
 
 import type * as Real from "./pi";
-import type {CommandResult, Note, NotesChange, State, Station} from "../types";
+import type {CommandResult, Note, NotesChange, Settings, State, Station} from "../types";
 import {looksLikeSong} from "../lib/text";
-import {combine, type Book} from "../lib/sync";
+import {combine, starred, type Book, type Changes} from "../lib/sync";
+import {loadSettings, saveSettings} from "../lib/settings";
 import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
 import STATIONS from "./stations.json";
 
@@ -31,9 +33,12 @@ const TITLE_MS = 60000; // the station's title asked of the relay this often, pl
 // the demo's names still: favorites and notes kept from before
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
-// the notes changed and the ids removed here, not yet sent (signed in)
+// the notes changed and the ids removed here, the stations starred or not and
+// the settings changed, not yet sent (signed in)
 const CHANGED_KEY = "radio-web-notes-changed";
 const REMOVED_KEY = "radio-web-notes-removed";
+const STARRED_KEY = "radio-web-favorites-changed";
+const SETTINGS_CHANGED_KEY = "radio-web-settings-changed";
 
 const stations = STATIONS as (Station & {url: string; titles?: boolean})[];
 const presets = stations.map(s => s.preset);
@@ -57,6 +62,9 @@ for (const n of notes) {
 }
 const changedIds = new Set<string>(load<string[]>(CHANGED_KEY, []));
 const removedIds = new Set<string>(load<string[]>(REMOVED_KEY, []));
+const starredHere = load<Record<string, boolean>>(STARRED_KEY, {});
+const settingsHere = load<Settings>(SETTINGS_CHANGED_KEY, {});
+let settings = loadSettings();
 let rev = 0; // stations' and notes' revision: changes with them
 const audio = new Audio();
 
@@ -183,8 +191,11 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
     if (!station) return "failed";
     if (favorite[1]) favorites.delete(station.name);
     else favorites.add(station.name);
+    starredHere[station.name] = !favorite[1];
     localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
+    keepUnsent();
     state.stations = String(++rev);
+    void sync();
   } else {
     return "failed";
   }
@@ -243,11 +254,32 @@ export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
 /** The notes kept in this browser, the page told; signed in, sent. */
 function saveNotes(send = true) {
   localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
-  localStorage.setItem(CHANGED_KEY, JSON.stringify([...changedIds]));
-  localStorage.setItem(REMOVED_KEY, JSON.stringify([...removedIds]));
+  keepUnsent();
   state.notes = String(++rev);
   changed();
   if (send) void sync();
+}
+
+/** What is not sent yet, kept for when it can be (offline, the page left). */
+function keepUnsent() {
+  localStorage.setItem(CHANGED_KEY, JSON.stringify([...changedIds]));
+  localStorage.setItem(REMOVED_KEY, JSON.stringify([...removedIds]));
+  localStorage.setItem(STARRED_KEY, JSON.stringify(starredHere));
+  localStorage.setItem(SETTINGS_CHANGED_KEY, JSON.stringify(settingsHere));
+}
+
+export async function fetchSettings(): Promise<Settings> {
+  return {...settings};
+}
+
+/** The settings changed: kept in this browser; signed in, sent. */
+export async function changeSettings(change: Settings): Promise<Settings> {
+  settings = {...settings, ...change};
+  saveSettings(settings);
+  Object.assign(settingsHere, change);
+  keepUnsent();
+  void sync();
+  return {...settings};
 }
 
 let signedIn = false;
@@ -264,8 +296,10 @@ async function sync() {
   const sent = notes.filter(n => changedIds.has(n.id));
   const sentAs = new Map(sent.map(n => [n.id, JSON.stringify(n)])); // notes are edited in place
   const gone = [...removedIds];
-  const put = () =>
-    fetch("api/notes", {method: "PUT", body: JSON.stringify({notes: sent, removed: gone} satisfies Book)});
+  const stars = {...starredHere},
+    chosen = {...settingsHere};
+  const body: Changes = {notes: sent, removed: gone, favorites: stars, settings: chosen};
+  const put = () => fetch("api/account", {method: "PUT", body: JSON.stringify(body)});
   try {
     let response = await put();
     if (response.status === 401 && (await refreshSession().catch(() => null))) response = await put(); // the token had expired (a phone asleep)
@@ -274,12 +308,24 @@ async function sync() {
       // what was sent is kept there; what changed meanwhile goes next
       for (const n of notes) if (sentAs.get(n.id) === JSON.stringify(n)) changedIds.delete(n.id);
       for (const id of gone) removedIds.delete(id);
+      for (const [name, on] of Object.entries(stars)) if (starredHere[name] === on) delete starredHere[name];
+      for (const [key, value] of Object.entries(chosen) as [keyof Settings, string][])
+        if (settingsHere[key] === value) delete settingsHere[key];
       notes = combine(
         book.notes,
         notes.filter(n => changedIds.has(n.id)),
         [...book.removed, ...removedIds],
       );
-      saveNotes(false);
+      // the user's favorites and settings, with what changed here meanwhile
+      const names = starred(book.favorites, starredHere);
+      if (names.length !== favorites.size || names.some(n => !favorites.has(n))) {
+        favorites = new Set(names);
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(names));
+        state.stations = String(++rev);
+      }
+      settings = {...book.settings, ...settingsHere};
+      saveSettings(settings);
+      saveNotes(false); // the notes' revision: the settings fetched again with them (notes/notes.ts)
     } else console.warn("notes: HTTP", response.status);
   } catch (error) {
     console.warn("notes:", error);
@@ -291,12 +337,15 @@ async function sync() {
   }
 }
 
-// signed in: this browser's notes join the user's; signed out, they stay here
+// signed in: this browser's notes and favorites join the user's, its settings
+// (if chosen) over theirs; signed out, they stay here
 async function signIn(user: unknown) {
   if (signedIn === !!user) return;
   signedIn = !!user;
   if (!user) return;
   for (const n of notes) changedIds.add(n.id);
+  for (const name of favorites) starredHere[name] = true;
+  Object.assign(settingsHere, settings);
   await sync();
 }
 onAuthChange((_event, user) => void signIn(user));
@@ -383,7 +432,7 @@ async function recordClip(url: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 // the same functions as the real API, or this does not compile
-({watchState, sendCommand, fetchStations, fetchNotes, changeNotes}) satisfies Pick<
+({watchState, sendCommand, fetchStations, fetchNotes, changeNotes, fetchSettings, changeSettings}) satisfies Pick<
   typeof Real,
-  "watchState" | "sendCommand" | "fetchStations" | "fetchNotes" | "changeNotes"
+  "watchState" | "sendCommand" | "fetchStations" | "fetchNotes" | "changeNotes" | "fetchSettings" | "changeSettings"
 >;

@@ -7,9 +7,19 @@
 import {Fragment, type TargetedKeyboardEvent, type TargetedMouseEvent} from "preact";
 import {useLayoutEffect, useRef} from "preact/hooks";
 import {choose, page} from "../radio/radio";
-import type {Note} from "../types";
+import {SERVICES, type Note, type Service} from "../types";
 import {Key} from "../ui/Key";
-import {EDIT_TITLES, SERVICES, chooseService, editNote, noteText, noteTime, notes, openSong, removeNote} from "./notes";
+import {
+  EDIT_TITLES,
+  STREAMING,
+  chooseService,
+  editNote,
+  noteText,
+  noteTime,
+  notes,
+  openSong,
+  removeNote,
+} from "./notes";
 
 const FIELD_SIZED = CSS.supports("field-sizing", "content");
 
@@ -43,7 +53,7 @@ function fieldKey(event: TargetedKeyboardEvent<Field>, note: Note, key: "title" 
   event.currentTarget.blur();
 }
 
-function openMusic(event: TargetedMouseEvent<HTMLAnchorElement>, id: string, song: string) {
+function openMusic(event: TargetedMouseEvent<HTMLAnchorElement>, id: Service, song: string) {
   chooseService(id);
   if (id !== "apple") return; // the link itself
   event.preventDefault();
@@ -61,15 +71,15 @@ export function NoteItem({note, hidden}: {note: Note; hidden: boolean}) {
   }, [page.view, noteText(note, "note")]);
 
   // the song in the streaming services (Shazam's title matches best), the
-  // one chosen once only; Spotify searches only with a login: its search
+  // one chosen once only
   const song = !note.status && (note.identified || note.title);
   const term = song ? encodeURIComponent(song.replace(" - ", " ")) : "";
   const services = !song
     ? []
-    : SERVICES.filter(s => !notes.service || notes.service === s.id).map(s => ({
-        ...s,
-        href:
-          s.id === "apple" ? `https://music.apple.com/search?term=${term}` : `https://open.spotify.com/search/${term}`,
+    : SERVICES.filter(id => !notes.service || notes.service === id).map(id => ({
+        id,
+        ...STREAMING[id],
+        href: STREAMING[id].search(term),
       }));
 
   return (

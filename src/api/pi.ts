@@ -1,6 +1,7 @@
 // The radio's HTTP API (beo-radio-web), on the server that serves the page.
 
-import type {CommandResult, Note, NotesChange, State, Station} from "../types";
+import type {CommandResult, Note, NotesChange, Settings, State, Station} from "../types";
+import {loadSettings, saveSettings} from "../lib/settings";
 
 const RECONNECT_MS = [500, 1000, 2000, 5000]; // then every 5 s
 
@@ -112,4 +113,15 @@ export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
   } catch {
     return null;
   }
+}
+
+/** The page's settings: kept in this browser, each its own (not on the Pi). */
+export async function fetchSettings(): Promise<Settings> {
+  return loadSettings();
+}
+
+export async function changeSettings(change: Settings): Promise<Settings> {
+  const settings = {...loadSettings(), ...change};
+  saveSettings(settings);
+  return settings;
 }

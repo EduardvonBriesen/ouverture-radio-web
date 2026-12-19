@@ -2,11 +2,12 @@
 // removed by the NOTE key, edited in the notes' view (NoteList.tsx), a song
 // opened in a streaming service.
 
-import {fetchNotes, changeNotes} from "@api";
+import {changeNotes, changeSettings, fetchNotes, fetchSettings} from "@api";
 import {flashText, showMessage} from "../radio/radio";
+import {loadSettings} from "../lib/settings";
 import {store} from "../lib/store";
 import {findNoted, fold, looksLikeSong, pad, withoutStation} from "../lib/text";
-import type {Note, Song} from "../types";
+import type {Note, Service, Song} from "../types";
 
 const FOUND_MS = 8000; // a song identified: its title on the display
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -14,13 +15,13 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 export const EDIT_TITLES = import.meta.env.MODE !== "pi";
 // signing in, for the notes on every device (the browser build: on the Pi they are already)
 export const ACCOUNTS = import.meta.env.MODE !== "pi";
-// the streaming service the songs noted open in: the one first chosen, kept
-// in the browser; until then, both
-const SERVICE_KEY = "radio-web-service";
 
 export const notes = store({
   list: [] as Note[], // the songs noted, newest first (/api/notes)
-  service: localStorage.getItem(SERVICE_KEY),
+  // the streaming service the songs open in: the one first chosen, a setting
+  // (@api's, fetched with the notes: signed in, it can change on another
+  // device); until then, both. The browser's own at first, before a paint.
+  service: loadSettings().service ?? null,
   search: "",
 });
 
@@ -48,7 +49,9 @@ export async function toggleNote(song: Song | null) {
 async function loadNotes(rev: string | null) {
   notesRev = rev;
   try {
-    setNotes(await fetchNotes());
+    const [list, settings] = await Promise.all([fetchNotes(), fetchSettings()]);
+    setNotes(list);
+    notes.service = settings.service ?? null;
   } catch {
     notesRev = null; // again with the next state
   }
@@ -90,22 +93,23 @@ export function editNote(id: string, key: "title" | "note", typed: string) {
   void changeNotes(key === "title" ? {edit: id, title: value} : {edit: id, note: value}).then(setNotes);
 }
 
-// the streaming services a song noted opens in
-export const SERVICES = [
-  {id: "apple", name: "APPLE MUSIC", title: "Apple Music"},
-  {id: "spotify", name: "SPOTIFY", title: "Spotify"},
-];
+// the streaming services a song noted opens in: their names, a song searched
+// for (Spotify searches only with a login: its search)
+export const STREAMING: Record<Service, {name: string; title: string; search: (term: string) => string}> = {
+  apple: {name: "APPLE MUSIC", title: "Apple Music", search: term => `https://music.apple.com/search?term=${term}`},
+  spotify: {name: "SPOTIFY", title: "Spotify", search: term => `https://open.spotify.com/search/${term}`},
+};
 
 /** The streaming service the songs open in, from now on: the first one chosen. */
-export function chooseService(id: string) {
+export function chooseService(id: Service) {
   if (notes.service) return;
   setTimeout(() => setService(id)); // after the click: the link opens first
 }
 
 /** The streaming service the songs open in (the setup's keys). */
-export function setService(id: string) {
-  localStorage.setItem(SERVICE_KEY, id);
+export function setService(id: Service) {
   notes.service = id;
+  void changeSettings({service: id});
 }
 
 // a note's text, never typed: the show (when the station's title was its

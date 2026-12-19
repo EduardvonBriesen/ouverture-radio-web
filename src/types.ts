@@ -12,6 +12,16 @@ export interface Station {
   favorite?: boolean;
 }
 
+/** The streaming services a song noted opens in. */
+export const SERVICES = ["apple", "spotify"] as const;
+export type Service = (typeof SERVICES)[number];
+
+/** The page's settings: the streaming service the songs noted open in (none
+ * chosen yet, all). */
+export interface Settings {
+  service?: Service;
+}
+
 /** /api/state and the WebSocket: stations and notes are revisions, they
  * change whenever those do (fetch them again). */
 export interface State {
