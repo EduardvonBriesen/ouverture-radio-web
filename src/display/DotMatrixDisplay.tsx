@@ -60,8 +60,8 @@ export function DotMatrixDisplay({
 
   return (
     <>
-      <canvas id="display" class="display" aria-hidden="true" ref={canvas} />
-      <p id="display-text" class="visually-hidden" aria-live="polite">
+      <canvas class="display" aria-hidden="true" ref={canvas} />
+      <p class="visually-hidden" aria-live="polite">
         {line1 || line2 ? `${line1}. ${line2}` : ""}
       </p>
     </>

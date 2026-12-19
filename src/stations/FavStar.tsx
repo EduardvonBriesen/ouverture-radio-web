@@ -5,11 +5,10 @@ import {toggleFavorite} from "../radio/radio";
 import type {Station} from "../types";
 import {Key} from "../ui/Key";
 
-export function FavStar({station, id}: {station: Station | undefined; id?: string}) {
+export function FavStar({station}: {station: Station | undefined}) {
   return (
     <Key
       class="fav"
-      id={id}
       text="*"
       hidden={!station}
       aria-label={`Favorite: ${station?.name ?? ""}`}

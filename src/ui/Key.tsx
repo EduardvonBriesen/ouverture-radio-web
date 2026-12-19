@@ -42,7 +42,6 @@ export function Key({
   return (
     <button
       type="button"
-      data-word={word}
       {...rest}
       class={[className, pressed && "pressed"].filter(Boolean).join(" ") || undefined}
       onClick={e => {

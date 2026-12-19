@@ -42,7 +42,7 @@ export function NoteList(props: HTMLAttributes<HTMLElement>) {
           onKeyDown={searchKey}
         />
       </p>
-      <ol id="notes-list" class="notes-list" ref={list}>
+      <ol class="notes-list" ref={list}>
         {notes.list.map(note => (
           <NoteItem key={note.id} note={note} hidden={!shown.has(note.id)} />
         ))}

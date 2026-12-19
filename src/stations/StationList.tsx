@@ -71,7 +71,6 @@ export function StationList() {
   return (
     <div class="list">
       <ol
-        id="stations"
         class="stations"
         aria-label="Stations"
         ref={list}
@@ -97,12 +96,10 @@ export function StationList() {
           <StationRow key={station.preset} station={station} />
         ))}
       </ol>
-      <p id="stations-empty" class="stations-empty" hidden={!page.state || stations.some(passes)}>
+      <p class="stations-empty" hidden={!page.state || stations.some(passes)}>
         {emptyText()}
       </p>
-      <output id="message" class="message">
-        {page.message}
-      </output>
+      <output class="message">{page.message}</output>
     </div>
   );
 }

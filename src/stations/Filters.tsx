@@ -10,7 +10,7 @@ import {justify} from "../ui/layout";
 export function Filters() {
   const keys = continentsPresent();
   return (
-    <nav id="continents" class="continents" aria-label="Filters" ref={justify}>
+    <nav class="continents" aria-label="Filters" ref={justify}>
       {keys.length >= 2 && (
         <>
           <Key

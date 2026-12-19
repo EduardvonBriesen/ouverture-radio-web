@@ -2,22 +2,12 @@
 
 import type {CommandResult, Note, NotesChange, State, Station} from "../types";
 
-/**
- * The current state:
- * {source, preset, on, playing, airplay, title, service, muted, beo4note,
- *  stations, notes}: stations and notes change whenever those do
- * (fetchStations, fetchNotes)
- */
-export async function fetchState(): Promise<State> {
-  const response = await fetch("api/state", {cache: "no-store"});
-  if (!response.ok) throw new Error(`state: HTTP ${response.status}`);
-  return response.json();
-}
-
 const RECONNECT_MS = [500, 1000, 2000, 5000]; // then every 5 s
 
 /**
- * Watch the state (as fetchState) over a WebSocket: onState(state) when
+ * Watch the state over a WebSocket, {source, preset, on, playing, airplay,
+ * title, service, muted, beo4note, stations, notes} (stations and notes
+ * change whenever those do: fetchStations, fetchNotes): onState(state) when
  * the page connects and whenever it changes; onLost() when the connection
  * drops (it connects again on its own). Returns {reconnect()}: connect anew
  * now (the page shown again after a phone slept: its socket may still say

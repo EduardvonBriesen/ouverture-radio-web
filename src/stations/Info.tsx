@@ -26,17 +26,13 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
   return (
     <section id="info" class="info" {...props}>
       <p class="info-name">
-        <span id="info-name">{station ? `${pad(station.preset)}  ${station.name}` : "NO STATION"}</span>
-        <FavStar station={station} id="info-fav" />
+        <span>{station ? `${pad(station.preset)}  ${station.name}` : "NO STATION"}</span>
+        <FavStar station={station} />
       </p>
-      <div id="info-body" class="info-body" ref={body}>
-        <p id="info-place" class="info-place">
-          {station ? [station.city, station.continent].filter(Boolean).join(" / ") : ""}
-        </p>
-        <p id="info-text" class="info-text">
-          {station?.description ?? ""}
-        </p>
-        <a id="info-link" class="info-link" target="_blank" rel="noopener" hidden={!website} href={website || "#"}>
+      <div class="info-body" ref={body}>
+        <p class="info-place">{station ? [station.city, station.continent].filter(Boolean).join(" / ") : ""}</p>
+        <p class="info-text">{station?.description ?? ""}</p>
+        <a class="info-link" target="_blank" rel="noopener" hidden={!website} href={website || "#"}>
           {website ? shortUrl(website) : ""}
         </a>
       </div>
