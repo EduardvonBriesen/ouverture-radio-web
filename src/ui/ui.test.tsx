@@ -24,6 +24,20 @@ test("Key: its word on the display while focused, pressed when clicked", async (
   expect(hint.word).toBe("");
 });
 
+test("Key: clicked with the mouse (focused, not shown so): its word gone as the mouse leaves", async () => {
+  render(<Key text="MUTE" />);
+  const key = screen.getByRole("button", {name: "MUTE"});
+  vi.spyOn(key, "matches").mockImplementation(selector => selector !== ":focus-visible"); // jsdom cannot tell
+  fireEvent.pointerEnter(key);
+  await act(() => key.focus());
+  fireEvent.click(key);
+  expect(hint.word).toBe("MUTE");
+  await act(() => {
+    fireEvent.pointerLeave(key);
+  });
+  expect(hint.word).toBe("");
+});
+
 test("Key: its label, else its text, when it has no word", async () => {
   render(<Key text="START" />);
   await act(() => screen.getByRole("button", {name: "START"}).focus());

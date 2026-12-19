@@ -57,7 +57,7 @@ export function Key({
         onPointerLeave?.(e);
       }}
       onFocus={e => {
-        setFocused(true);
+        setFocused(e.currentTarget.matches(":focus-visible")); // a click focuses it too: no word kept after
         onFocus?.(e);
       }}
       onBlur={e => {
