@@ -316,6 +316,8 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   .globe-box { margin-bottom: 0; }
   /* the phone's own buttons set the volume */
   .keys [data-cmd^="vol"] { display: none; }
+  /* no numbers to type on a phone: the stations' names alone */
+  .station .num { display: none; }
 }
 
 /* the view shown below the list: the root's data-view (index.html sets

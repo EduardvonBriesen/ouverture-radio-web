@@ -169,7 +169,10 @@ function renderStationList(stations: Station[]) {
     const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
     const button = item.querySelector<HTMLElement>(".station")!;
     button.dataset.preset = String(s.preset);
-    button.querySelector(".name")!.textContent = `${pad(s.preset)}  ${s.name}`;
+    const num = document.createElement("span");
+    num.className = "num";                 // hidden on a phone (style.css)
+    num.textContent = `${pad(s.preset)}  `;
+    button.querySelector(".name")!.replaceChildren(num, s.name);
     button.querySelector(".city")!.textContent = s.city || "";
     item.dataset.continent = s.continent || "";
     item.querySelector<HTMLElement>(".fav")!.dataset.fav = String(s.preset);
