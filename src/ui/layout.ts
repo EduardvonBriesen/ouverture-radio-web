@@ -3,7 +3,7 @@
 // the text's dot on whole screen pixels. index.html sets the first values
 // before the first paint: keep in step.
 
-import {textDot} from "../display/matrix";
+import {screenGrid, textDot} from "../display/matrix";
 
 /** A row's keys spread over it as justified monospaced text: every gap
  * whole characters (the wider gaps first), so each key's text stays on the
@@ -109,4 +109,17 @@ export function fitHeight() {
  * so the dots stay sharp squares (2 px on a plain screen, 1.5 on a 2x one). */
 export function fitText() {
   document.documentElement.style.setProperty("--dot", `${textDot()}px`);
+}
+
+/** The globe's red dot as it is 2x2 on the display's grid (pitch: CSS px):
+ * four dots and the gaps between, in --sel; an SVG data url, its side and
+ * its step in CSS px, as the globe rounds them (GridCursor.tsx). */
+export function redDot(gridPitch: number, dpr = window.devicePixelRatio || 1) {
+  const {pitch, side} = screenGrid(gridPitch, dpr); // device pixels
+  const size = pitch + side;
+  const rects = [0, pitch].flatMap(y =>
+    [0, pitch].map(x => `<rect x='${x}' y='${y}' width='${side}' height='${side}'/>`),
+  );
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${size / dpr}' height='${size / dpr}' viewBox='0 0 ${size} ${size}' fill='${cssColor("--sel")}'>${rects.join("")}</svg>`;
+  return {url: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, size: size / dpr, pitch: pitch / dpr};
 }

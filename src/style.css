@@ -20,12 +20,6 @@
   --mono: "Dot5x7", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
   /* the text's dot: whole screen pixels (--dot, set by ui/layout.ts), about 1.5 px */
   --font-size: calc(var(--dot, 1.5px) * 8);
-  /* the mouse, on the page and over what can be clicked: a red dot, 2x2 of
-     the I-beam's dots (.note-text), in the globe's red (--sel) */
-  --cursor:
-    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><rect width='4' height='4' fill='%23ff2a1a'/></svg>")
-      2 2,
-    crosshair;
 }
 
 *,
@@ -53,11 +47,13 @@ body {
   font: var(--font-size)/1.5 var(--mono); /* lines of 12 dots */
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
-  cursor: var(--cursor);
+  /* the mouse: none of the system's; the page draws the globe's red dot on
+     the grid of dots (ui/GridCursor.tsx), an I-beam over text fields */
+  cursor: none;
 }
 
 a[href] {
-  cursor: var(--cursor);
+  cursor: none;
 }
 
 /* --- the page ---------------------------------------------------------------- */
@@ -147,7 +143,7 @@ button {
   font: inherit;
   text-align: left;
   white-space: pre;
-  cursor: var(--cursor);
+  cursor: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -330,11 +326,6 @@ button.pressed {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-/* the mouse on a station city (globe/globe.ts): no cursor over its blinking red dot */
-.globe.pointing {
-  cursor: none;
 }
 
 .globe[hidden] {
@@ -615,6 +606,17 @@ button.pressed {
 /* the caret: a block of 5x7 dots in the character cell, blinking over the
    character as an LCD's cursor does (half a second each), solid at once
    when typed or moved */
+/* the mouse as the globe's 2x2 red dot, on the grid of dots (ui/GridCursor.tsx) */
+.grid-cursor-dot {
+  position: fixed;
+  z-index: 11;
+  pointer-events: none;
+}
+
+.grid-cursor-dot[hidden] {
+  display: none;
+}
+
 .caret {
   position: fixed;
   z-index: 10;
@@ -663,7 +665,7 @@ textarea.note-text {
 }
 
 .note-name[readonly] {
-  cursor: default;
+  cursor: none;
 }
 
 .notes-empty {

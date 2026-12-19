@@ -37,6 +37,7 @@ import {Filters} from "./stations/Filters";
 import {Info} from "./stations/Info";
 import {StationList} from "./stations/StationList";
 import {Caret} from "./ui/Caret";
+import {GridCursor} from "./ui/GridCursor";
 import {useEvent} from "./ui/events";
 import {hint} from "./ui/hint";
 import {blip, click, maySound, useHoverSound} from "./ui/sound";
@@ -140,6 +141,7 @@ export function App() {
   return (
     <>
       <Caret />
+      <GridCursor grid={() => display.current?.grid() ?? null} />
       {!powered && (
         <StartScreen
           onStart={() => {

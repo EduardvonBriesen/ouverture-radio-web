@@ -6,6 +6,8 @@ import {act, cleanup, fireEvent, render, screen} from "@testing-library/preact";
 import {afterEach, expect, test, vi} from "vite-plus/test";
 import {hint} from "./hint";
 import {Key} from "./Key";
+import {GridCursor} from "./GridCursor";
+import {redDot} from "./layout";
 import {StartScreen} from "./StartScreen";
 import {Tabs} from "./Tabs";
 
@@ -87,4 +89,29 @@ test("StartScreen: POWER alone, not lit till hovered or focused; a click on it o
   expect(onstart).toHaveBeenCalledOnce();
   fireEvent.click(document.body);
   expect(onstart).toHaveBeenCalledTimes(2);
+});
+
+test("the mouse: the globe's 2x2 red dot, its size on the screen", () => {
+  // a 2x screen: the display's pitch 3 px (6 device px, a 5 px dot and a gap)
+  const dot = redDot(3, 2);
+  expect([dot.size, dot.pitch]).toEqual([5.5, 3]);
+  const svg = decodeURIComponent(dot.url);
+  expect(svg).toContain("viewBox='0 0 11 11'");
+  expect(svg.match(/<rect /g)).toHaveLength(4);
+  expect(svg).toContain("<rect x='6' y='6' width='5' height='5'/>");
+});
+
+test("GridCursor: on the grid of dots, the pointer nearest its middle; none over a text field", () => {
+  render(
+    <>
+      <GridCursor grid={() => ({pitch: 3, x: 10, y: 20})} />
+      <input type="text" />
+    </>,
+  );
+  const dot = document.querySelector<HTMLElement>(".grid-cursor-dot")!;
+  fireEvent.pointerMove(document.body, {pointerType: "mouse", clientX: 30, clientY: 31});
+  expect(dot.hidden).toBe(false);
+  expect([dot.style.left, dot.style.top]).toEqual(["28px", "29px"]); // dots at 28 and 31, 29 and 32
+  fireEvent.pointerMove(screen.getByRole("textbox"), {pointerType: "mouse", clientX: 30, clientY: 31});
+  expect(dot.hidden).toBe(true);
 });
