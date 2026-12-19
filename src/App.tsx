@@ -43,7 +43,7 @@ import {hint} from "./ui/hint";
 import {blip, click, maySound, useHoverSound} from "./ui/sound";
 import {StartScreen} from "./ui/StartScreen";
 import {Tabs} from "./ui/Tabs";
-import {followMiddle} from "./ui/layout";
+import {followMiddle, gridDot, onPixels} from "./ui/layout";
 import {useViewport} from "./ui/viewport";
 
 const TABS = VIEWS.map(id => ({id, text: id.toUpperCase()}));
@@ -73,6 +73,7 @@ export function App() {
   const display = useRef<DisplayHandle>(null);
   const globe = useRef<GlobeHandle>(null);
   const head = useRef<HTMLElement>(null);
+  const rec = useRef<HTMLSpanElement>(null);
   const [powered, setPowered] = useState(!ASK_POWER);
   const lines = describe();
   const sounding = Boolean(page.state?.playing || page.state?.airplay);
@@ -100,6 +101,9 @@ export function App() {
   useEffect(() => {
     if (sounding) for (const blink of head.current!.getAnimations({subtree: true})) blink.startTime = 0;
   }, [sounding]);
+
+  // the head's red dot on the display's grid of dots, as the globe's and the mouse's
+  useEffect(() => onPixels(rec.current!, () => gridDot(display.current?.grid() ?? null)), []);
 
   // the list's middle: the wide screen's globe level with it (style.css)
   useEffect(() => followMiddle(document.querySelector<HTMLElement>(".list")!, "--list-mid"), []);
@@ -153,6 +157,7 @@ export function App() {
       <main class="page" inert={!powered}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
+          <span class="rec" ref={rec} />
           OUVERTURE/N.RADIO
         </header>
 

@@ -7,7 +7,7 @@ import {afterEach, expect, test, vi} from "vite-plus/test";
 import {hint} from "./hint";
 import {Key} from "./Key";
 import {GridCursor} from "./GridCursor";
-import {redDot} from "./layout";
+import {gridDot, redDot} from "./layout";
 import {StartScreen} from "./StartScreen";
 import {Tabs} from "./Tabs";
 
@@ -114,4 +114,11 @@ test("GridCursor: on the grid of dots, the pointer nearest its middle; none over
   expect([dot.style.left, dot.style.top]).toEqual(["28px", "29px"]); // dots at 28 and 31, 29 and 32
   fireEvent.pointerMove(screen.getByRole("textbox"), {pointerType: "mouse", clientX: 30, clientY: 31});
   expect(dot.hidden).toBe(true);
+});
+
+test("gridDot: the nearest dot of the display's grid, as the globe steps it", () => {
+  // a 2x screen, the pitch 3.2 px: 6 device px, a 3 px step
+  const place = gridDot({pitch: 3.2, x: 10, y: 20}, 2);
+  expect(place(14.4, 18)).toEqual([13, 17]);
+  expect(place(14.6, 18.6)).toEqual([16, 20]);
 });

@@ -3,6 +3,7 @@
 // the text's dot on whole screen pixels. index.html sets the first values
 // before the first paint: keep in step.
 
+import type {Grid} from "../display/DotMatrixDisplay";
 import {screenGrid, textDot} from "../display/matrix";
 
 /** A row's keys spread over it as justified monospaced text: every gap
@@ -42,32 +43,52 @@ export const justify = (row: HTMLElement | null) => {
   };
 };
 
-/** Move an element by under a screen pixel so that its top left falls on
- * one: a canvas's dots on the screen's pixels (sharp, and the display's and
- * the globe's on one grid), wherever the layout above leaves it. */
-function snapToPixels(el: HTMLElement) {
+type Place = (left: number, top: number) => [number, number];
+
+/** The nearest screen pixel: a canvas's dots on the screen's (sharp, and the
+ * display's and the globe's on one grid). */
+const onePixel: Place = (left, top) => {
   const dpr = window.devicePixelRatio || 1;
+  return [Math.round(left * dpr) / dpr, Math.round(top * dpr) / dpr];
+};
+
+/** The nearest dot of the display's grid (pitch: CSS px, as the globe
+ * rounds it); no grid yet, the nearest pixel. */
+export const gridDot =
+  (grid: Grid | null, dpr = window.devicePixelRatio || 1): Place =>
+  (left, top) => {
+    if (!grid) return onePixel(left, top);
+    const step = screenGrid(grid.pitch, dpr).pitch / dpr;
+    const near = (v: number, origin: number) => origin + Math.round((v - origin) / step) * step;
+    return [near(left, grid.x), near(top, grid.y)];
+  };
+
+/** Move an element by a little so that its top left falls where place puts
+ * it, wherever the layout above leaves it. */
+function snap(el: HTMLElement, place: Place) {
   const box = el.getBoundingClientRect();
   const [x = 0, y = 0] = (el.style.translate || "0px").split(" ").map(parseFloat);
-  const off = (v: number) => (Math.round(v * dpr) - v * dpr) / dpr;
-  const translate = `${x + off(box.left)}px ${y + off(box.top)}px`;
-  if (translate !== el.style.translate) el.style.translate = translate; // on its pixels already (or hidden): no style change
+  const [left, top] = [box.left - x, box.top - y]; // where the layout puts it
+  const [toLeft, toTop] = place(left, top);
+  const translate = `${toLeft - left}px ${toTop - top}px`;
+  if (translate !== el.style.translate) el.style.translate = translate; // there already (or hidden): no style change
 }
 
 const SNAP_MS = 500; // the layout above may move it (a message, the font)
 
-/** An element kept on whole screen pixels: now, on a resize, and every
- * SNAP_MS while the page is visible; the cleanup returned (for an effect). */
-export const onPixels = (el: HTMLElement) => {
-  const snap = () => snapToPixels(el);
-  snap();
+/** An element kept on whole screen pixels (or where place puts it: the
+ * display's grid, gridDot): now, on a resize, and every SNAP_MS while the
+ * page is visible; the cleanup returned (for an effect). */
+export const onPixels = (el: HTMLElement, place: () => Place = () => onePixel) => {
+  const again = () => snap(el, place());
+  again();
   const timer = setInterval(() => {
-    if (!document.hidden) snap();
+    if (!document.hidden) again();
   }, SNAP_MS);
-  window.addEventListener("resize", snap);
+  window.addEventListener("resize", again);
   return () => {
     clearInterval(timer);
-    window.removeEventListener("resize", snap);
+    window.removeEventListener("resize", again);
   };
 };
 
@@ -108,7 +129,13 @@ export function fitHeight() {
 /** The text font's dot is 1/8 em: about 1.5 CSS px, rounded to screen pixels,
  * so the dots stay sharp squares (2 px on a plain screen, 1.5 on a 2x one). */
 export function fitText() {
-  document.documentElement.style.setProperty("--dot", `${textDot()}px`);
+  const root = document.documentElement.style,
+    dot = textDot();
+  root.setProperty("--dot", `${dot}px`);
+  // the head's red dot as the mouse's (the display's pitch: two text dots)
+  const red = redDot(2 * dot);
+  root.setProperty("--red-dot", red.url);
+  root.setProperty("--red-dot-size", `${red.size}px`);
 }
 
 /** The globe's red dot as it is 2x2 on the display's grid (pitch: CSS px):

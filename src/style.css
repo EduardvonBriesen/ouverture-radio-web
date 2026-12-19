@@ -94,22 +94,25 @@ a[href] {
   overflow: hidden;
 }
 
-/* a red dot before it, as the mouse's: 3x3 of the font's dots (1/8 em) in
-   the middle of the capitals' 7 rows, one character cell with the gap after
-   it; blinking slowly (a second each) while the radio or AirPlay plays
-   (App.tsx marks the head .playing), lit steady when nothing plays */
-.head::before {
-  content: "";
+/* a red dot before it, as the mouse's: the globe's 2x2 (ui/layout.ts sets
+   --red-dot; before, a red square as large) about the middle of the
+   capitals' 7 rows, moved onto the display's grid of dots (App.tsx), one
+   character cell (6 font dots) with the gap after it; blinking
+   slowly (a second each) while the radio or AirPlay plays (App.tsx marks the
+   head .playing), lit steady when nothing plays */
+.rec {
+  --size: var(--red-dot-size, 0.375em);
   display: inline-block;
-  width: 0.375em;
-  height: 0.375em;
-  margin-right: 0.375em;
-  vertical-align: 0.25em;
-  background: var(--sel);
+  width: var(--size);
+  height: var(--size);
+  margin-right: calc(0.75em - var(--size));
+  /* on a whole pixel: moved onto the grid from there, not between two */
+  vertical-align: round(calc(0.4375em - var(--size) / 2), 1px);
+  background: var(--red-dot, var(--sel));
 }
 
 /* lit steady for reduced motion (the globe's and the tab icon's red dot too) */
-.head.playing::before {
+.head.playing .rec {
   @media (prefers-reduced-motion: no-preference) {
     animation: caret-blink 2s step-end infinite;
   }
