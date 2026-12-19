@@ -1,7 +1,7 @@
 // The radio's HTTP API (beo-radio-web), on the server that serves the page.
 
 import type {CommandResult, Note, NotesChange, Settings, State, Station} from "../types";
-import {loadSettings, saveSettings} from "../lib/settings";
+import {loadSettings, saveSettings} from "../lib/stored";
 
 const RECONNECT_MS = [500, 1000, 2000, 5000]; // then every 5 s
 

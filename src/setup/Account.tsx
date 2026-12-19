@@ -1,5 +1,6 @@
-// In the setup (the browser build): signed in (Netlify Identity), the notes
-// are the same on every device signed in (api/browser.ts sends them); the
+// In the setup (the browser build): signed in (Netlify Identity), the notes,
+// favorites and settings are the same on every device signed in
+// (api/account.ts sends them); the
 // email and SIGN OUT. Signed out, the email and password, to sign in or up
 // (a new account: confirmed by the link in its email first).
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field

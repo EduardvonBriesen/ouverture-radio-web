@@ -1,20 +1,19 @@
 // The browser's API: the radio in the browser, no Pi (the default build,
-// Netlify's; pnpm run dev). The same functions as api.ts; the
-// stations' streams play in an <audio> element, favorites and notes are kept
-// in this browser. A browser cannot read a stream's ICY metadata: the
-// station's title comes from the relay while it plays. A song noted is identified as on the Pi: a clip of the stream,
-// decoded here, to Shazam through the relay (netlify/functions/identify.mts),
-// which also reads the station's title, the program when nothing is found.
-// Signed in (Netlify Identity, notes/Account.tsx), the notes, favorites and
-// settings are also kept for the user (netlify/functions/account.mts) and the
-// same on every device.
+// Netlify's; pnpm run dev). The same functions as pi.ts; the stations'
+// streams play in an <audio> element, favorites, notes and settings are kept
+// in this browser (signed in, also for the user: account.ts). A browser
+// cannot read a stream's ICY metadata: the station's title comes from the
+// relay while it plays. A song noted is identified as on the Pi: a clip of
+// the stream (clip.ts) to Shazam through the relay
+// (netlify/functions/identify.mts), which also reads the station's title,
+// the program when nothing is found.
 
 import type * as Real from "./pi";
 import type {CommandResult, Note, NotesChange, Settings, State, Station} from "../types";
 import {looksLikeSong} from "../lib/text";
-import {combine, starred, type Book, type Changes} from "../lib/sync";
-import {loadSettings, saveSettings} from "../lib/settings";
-import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
+import {load, loadSettings, saveSettings} from "../lib/stored";
+import {keepUnsent, startAccount, sync, unsent, type Local} from "./account";
+import {recordClip} from "./clip";
 import STATIONS from "./stations.json";
 
 // the volume: 0 (silent) to VOLUME_MAX (full), VOLUME_DB a step, as the ear
@@ -25,32 +24,14 @@ const VOLUME_MAX = 20,
   VOLUME_START = 17;
 const VOLUME_KEY = "radio-web-volume";
 const MAX_TEXT = 300; // a note's characters, at most, as on the Pi
-const CLIP_MS = 10000; // the stream read this long for a clip
-const CLIP_S = 12; // seconds sent to Shazam, at most
-const CLIP_BYTES = 4 << 20; // the stream read this far, at most
-const RATE = 16000; // the clip: 16 kHz mono s16le, as Shazam takes it
 const TITLE_MS = 60000; // the station's title asked of the relay this often, playing (a call each)
 // the demo's names still: favorites and notes kept from before
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
-// the notes changed and the ids removed here, the stations starred or not and
-// the settings changed, not yet sent (signed in)
-const CHANGED_KEY = "radio-web-notes-changed";
-const REMOVED_KEY = "radio-web-notes-removed";
-const STARRED_KEY = "radio-web-favorites-changed";
-const SETTINGS_CHANGED_KEY = "radio-web-settings-changed";
 
 const stations = STATIONS as (Station & {url: string; titles?: boolean})[];
 const presets = stations.map(s => s.preset);
 const byPreset = (preset: number | null) => stations.find(s => s.preset === preset);
-
-function load<T>(key: string, fallback: T): T {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "") ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 let favorites = new Set<string>(load<string[]>(FAVORITES_KEY, []));
 let notes = load<Note[]>(NOTES_KEY, []);
@@ -60,10 +41,6 @@ for (const n of notes) {
   delete n.status;
   if (!n.title) n.status = "unknown";
 }
-const changedIds = new Set<string>(load<string[]>(CHANGED_KEY, []));
-const removedIds = new Set<string>(load<string[]>(REMOVED_KEY, []));
-const starredHere = load<Record<string, boolean>>(STARRED_KEY, {});
-const settingsHere = load<Settings>(SETTINGS_CHANGED_KEY, {});
 let settings = loadSettings();
 let rev = 0; // stations' and notes' revision: changes with them
 const audio = new Audio();
@@ -191,7 +168,7 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
     if (!station) return "failed";
     if (favorite[1]) favorites.delete(station.name);
     else favorites.add(station.name);
-    starredHere[station.name] = !favorite[1];
+    unsent.starred[station.name] = !favorite[1];
     localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
     keepUnsent();
     state.stations = String(++rev);
@@ -228,16 +205,16 @@ export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
         void identify(id, preset);
       }
       notes.unshift(note);
-      changedIds.add(id);
+      unsent.notes.add(id);
     }
   } else if ("remove" in change) {
     notes = notes.filter(n => n.id !== change.remove);
-    removedIds.add(change.remove);
-    changedIds.delete(change.remove);
+    unsent.removed.add(change.remove);
+    unsent.notes.delete(change.remove);
   } else if ("edit" in change) {
     const note = notes.find(n => n.id === change.edit);
     if (!note) return null;
-    changedIds.add(note.id);
+    unsent.notes.add(note.id);
     if ("title" in change) {
       note.title = String(change.title).trim().slice(0, MAX_TEXT);
       if (note.status === "unknown" && note.title) delete note.status;
@@ -260,14 +237,6 @@ function saveNotes(send = true) {
   if (send) void sync();
 }
 
-/** What is not sent yet, kept for when it can be (offline, the page left). */
-function keepUnsent() {
-  localStorage.setItem(CHANGED_KEY, JSON.stringify([...changedIds]));
-  localStorage.setItem(REMOVED_KEY, JSON.stringify([...removedIds]));
-  localStorage.setItem(STARRED_KEY, JSON.stringify(starredHere));
-  localStorage.setItem(SETTINGS_CHANGED_KEY, JSON.stringify(settingsHere));
-}
-
 export async function fetchSettings(): Promise<Settings> {
   return {...settings};
 }
@@ -276,88 +245,28 @@ export async function fetchSettings(): Promise<Settings> {
 export async function changeSettings(change: Settings): Promise<Settings> {
   settings = {...settings, ...change};
   saveSettings(settings);
-  Object.assign(settingsHere, change);
+  Object.assign(unsent.settings, change);
   keepUnsent();
   void sync();
   return {...settings};
 }
 
-let signedIn = false;
-let syncing = false,
-  again = false;
-
-/** The notes changed and removed here to the user's, and theirs back: every
- * device's. One at a time; a change meanwhile, again after. Failed (offline),
- * the changes stay to go with the next. */
-async function sync() {
-  if (!signedIn) return;
-  if (syncing) return void (again = true);
-  syncing = true;
-  const sent = notes.filter(n => changedIds.has(n.id));
-  const sentAs = new Map(sent.map(n => [n.id, JSON.stringify(n)])); // notes are edited in place
-  const gone = [...removedIds];
-  const stars = {...starredHere},
-    chosen = {...settingsHere};
-  const body: Changes = {notes: sent, removed: gone, favorites: stars, settings: chosen};
-  const put = () => fetch("api/account", {method: "PUT", body: JSON.stringify(body)});
-  try {
-    let response = await put();
-    if (response.status === 401 && (await refreshSession().catch(() => null))) response = await put(); // the token had expired (a phone asleep)
-    if (response.ok) {
-      const book: Book = await response.json();
-      // what was sent is kept there; what changed meanwhile goes next
-      for (const n of notes) if (sentAs.get(n.id) === JSON.stringify(n)) changedIds.delete(n.id);
-      for (const id of gone) removedIds.delete(id);
-      for (const [name, on] of Object.entries(stars)) if (starredHere[name] === on) delete starredHere[name];
-      for (const [key, value] of Object.entries(chosen) as [keyof Settings, string][])
-        if (settingsHere[key] === value) delete settingsHere[key];
-      notes = combine(
-        book.notes,
-        notes.filter(n => changedIds.has(n.id)),
-        [...book.removed, ...removedIds],
-      );
-      // the user's favorites and settings, with what changed here meanwhile
-      const names = starred(book.favorites, starredHere);
-      if (names.length !== favorites.size || names.some(n => !favorites.has(n))) {
-        favorites = new Set(names);
-        localStorage.setItem(FAVORITES_KEY, JSON.stringify(names));
-        state.stations = String(++rev);
-      }
-      settings = {...book.settings, ...settingsHere};
-      saveSettings(settings);
-      saveNotes(false); // the notes' revision: the settings fetched again with them (notes/notes.ts)
-    } else console.warn("notes: HTTP", response.status);
-  } catch (error) {
-    console.warn("notes:", error);
-  }
-  syncing = false;
-  if (again) {
-    again = false;
-    void sync();
-  }
-}
-
-// signed in: this browser's notes and favorites join the user's, its settings
-// (if chosen) over theirs; signed out, they stay here
-async function signIn(user: unknown) {
-  if (signedIn === !!user) return;
-  signedIn = !!user;
-  if (!user) return;
-  for (const n of notes) changedIds.add(n.id);
-  for (const name of favorites) starredHere[name] = true;
-  Object.assign(settingsHere, settings);
-  await sync();
-}
-onAuthChange((_event, user) => void signIn(user));
-// the link in a new account's email lands here (#confirmation_token=...): signed in
-void handleAuthCallback()
-  .catch(error => console.warn("sign in:", error))
-  .then(getUser)
-  .then(signIn);
-// back on the page: what the other devices noted meanwhile
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") void sync();
-});
+// signed in: the user's notes, favorites and settings, with what changed here meanwhile
+startAccount(
+  (): Local => ({notes, favorites, settings}),
+  kept => {
+    notes = kept.notes;
+    const names = [...kept.favorites];
+    if (names.length !== favorites.size || names.some(n => !favorites.has(n))) {
+      favorites = kept.favorites;
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(names));
+      state.stations = String(++rev);
+    }
+    settings = kept.settings;
+    saveSettings(settings);
+    saveNotes(false); // the notes' revision: the settings fetched again with them (notes/notes.ts)
+  },
+);
 
 /** Identify a note's song: Shazam's title; not found (or failed), the
  * station's title (the program); none either, "unknown", the title for
@@ -382,7 +291,7 @@ async function identify(id: string, preset: number) {
   note.heard = heard;
   if (title && notes.some(n => n !== note && n.station === note.station && [n.title, n.identified].includes(title))) {
     notes = notes.filter(n => n !== note); // a song noted already: once
-    removedIds.add(note.id);
+    unsent.removed.add(note.id);
   } else if (title) {
     note.title = title;
     if (heard) note.show = heard;
@@ -391,44 +300,8 @@ async function identify(id: string, preset: number) {
   } else {
     note.status = "unknown";
   }
-  changedIds.add(note.id);
+  unsent.notes.add(note.id);
   saveNotes();
-}
-
-/** A clip of a stream: read for CLIP_MS (a separate download, the <audio>
- * plays on), decoded, as 16 kHz mono s16le PCM. Throws when the stream lets
- * no page read it (no CORS) or does not decode. */
-async function recordClip(url: string): Promise<Uint8Array<ArrayBuffer>> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), CLIP_MS);
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  let size = 0;
-  try {
-    const reader = (await fetch(url, {signal: abort.signal, cache: "no-store"})).body!.getReader();
-    while (size < CLIP_BYTES) {
-      const {done, value} = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      size += value.length;
-    }
-  } catch (error) {
-    if (!abort.signal.aborted || !size) throw error; // aborted: long enough
-  } finally {
-    clearTimeout(timer);
-    abort.abort(); // a live stream: stop reading it
-  }
-  const decoded = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await new Blob(chunks).arrayBuffer());
-  // resampled and mixed down to one channel, by rendering it
-  const length = Math.floor(Math.min(decoded.duration, CLIP_S) * RATE);
-  const context = new OfflineAudioContext(1, length, RATE);
-  const source = context.createBufferSource();
-  source.buffer = decoded;
-  source.connect(context.destination);
-  source.start();
-  const samples = (await context.startRendering()).getChannelData(0);
-  const pcm = new DataView(new ArrayBuffer(samples.length * 2));
-  samples.forEach((x, i) => pcm.setInt16(i * 2, Math.max(-1, Math.min(1, x)) * 0x7fff, true));
-  return new Uint8Array(pcm.buffer);
 }
 
 // the same functions as the real API, or this does not compile

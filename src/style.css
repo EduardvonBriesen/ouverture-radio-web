@@ -2,7 +2,7 @@
    display, the keys as icons, the station list and a dot-matrix globe in the
    rest below the list, in square yellow-green pixels. One screen high; only the list scrolls. */
 
-/* the display's 5x7 dots as a font (tools/make-radio-web-font.py): a dot is
+/* the display's 5x7 dots as a font (tools/make-font.py): a dot is
    1/8 em, a character 6 dots wide, a line 8 */
 @font-face {
   font-family: "Dot5x7";
@@ -326,7 +326,7 @@ button.pressed {
 .globe {
   display: block;
   width: 100%;
-  /* below the GLOBE, INFO and NOTES keys' line (a line and a dot: their
+  /* below the GLOBE, INFO, NOTES and SETUP keys' line (a line and a dot: their
      padding, less the dot they rise), its top there (globe.ts); whole dots */
   height: calc(100% - 1.5em - var(--pitch));
   height: round(down, calc(100% - 1.5em - var(--pitch)), var(--pitch));
@@ -352,16 +352,17 @@ button.pressed {
     height: 100lvh !important;
     overscroll-behavior: none;
   }
-  /* INFO and NOTES end under Safari's bars: room after their end to scroll it
-     up into view (the bars' height, and the home bar's) */
+  /* INFO, NOTES and SETUP end under Safari's bars: room after their end to
+     scroll it up into view (the bars' height, and the home bar's) */
   .info-body,
-  .notes-list {
+  .notes-list,
+  .setup-body {
     padding-bottom: calc(100lvh - var(--screen-h, 100dvh) + env(safe-area-inset-bottom) + 1.5em);
   }
   body {
     padding-top: env(safe-area-inset-top);
   } /* clear of the notch, no more */
-  /* the globe's view past it (INFO and NOTES scroll: their end on the screen) */
+  /* the globe's view past it (INFO, NOTES and SETUP scroll: their end on the screen) */
   html[data-view="globe"],
   html[data-view="globe"] body {
     height: calc(100lvh + 25vh) !important;
@@ -626,7 +627,7 @@ button.pressed {
   font: inherit;
   -webkit-appearance: none;
   appearance: none;
-  caret-color: transparent; /* the caret is the display's block (js/caret.js) */
+  caret-color: transparent; /* the caret is the display's block (ui/Caret.tsx) */
   /* the mouse: an I-beam of dots, as the font's (5x7, a dot 2 px) */
   cursor:
     url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14' fill='%23b4e45a'><rect x='0' y='0' width='2' height='2'/><rect x='2' y='0' width='2' height='2'/><rect x='6' y='0' width='2' height='2'/><rect x='8' y='0' width='2' height='2'/><rect x='4' y='2' width='2' height='2'/><rect x='4' y='4' width='2' height='2'/><rect x='4' y='6' width='2' height='2'/><rect x='4' y='8' width='2' height='2'/><rect x='4' y='10' width='2' height='2'/><rect x='0' y='12' width='2' height='2'/><rect x='2' y='12' width='2' height='2'/><rect x='6' y='12' width='2' height='2'/><rect x='8' y='12' width='2' height='2'/></svg>")
@@ -691,7 +692,7 @@ button.pressed {
 }
 
 /* a note: its whole text, on as many lines as it takes, broken at any
-   character so it stays on the grid of characters (js/caret.js) */
+   character so it stays on the grid of characters (ui/Caret.tsx) */
 textarea.note-text {
   color: var(--dim); /* grey; typed in, as the rest of the text (:focus) */
   resize: none;
@@ -709,8 +710,8 @@ textarea.note-text {
   color: var(--dim);
 }
 
-/* the setup (notes/Setup.tsx): a line each, the service chosen lit; the
-   account (notes/Account.tsx) below: signed in, the email and SIGN OUT; else
+/* the setup (setup/Setup.tsx): a line each, the service chosen lit; the
+   account (setup/Account.tsx) below: signed in, the email and SIGN OUT; else
    the email and password, a line each */
 .setup-body,
 .account {

@@ -1,0 +1,123 @@
+// The browser build's account (browser.ts keeps the notes, favorites and
+// settings in this browser): signed in (Netlify Identity, setup/Account.tsx),
+// what changed here (the notes changed and removed, the stations starred or
+// not, the settings) goes to the user's (netlify/functions/account.mts), and
+// theirs comes back: the same on every device. Kept until sent (offline, the
+// page left).
+
+import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
+import {combine, starred, type Changes, type Book} from "../lib/sync";
+import {load} from "../lib/stored";
+import type {Note, Settings} from "../types";
+
+const CHANGED_KEY = "radio-web-notes-changed";
+const REMOVED_KEY = "radio-web-notes-removed";
+const STARRED_KEY = "radio-web-favorites-changed";
+const SETTINGS_CHANGED_KEY = "radio-web-settings-changed";
+
+/** What this browser keeps (browser.ts). */
+export interface Local {
+  notes: Note[];
+  favorites: Set<string>;
+  settings: Settings;
+}
+
+/** What changed here and is not sent yet; browser.ts adds to it, keepUnsent() keeps it. */
+export const unsent = {
+  notes: new Set<string>(load<string[]>(CHANGED_KEY, [])), // the ids of the notes changed
+  removed: new Set<string>(load<string[]>(REMOVED_KEY, [])),
+  starred: load<Record<string, boolean>>(STARRED_KEY, {}),
+  settings: load<Settings>(SETTINGS_CHANGED_KEY, {}),
+};
+
+/** What is not sent yet, kept for when it can be. */
+export function keepUnsent() {
+  localStorage.setItem(CHANGED_KEY, JSON.stringify([...unsent.notes]));
+  localStorage.setItem(REMOVED_KEY, JSON.stringify([...unsent.removed]));
+  localStorage.setItem(STARRED_KEY, JSON.stringify(unsent.starred));
+  localStorage.setItem(SETTINGS_CHANGED_KEY, JSON.stringify(unsent.settings));
+}
+
+let local: () => Local = () => ({notes: [], favorites: new Set(), settings: {}});
+let take: (kept: Local) => void = () => {};
+let signedIn = false;
+let syncing = false,
+  again = false;
+
+/** What changed here to the user's, and theirs back with what changed here
+ * meanwhile, to `take`. One at a time; a change meanwhile, again after. Failed
+ * (offline), the changes stay to go with the next. Signed out: nothing. */
+export async function sync() {
+  if (!signedIn) return;
+  if (syncing) return void (again = true);
+  syncing = true;
+  const sent = local().notes.filter(n => unsent.notes.has(n.id));
+  const sentAs = new Map(sent.map(n => [n.id, JSON.stringify(n)])); // notes are edited in place
+  const gone = [...unsent.removed];
+  const stars = {...unsent.starred},
+    chosen = {...unsent.settings};
+  const body: Changes = {notes: sent, removed: gone, favorites: stars, settings: chosen};
+  const put = () => fetch("api/account", {method: "PUT", body: JSON.stringify(body)});
+  try {
+    let response = await put();
+    if (response.status === 401 && (await refreshSession().catch(() => null))) response = await put(); // the token had expired (a phone asleep)
+    if (response.ok) {
+      const book: Book = await response.json();
+      // what was sent is kept there; what changed meanwhile goes next
+      const {notes} = local();
+      for (const n of notes) if (sentAs.get(n.id) === JSON.stringify(n)) unsent.notes.delete(n.id);
+      for (const id of gone) unsent.removed.delete(id);
+      for (const [name, on] of Object.entries(stars)) if (unsent.starred[name] === on) delete unsent.starred[name];
+      for (const [key, value] of Object.entries(chosen) as [keyof Settings, string][])
+        if (unsent.settings[key] === value) delete unsent.settings[key];
+      keepUnsent();
+      take({
+        notes: combine(
+          book.notes,
+          notes.filter(n => unsent.notes.has(n.id)),
+          [...book.removed, ...unsent.removed],
+        ),
+        favorites: new Set(starred(book.favorites, unsent.starred)),
+        settings: {...book.settings, ...unsent.settings},
+      });
+    } else console.warn("account: HTTP", response.status);
+  } catch (error) {
+    console.warn("account:", error);
+  }
+  syncing = false;
+  if (again) {
+    again = false;
+    void sync();
+  }
+}
+
+// signed in: this browser's notes and favorites join the user's, its settings
+// (if chosen) over theirs; signed out, they stay here
+async function signIn(user: unknown) {
+  if (signedIn === !!user) return;
+  signedIn = !!user;
+  if (!user) return;
+  const {notes, favorites, settings} = local();
+  for (const n of notes) unsent.notes.add(n.id);
+  for (const name of favorites) unsent.starred[name] = true;
+  Object.assign(unsent.settings, settings);
+  keepUnsent();
+  await sync();
+}
+
+/** Signed in, kept in step with the user's: `get` what this browser keeps,
+ * `put` the user's (with what changed here meanwhile) when it comes. */
+export function startAccount(get: () => Local, put: (kept: Local) => void) {
+  local = get;
+  take = put;
+  onAuthChange((_event, user) => void signIn(user));
+  // the link in a new account's email lands here (#confirmation_token=...): signed in
+  void handleAuthCallback()
+    .catch(error => console.warn("sign in:", error))
+    .then(getUser)
+    .then(signIn);
+  // back on the page: what the other devices changed meanwhile
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void sync();
+  });
+}

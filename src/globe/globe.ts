@@ -36,7 +36,7 @@
 // it has (swiped to, or a station's): it spins about its own axis. A pinch (ctrlKey) is left to the browser.
 //
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
-// tools/make-radio-web-assets.py).
+// tools/make-globe-assets.py).
 
 import {screenGrid} from "../display/matrix";
 import {GlobeIcon} from "./favicon";

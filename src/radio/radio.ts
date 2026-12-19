@@ -279,7 +279,7 @@ export function playRandom() {
   choose(p);
 }
 
-/** Make a station a favorite, or no longer; shown at once, kept on the Pi. */
+/** Make a station a favorite, or no longer; shown at once, kept by the API. */
 export function toggleFavorite(p: number) {
   const station = stationOf(p);
   if (!station || !stations) return;

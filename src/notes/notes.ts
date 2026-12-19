@@ -4,7 +4,7 @@
 
 import {changeNotes, changeSettings, fetchNotes, fetchSettings} from "@api";
 import {flashText, showMessage} from "../radio/radio";
-import {loadSettings} from "../lib/settings";
+import {loadSettings} from "../lib/stored";
 import {store} from "../lib/store";
 import {findNoted, fold, looksLikeSong, pad, withoutStation} from "../lib/text";
 import type {Note, Service, Song} from "../types";
@@ -13,8 +13,6 @@ const FOUND_MS = 8000; // a song identified: its title on the display
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 // a note's text, or its title (the browser build): beo-radio-web edits only the note
 export const EDIT_TITLES = import.meta.env.MODE !== "pi";
-// signing in, for the notes on every device (the browser build: on the Pi they are already)
-export const ACCOUNTS = import.meta.env.MODE !== "pi";
 
 export const notes = store({
   list: [] as Note[], // the songs noted, newest first (/api/notes)
@@ -57,7 +55,7 @@ async function loadNotes(rev: string | null) {
   }
 }
 
-/** The notes from the Pi (null: the change failed). */
+/** The notes from the API (null: the change failed). */
 function setNotes(list: Note[] | null) {
   if (!list) return showMessage("notes not saved");
   // a song identified since, Shazam's title not the station's: on the

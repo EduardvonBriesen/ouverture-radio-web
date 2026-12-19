@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Signed in, the browser build sends the notes, favorites and settings changed
+// The account (account.ts, through browser.ts): signed in, the browser build sends the notes, favorites and settings changed
 // here and takes every device's back.
 
 import {expect, test, vi} from "vite-plus/test";

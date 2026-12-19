@@ -1,5 +1,5 @@
 // A station's star: pressed for a favorite; a press makes it one, or no
-// longer (kept on the Pi). Named for its station, the state in aria-pressed.
+// longer (kept on the Pi; in the browser build in the browser, and signed in for the user). Named for its station, the state in aria-pressed.
 
 import {toggleFavorite} from "../radio/radio";
 import type {Station} from "../types";

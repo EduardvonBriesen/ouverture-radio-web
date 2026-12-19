@@ -15,8 +15,8 @@
 
 Usage:
   curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson
-  python3 tools/make-radio-web-assets.py ne_110m_land.geojson
-  python3 tools/make-radio-web-assets.py public/land.bin   # icons only
+  python3 tools/make-globe-assets.py ne_110m_land.geojson
+  python3 tools/make-globe-assets.py public/land.bin   # icons only
 
 Needs Pillow (python3-pil).
 """
@@ -148,7 +148,7 @@ def favicon(grid):
             rows.append("  " + "".join(dots))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ICON_SIZE} {ICON_SIZE}" '
             'shape-rendering="crispEdges">\n'
-            '  <!-- a dot-matrix globe; made by tools/make-radio-web-assets.py -->\n'
+            '  <!-- a dot-matrix globe; made by tools/make-globe-assets.py -->\n'
             f'  <rect width="{ICON_SIZE}" height="{ICON_SIZE}" rx="6" fill="#000" '
             'shape-rendering="auto"/>\n'
             + "\n".join(rows) + "\n</svg>\n")

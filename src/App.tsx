@@ -9,7 +9,7 @@ import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
 import type {Explored} from "./globe/globe";
 import {NoteList} from "./notes/NoteList";
-import {Setup} from "./notes/Setup";
+import {Setup} from "./setup/Setup";
 import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
 import {RadioKeys} from "./radio/RadioKeys";
@@ -107,7 +107,7 @@ export function App() {
     p => globe.current?.artwork(p) ?? "",
   );
   useEvent(document, "keydown", onKeydown);
-  // the station list, INFO and NOTES scrolled: their text still on the grid of dots
+  // the station list, INFO, NOTES and SETUP scrolled: their text still on the grid of dots
   useEvent(
     document,
     "scroll",

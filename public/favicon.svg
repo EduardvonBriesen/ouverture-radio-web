@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
-  <!-- a dot-matrix globe; made by tools/make-radio-web-assets.py -->
+  <!-- a dot-matrix globe; made by tools/make-globe-assets.py -->
   <rect width="32" height="32" rx="6" fill="#000" shape-rendering="auto"/>
   <rect x="10" y="1" width="2" height="2" fill="#b4e45a"/><rect x="13" y="1" width="2" height="2" fill="#b4e45a"/><rect x="16" y="1" width="2" height="2" fill="#1a240c"/><rect x="19" y="1" width="2" height="2" fill="#b4e45a"/>
   <rect x="4" y="4" width="2" height="2" fill="#b4e45a"/><rect x="7" y="4" width="2" height="2" fill="#b4e45a"/><rect x="10" y="4" width="2" height="2" fill="#b4e45a"/><rect x="13" y="4" width="2" height="2" fill="#1a240c"/><rect x="16" y="4" width="2" height="2" fill="#1a240c"/><rect x="19" y="4" width="2" height="2" fill="#b4e45a"/><rect x="22" y="4" width="2" height="2" fill="#b4e45a"/><rect x="25" y="4" width="2" height="2" fill="#b4e45a"/>

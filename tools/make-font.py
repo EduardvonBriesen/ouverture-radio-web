@@ -12,7 +12,7 @@ that a dot is a whole number of screen pixels. Each character is 6 dots wide
 (5 and a blank column); a line is 8 dots high (7 and a blank row).
 
 Usage:
-  python3 tools/make-radio-web-font.py
+  python3 tools/make-font.py
 
 Needs fontTools (pip install fonttools).
 """
