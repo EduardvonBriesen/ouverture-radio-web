@@ -16,17 +16,17 @@ vi.mock("@netlify/identity", () => ({
 
 test("wrong fields lit with their error, nothing sent; right, signed in", async () => {
   render(<Account />);
-  const email = screen.getByPlaceholderText("EMAIL");
+  const email = screen.getByPlaceholderText("email");
   fireEvent.input(email, {target: {value: "not-an-email"}});
   fireEvent.click(screen.getByText("SIGN IN"));
   await waitFor(() => expect(email.getAttribute("aria-invalid")).toBe("true"));
-  expect(screen.getByText("NOT AN EMAIL ADDRESS")).toBeTruthy();
-  expect(screen.getByPlaceholderText("PASSWORD").getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByText("not an email address")).toBeTruthy();
+  expect(screen.getByPlaceholderText("password").getAttribute("aria-invalid")).toBe("true");
   expect(login).not.toHaveBeenCalled();
 
   fireEvent.input(email, {target: {value: "me@example.com"}});
   await waitFor(() => expect(email.getAttribute("aria-invalid")).toBe("false"));
-  fireEvent.input(screen.getByPlaceholderText("PASSWORD"), {target: {value: "secret"}});
+  fireEvent.input(screen.getByPlaceholderText("password"), {target: {value: "secret"}});
   fireEvent.click(screen.getByText("SIGN IN"));
   await waitFor(() => expect(login).toHaveBeenCalledWith("me@example.com", "secret"));
 });

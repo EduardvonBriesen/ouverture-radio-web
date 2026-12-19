@@ -96,8 +96,8 @@ export function editNote(id: string, key: "title" | "note", typed: string) {
 // the streaming services a song noted opens in: their names, a song searched
 // for (Spotify searches only with a login: its search)
 export const STREAMING: Record<Service, {name: string; title: string; search: (term: string) => string}> = {
-  apple: {name: "APPLE MUSIC", title: "Apple Music", search: term => `https://music.apple.com/search?term=${term}`},
-  spotify: {name: "SPOTIFY", title: "Spotify", search: term => `https://open.spotify.com/search/${term}`},
+  apple: {name: "apple music", title: "Apple Music", search: term => `https://music.apple.com/search?term=${term}`},
+  spotify: {name: "spotify", title: "Spotify", search: term => `https://open.spotify.com/search/${term}`},
 };
 
 /** The streaming service the songs open in, from now on: the first one chosen. */

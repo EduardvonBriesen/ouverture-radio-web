@@ -14,8 +14,8 @@ import {Key} from "../ui/Key";
 // a function, not a constant: made at the top, the Pi's build would keep it (and Zod)
 const schema = () =>
   z.object({
-    email: z.email("NOT AN EMAIL ADDRESS"),
-    password: z.string().check(z.minLength(1, "THE PASSWORD, PLEASE")),
+    email: z.email("not an email address"),
+    password: z.string().check(z.minLength(1, "the password, please")),
   });
 
 /** A field's first error, or "". */
@@ -40,12 +40,12 @@ export function Account() {
         if (meta.up) {
           const created = await signup(email, password);
           if (!created.confirmedAt)
-            setMessage({text: "CONFIRM WITH THE LINK IN YOUR EMAIL, THEN SIGN IN", error: false});
+            setMessage({text: "confirm with the link in your email, then sign in", error: false});
         } else {
           await login(email, password);
         }
       } catch (error) {
-        setMessage({text: String(error instanceof Error ? error.message : error).toUpperCase(), error: true});
+        setMessage({text: String(error instanceof Error ? error.message : error).toLowerCase(), error: true});
       }
     },
   });
@@ -75,7 +75,7 @@ export function Account() {
               id="account-email"
               type="text"
               inputmode="email"
-              placeholder="EMAIL"
+              placeholder="email"
               autocomplete="email"
               autocapitalize="off"
               spellcheck={false}
@@ -98,7 +98,7 @@ export function Account() {
               class="note-text"
               id="account-password"
               type="password"
-              placeholder="PASSWORD"
+              placeholder="password"
               autocomplete="current-password"
               value={field.state.value}
               onInput={e => field.handleChange(e.currentTarget.value)}

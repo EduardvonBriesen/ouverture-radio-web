@@ -29,7 +29,7 @@ export function NoteList(props: HTMLAttributes<HTMLElement>) {
           type="search"
           id="notes-search"
           class="note-text"
-          placeholder="SEARCH"
+          placeholder="search"
           autocomplete="off"
           spellcheck={false}
           enterkeyhint="search"

@@ -537,6 +537,11 @@ button.pressed {
   text-transform: uppercase;
 }
 
+/* what is typed in capitals, the placeholder as the others: lower case */
+#notes-search::placeholder {
+  text-transform: none;
+}
+
 #notes-search::-webkit-search-decoration,
 #notes-search::-webkit-search-cancel-button {
   -webkit-appearance: none;
