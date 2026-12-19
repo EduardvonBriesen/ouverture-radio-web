@@ -26,7 +26,7 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
   return (
     <section id="info" class="info" {...props}>
       <p class="info-name">
-        <span>{station ? `${pad(station.preset)}  ${station.name}` : "NO STATION"}</span>
+        <span>{station ? `${pad(station.preset)} ${station.name}` : "NO STATION"}</span>
         <FavStar station={station} />
       </p>
       <div class="info-body" ref={body}>

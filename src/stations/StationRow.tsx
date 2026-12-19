@@ -34,7 +34,7 @@ export function StationRow({station}: {station: Station}) {
         }}
       >
         <span class="name">
-          <span class="num">{`${pad(station.preset)}  `}</span>
+          <span class="num">{`${pad(station.preset)} `}</span>
           {station.name}
         </span>
         <span class="city">{station.city}</span>
