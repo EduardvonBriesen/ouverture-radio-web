@@ -4,7 +4,7 @@
 // A line when none is shown, and messages over its end.
 
 import {useEffect, useRef} from "preact/hooks";
-import {emptyText, page, passes, preset, preview, radio, scrollToStation, typedPreset} from "../radio/radio";
+import {emptyText, page, passes, preview, scrollToStation, typedPreset} from "../radio/radio";
 import {StationRow} from "./StationRow";
 
 const EDGE_PX = 40; // the mouse this near the list's top or bottom scrolls it
@@ -17,7 +17,6 @@ export function StationList() {
   const list = useRef<HTMLOListElement>(null);
   const stations = page.state?.stations ?? [];
   const typed = typedPreset();
-  const playing = radio() ? preset() : null;
 
   // a station typed is shown as one hovered: brought into view
   useEffect(() => {
@@ -94,21 +93,9 @@ export function StationList() {
           if (e.pointerType === "mouse") preview(null);
         }}
       >
-        {stations.map(station => {
-          const explored = page.explore?.preset === station.preset;
-          return (
-            <StationRow
-              key={station.preset}
-              station={station}
-              hidden={!passes(station)}
-              selected={playing === station.preset}
-              typed={typed === station.preset}
-              pointed={page.pointedPreset === station.preset}
-              explored={explored}
-              locked={explored && Boolean(page.explore?.locked)}
-            />
-          );
-        })}
+        {stations.map(station => (
+          <StationRow key={station.preset} station={station} />
+        ))}
       </ol>
       <p id="stations-empty" class="stations-empty" hidden={!page.state || stations.some(passes)}>
         {emptyText()}

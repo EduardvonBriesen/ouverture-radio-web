@@ -1,25 +1,29 @@
 // A station's row: its key (number, name, city), lit as it is shown
 // elsewhere (playing, typed, pointed at or explored on the globe, locked
-// there), and its star. Not a Key: hovered, the display shows the station.
+// there), and its star; hidden when the filters leave it out. Not a Key:
+// hovered, the display shows the station.
 
 import {pad} from "../lib/text";
-import {onStation} from "../radio/radio";
+import {onStation, page, passes, preset, radio, typedPreset} from "../radio/radio";
 import type {Station} from "../types";
 import {usePress} from "../ui/press";
 import {FavStar} from "./FavStar";
 
-type Lit = {selected: boolean; typed: boolean; pointed: boolean; explored: boolean; locked: boolean};
-
-export function StationRow({station, hidden, ...lit}: {station: Station; hidden: boolean} & Lit) {
+export function StationRow({station}: {station: Station}) {
   const [pressed, press] = usePress();
-  const classes = [
-    "station",
-    ...Object.entries({...lit, pressed})
-      .filter(([, on]) => on)
-      .map(([name]) => name),
-  ];
+  const p = station.preset;
+  const explored = page.explore?.preset === p;
+  const lit = {
+    selected: radio() && preset() === p,
+    typed: typedPreset() === p,
+    pointed: page.pointedPreset === p,
+    explored,
+    locked: explored && Boolean(page.explore?.locked),
+    pressed,
+  };
+  const classes = ["station", ...Object.keys(lit).filter(name => lit[name as keyof typeof lit])];
   return (
-    <li hidden={hidden}>
+    <li hidden={!passes(station)}>
       <button
         type="button"
         class={classes.join(" ")}
