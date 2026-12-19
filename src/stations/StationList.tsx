@@ -24,7 +24,10 @@ export function StationList() {
   }, [typed]);
   useEffect(() => {
     const p = page.scrollTo?.preset;
-    if (p != null) list.current!.querySelector(`.station[data-preset="${p}"]`)?.scrollIntoView({block: "nearest"});
+    // scrolled there, not a jump (at once if the system asks for less motion)
+    const behavior = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    if (p != null)
+      list.current!.querySelector(`.station[data-preset="${p}"]`)?.scrollIntoView({block: "nearest", behavior});
   }, [page.scrollTo]);
   // the filters changed: from the top
   useEffect(() => {

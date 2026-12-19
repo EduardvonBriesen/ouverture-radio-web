@@ -1,6 +1,6 @@
 // A station's row: its key (number, name, city), lit as it is shown
-// elsewhere (playing, typed, pointed at or explored on the globe, locked
-// there), and its star; hidden when the filters leave it out. Not a Key:
+// elsewhere (playing, typed, hovered (a note's station too), pointed at or
+// explored on the globe, locked there), and its star; hidden when the filters leave it out. Not a Key:
 // hovered, the display shows the station.
 
 import {pad} from "../lib/text";
@@ -16,6 +16,7 @@ export function StationRow({station}: {station: Station}) {
   const lit = {
     selected: selectedPreset() === p,
     typed: typedPreset() === p,
+    hovered: page.hoveredPreset === p,
     pointed: page.pointedPreset === p,
     explored,
     locked: explored && Boolean(page.explore?.locked),

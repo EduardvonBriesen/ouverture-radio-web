@@ -16,6 +16,7 @@ vi.mock("@api", () => api);
 
 const {NoteItem} = await import("./NoteItem");
 const {notes} = await import("./notes");
+const {page} = await import("../radio/radio");
 const note: Note = {
   id: "a",
   time: "2026-12-18T15:15:00Z",
@@ -66,4 +67,15 @@ test("what is typed stays when the page renders again; a new title from the Pi c
   expect(title.value).toBe("Bonobo - Ker");
   rerender(<NoteItem note={{...note, title: "Bonobo - Cirrus"}} hidden={false} />);
   expect(title.value).toBe("Bonobo - Cirrus");
+});
+
+test("its station hovered: shown as one hovered in the list, no longer when left", () => {
+  page.state = {stations: [{preset: 6, name: "FIP"}]} as typeof page.state;
+  render(<NoteItem note={note} hidden={false} />);
+  const station = screen.getByRole("button", {name: "Play FIP"});
+  fireEvent.pointerEnter(station, {pointerType: "touch"});
+  expect(page.hoveredPreset).toBe(6);
+  fireEvent.pointerLeave(station, {pointerType: "touch"});
+  expect(page.hoveredPreset).toBeNull();
+  page.state = null;
 });

@@ -357,6 +357,15 @@ let previewEnded: number | null = null; // the station last previewed, till the 
 /** None chosen: nothing plays or tunes, or only a preview. */
 export const noneChosen = () => page.previewing != null || !(page.state?.playing || page.pending);
 
+/** A station hovered or focused outside the list (a note's station), as in it:
+ * shown (the display, the globe, the info; lit in the list, brought into view
+ * there, as one pointed at on the globe) and, by a mouse, previewed; null: left. */
+export function hoverStation(p: number | null, mouse: boolean) {
+  page.hoveredPreset = p;
+  if (mouse) preview(p);
+  if (p != null) scrollToStation(p);
+}
+
 /** The station pointed at plays while none is chosen; pointed at none, the
  * radio goes back to how it was. Only after a click or key on the page:
  * browsers play nothing before. */

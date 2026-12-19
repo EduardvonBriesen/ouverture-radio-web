@@ -6,9 +6,10 @@
 
 import {Fragment, type TargetedKeyboardEvent, type TargetedMouseEvent} from "preact";
 import {useLayoutEffect, useRef} from "preact/hooks";
-import {choose, page} from "../radio/radio";
+import {choose, hoverStation, page} from "../radio/radio";
 import {SERVICES, type Note, type Service} from "../types";
 import {Key} from "../ui/Key";
+import {usePress} from "../ui/press";
 import {
   EDIT_TITLES,
   STREAMING,
@@ -64,6 +65,7 @@ export function NoteItem({note, hidden}: {note: Note; hidden: boolean}) {
   const title = useValue<HTMLInputElement>(note.title);
   const text = useValue<HTMLTextAreaElement>(noteText(note, "note"));
   const preset = page.state?.stations.find(s => s.name === note.station)?.preset;
+  const [pressed, press] = usePress();
   const identifying = note.status === "identifying";
   useLayoutEffect(() => {
     // measured only while shown
@@ -114,12 +116,22 @@ export function NoteItem({note, hidden}: {note: Note; hidden: boolean}) {
           <>
             {" on "}
             {preset != null ? (
-              <Key
-                class="note-station"
-                text={note.station}
+              // not a Key, as a station's row: hovered, the display shows the station
+              <button
+                type="button"
+                class={pressed ? "note-station pressed" : "note-station"}
                 aria-label={`Play ${note.station}`}
-                onClick={() => choose(preset)}
-              />
+                onClick={() => {
+                  press();
+                  choose(preset);
+                }}
+                onPointerEnter={e => hoverStation(preset, e.pointerType === "mouse")}
+                onPointerLeave={e => hoverStation(null, e.pointerType === "mouse")}
+                onFocus={() => hoverStation(preset, false)}
+                onBlur={() => hoverStation(null, false)}
+              >
+                {note.station}
+              </button>
             ) : (
               <span class="note-station">{note.station}</span>
             )}

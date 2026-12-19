@@ -291,7 +291,9 @@ button.pressed {
 .station.explored,
 .station.explored .city,
 .station.pointed,
-.station.pointed .city {
+.station.pointed .city,
+.station.hovered,
+.station.hovered .city {
   color: var(--lcd);
 }
 
