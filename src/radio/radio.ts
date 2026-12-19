@@ -52,6 +52,7 @@ export const page = store({
   hoveredPreset: null as number | null, // the station hovered or focused in the list
   pointedPreset: null as number | null, // the station the mouse points at on the globe
   previewing: null as number | null, // playing as the mouse points at it, not chosen
+  scrollTo: null as {preset: number} | null, // a row to bring into view (StationList): new each time
   view: viewFromHash(),
   continent:
     CONTINENTS.find(([, label]) => label.toLowerCase() === (params.get("continent") ?? "").toLowerCase())?.[0] ?? "",
@@ -220,9 +221,9 @@ export function choose(p: number) {
   void send(`play ${p}`);
 }
 
-/** The station's row brought into view in the list. */
+/** The station's row brought into view in the list (StationList does). */
 export function scrollToStation(p: number) {
-  document.querySelector(`.station[data-preset="${p}"]`)?.scrollIntoView({block: "nearest"});
+  page.scrollTo = {preset: p};
 }
 
 /** Tune to a random station of those the list shows (the filters let

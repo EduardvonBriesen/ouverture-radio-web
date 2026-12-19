@@ -23,6 +23,10 @@ export function StationList() {
   useEffect(() => {
     if (typed != null) scrollToStation(typed);
   }, [typed]);
+  useEffect(() => {
+    const p = page.scrollTo?.preset;
+    if (p != null) list.current!.querySelector(`.station[data-preset="${p}"]`)?.scrollIntoView({block: "nearest"});
+  }, [page.scrollTo]);
   // the filters changed: from the top
   useEffect(() => {
     list.current!.scrollTop = 0;

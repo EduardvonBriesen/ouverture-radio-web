@@ -98,6 +98,7 @@ test("random: one the filters let through, and the filters in the address", asyn
   expect(location.search).toBe("?fav=1");
   radio.playRandom();
   expect(api.sendCommand).toHaveBeenCalledWith("play 1"); // the only favorite
+  expect(radio.page.scrollTo).toEqual({preset: 1}); // its row brought into view
 });
 
 test("the stations failed: asked again, shown once they come", async () => {
