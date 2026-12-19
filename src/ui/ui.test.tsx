@@ -14,9 +14,9 @@ import {Tabs} from "./Tabs";
 
 afterEach(cleanup);
 
-test("Key: its word on the display while focused, pressed when clicked", async () => {
+test("Key: its text on the display while focused (not its label), pressed when clicked", async () => {
   const onclick = vi.fn();
-  render(<Key text="VOL-" aria-label="VOL-: volume down" word="VOL-" onClick={onclick} />);
+  render(<Key text="VOL-" aria-label="VOL-: volume down" onClick={onclick} />);
   const key = screen.getByRole("button", {name: "VOL-: volume down"});
   await act(() => key.focus());
   expect(hint.word).toBe("VOL-");
@@ -25,6 +25,12 @@ test("Key: its word on the display while focused, pressed when clicked", async (
   expect(key.classList.contains("pressed")).toBe(true);
   await act(() => key.blur());
   expect(hint.word).toBe("");
+});
+
+test("Key: a shorthand spelled out on the display", async () => {
+  render(<Key text="EU" spelledOut="Europe" aria-label="EU: Europe" />);
+  await act(() => screen.getByRole("button", {name: "EU: Europe"}).focus());
+  expect(hint.word).toBe("EUROPE");
 });
 
 test("Key: clicked with the mouse (focused, not shown so): its word gone as the mouse leaves", async () => {

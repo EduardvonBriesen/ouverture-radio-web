@@ -13,7 +13,7 @@ export function FavStar({station}: {station: Station | undefined}) {
       hidden={!station}
       aria-label={`Favorite: ${station?.name ?? ""}`}
       aria-pressed={Boolean(station?.favorite)}
-      word={station?.favorite ? "Unfavorite" : "Favorite"}
+      spelledOut={station?.favorite ? "Unfavorite" : "Favorite"}
       onClick={() => {
         if (station) toggleFavorite(station.preset);
       }}

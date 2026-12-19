@@ -1,6 +1,6 @@
-// A key: a button of the page's font, solid a moment when pressed, and
-// what it does (its word, else its label, else its text) on the display
-// while it is hovered or focused. Any button attribute passes through.
+// A key: a button of the page's font, solid a moment when pressed, and its
+// text on the display while it is hovered or focused (a shorthand's, such as
+// EU or *, spelled out). Any button attribute passes through.
 
 import type {ButtonHTMLAttributes} from "preact";
 import {useEffect, useState} from "preact/hooks";
@@ -10,14 +10,14 @@ import {usePress} from "./press";
 export type KeyProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "class"> & {
   /** what the key shows */
   text: string;
-  /** what it does, in a word, on the display (default: its label, else its text) */
-  word?: string;
+  /** a shorthand text spelled out, on the display in its place (EU: Europe) */
+  spelledOut?: string;
   class?: string;
 };
 
 export function Key({
   text,
-  word,
+  spelledOut,
   class: className,
   onClick,
   onPointerEnter,
@@ -29,7 +29,7 @@ export function Key({
   const [pressed, press] = usePress();
   const [pointed, setPointed] = useState(false);
   const [focused, setFocused] = useState(false);
-  const told = (word ?? (rest["aria-label"] as string | undefined) ?? text).toUpperCase();
+  const told = (spelledOut ?? text).toUpperCase();
 
   useEffect(() => {
     if (!pointed && !focused) return;

@@ -16,7 +16,6 @@ vi.mock("@netlify/identity", () => ({
 
 test("wrong fields lit with their error, nothing sent; right, signed in", async () => {
   render(<Account />);
-  fireEvent.click(screen.getByText("SIGN IN"));
   const email = screen.getByPlaceholderText("EMAIL");
   fireEvent.input(email, {target: {value: "not-an-email"}});
   fireEvent.click(screen.getByText("SIGN IN"));

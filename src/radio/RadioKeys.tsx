@@ -13,8 +13,8 @@ export function RadioKeys() {
   return (
     <nav class="keys" aria-label="Radio" ref={justify}>
       <Key id="playpause" data-cmd={cmd} text={cmd === "pause" ? "STOP" : "START"} onClick={() => onKey(cmd)} />
-      <Key data-cmd="voldown" text="VOL-" aria-label="VOL-: volume down" word="VOL-" onClick={() => onKey("voldown")} />
-      <Key data-cmd="volup" text="VOL+" aria-label="VOL+: volume up" word="VOL+" onClick={() => onKey("volup")} />
+      <Key data-cmd="voldown" text="VOL-" aria-label="VOL-: volume down" onClick={() => onKey("voldown")} />
+      <Key data-cmd="volup" text="VOL+" aria-label="VOL+: volume up" onClick={() => onKey("volup")} />
       <Key
         data-cmd="mute"
         id="mute"
@@ -27,7 +27,6 @@ export function RadioKeys() {
         id="note"
         text="NOTE"
         aria-label="Note the song playing"
-        word="Note"
         aria-pressed={Boolean(song && notedNote(song))}
         onClick={() => void toggleNote(song)}
       />

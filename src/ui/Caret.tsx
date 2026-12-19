@@ -45,7 +45,7 @@ export function Caret() {
     }
     const y = lineTop + 2 * dot; // the leading above the 7 rows
     // outside the field (scrolled away in the notes' list): not shown
-    const clip = f.closest(".notes-list, .notes-head")?.getBoundingClientRect() ?? box;
+    const clip = f.closest(".notes-list, .notes-head, .setup-body")?.getBoundingClientRect() ?? box;
     caret.hidden = x < box.left - dot || x > box.right || y < clip.top || y + 7 * dot > clip.bottom;
     Object.assign(caret.style, {
       left: `${x}px`,

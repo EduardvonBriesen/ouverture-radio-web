@@ -15,7 +15,6 @@ export function Filters() {
         <>
           <Key
             text="ALL"
-            word="All"
             aria-label="All continents"
             aria-pressed={page.continent === ""}
             onClick={() => setFilters({continent: ""})}
@@ -25,7 +24,7 @@ export function Filters() {
             <Key
               key={name}
               text={label}
-              word={name.replace(/^(\w)\w* /, "$1.")}
+              spelledOut={name.replace(/^(\w)\w* /, "$1.")}
               aria-label={`${label}: ${name}`}
               aria-pressed={page.continent === name}
               onClick={() => setFilters({continent: name === page.continent ? "" : name})}
@@ -33,9 +32,10 @@ export function Filters() {
           ))}
         </>
       )}
-      <Key text="?" aria-label="Random" onClick={playRandom} />
+      <Key text="?" spelledOut="Random" aria-label="Random" onClick={playRandom} />
       <Key
         text="*"
+        spelledOut="Favorites"
         aria-label="Favorites"
         aria-pressed={page.favoritesOnly}
         onClick={() => setFilters({favoritesOnly: !page.favoritesOnly})}

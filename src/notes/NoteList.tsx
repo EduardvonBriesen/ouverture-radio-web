@@ -4,9 +4,8 @@
 
 import type {HTMLAttributes, TargetedKeyboardEvent} from "preact";
 import {useRef} from "preact/hooks";
-import {Account} from "./Account";
 import {NoteItem} from "./NoteItem";
-import {ACCOUNTS, matches, notes} from "./notes";
+import {matches, notes} from "./notes";
 
 /** Escape clears the search, then leaves it; Enter leaves it (not while an
  * input method composes: its Enter picks the characters). */
@@ -51,7 +50,6 @@ export function NoteList(props: HTMLAttributes<HTMLElement>) {
           {notes.list.length ? "No note matches." : "Press NOTE while a song plays to keep it here."}
         </li>
       </ol>
-      {ACCOUNTS && <Account />}
     </section>
   );
 }

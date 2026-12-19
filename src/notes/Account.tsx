@@ -1,7 +1,7 @@
-// Under the notes (the browser build): signed in (Netlify Identity), the notes
+// In the setup (the browser build): signed in (Netlify Identity), the notes
 // are the same on every device signed in (api/browser.ts sends them); the
-// email and SIGN OUT. Signed out, SIGN IN opens the email and password, to
-// sign in or up (a new account: confirmed by the link in its email first).
+// email and SIGN OUT. Signed out, the email and password, to sign in or up
+// (a new account: confirmed by the link in its email first).
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
 // wrong lit red, what is wrong under it.
 
@@ -23,7 +23,6 @@ const errorOf = (field: AnyFieldApi) => (field.state.meta.errors[0] as {message?
 
 export function Account() {
   const [user, setUser] = useState<User | null>(null);
-  const [open, setOpen] = useState(false);
   const [message, setMessage] = useState({text: "", error: false});
   useEffect(() => {
     void getUser().then(setUser);
@@ -44,7 +43,6 @@ export function Account() {
             setMessage({text: "CONFIRM WITH THE LINK IN YOUR EMAIL, THEN SIGN IN", error: false});
         } else {
           await login(email, password);
-          setOpen(false);
         }
       } catch (error) {
         setMessage({text: String(error instanceof Error ? error.message : error).toUpperCase(), error: true});
@@ -54,20 +52,14 @@ export function Account() {
 
   if (user)
     return (
-      <p class="notes-foot">
-        <span class="notes-user">{user.email}</span>
-        <Key text="SIGN OUT" word="Sign out" onClick={() => void logout()} />
-      </p>
-    );
-  if (!open)
-    return (
-      <p class="notes-foot">
-        <Key text="SIGN IN" word="Sign in" onClick={() => setOpen(true)} />
+      <p class="account">
+        <span class="account-user">{user.email}</span>
+        <Key text="SIGN OUT" onClick={() => void logout()} />
       </p>
     );
   return (
     <form
-      class="notes-foot"
+      class="account"
       noValidate
       onSubmit={e => {
         e.preventDefault();
@@ -76,7 +68,7 @@ export function Account() {
     >
       <form.Field name="email">
         {field => (
-          <span class="notes-field">
+          <span class="account-field">
             {/* text, not email: an email field tells no caret's place (ui/Caret.tsx) */}
             <input
               class="note-text"
@@ -93,7 +85,7 @@ export function Account() {
               aria-invalid={!!errorOf(field)}
               aria-describedby="account-email-error"
             />
-            <span class="notes-error" id="account-email-error">
+            <span class="account-error" id="account-email-error">
               {errorOf(field)}
             </span>
           </span>
@@ -101,7 +93,7 @@ export function Account() {
       </form.Field>
       <form.Field name="password">
         {field => (
-          <span class="notes-field">
+          <span class="account-field">
             <input
               class="note-text"
               id="account-password"
@@ -114,7 +106,7 @@ export function Account() {
               aria-invalid={!!errorOf(field)}
               aria-describedby="account-password-error"
             />
-            <span class="notes-error" id="account-password-error">
+            <span class="account-error" id="account-password-error">
               {errorOf(field)}
             </span>
           </span>
@@ -122,10 +114,9 @@ export function Account() {
       </form.Field>
       <span>
         <Key type="submit" text="SIGN IN" />
-        <Key text="SIGN UP" word="Sign up: a new account" onClick={() => void form.handleSubmit({up: true})} />
-        <Key text="CANCEL" onClick={() => setOpen(false)} />
+        <Key text="SIGN UP" onClick={() => void form.handleSubmit({up: true})} />
       </span>
-      <span class={message.error ? "notes-message notes-error" : "notes-message"} role="status">
+      <span class={message.error ? "account-message account-error" : "account-message"} role="status">
         {message.text}
       </span>
     </form>

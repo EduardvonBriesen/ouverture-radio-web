@@ -423,12 +423,14 @@ button.pressed {
    it from the address before the first paint, radio.ts when a key is pressed) */
 .info,
 .notes,
+.setup,
 :root:not([data-view="globe"]) .globe-box .globe {
   display: none;
 }
 
 :root[data-view="info"] .info,
-:root[data-view="notes"] .notes {
+:root[data-view="notes"] .notes,
+:root[data-view="setup"] .setup {
   display: flex;
 }
 
@@ -436,19 +438,22 @@ button.pressed {
    line stays (the station's name; the search), what is below it scrolls by
    itself (city / continent, its own words, its website; the songs) */
 .info,
-.notes {
+.notes,
+.setup {
   flex-direction: column;
   height: 100%;
 }
 
 .info-name,
-.notes-head {
+.notes-head,
+.setup-head {
   flex: none;
   margin: 0 0 1.5em;
 }
 
 .info-body,
-.notes-list {
+.notes-list,
+.setup-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -459,12 +464,14 @@ button.pressed {
 /* scrolled, the content still on whole font dots (--scroll-off: App.tsx) */
 .stations > *,
 .info-body > *,
-.notes-list > * {
+.notes-list > *,
+.setup-body > * {
   translate: 0 var(--scroll-off, 0px);
 }
 
 .info-body::-webkit-scrollbar,
-.notes-list::-webkit-scrollbar {
+.notes-list::-webkit-scrollbar,
+.setup-body::-webkit-scrollbar {
   display: none;
 }
 
@@ -475,10 +482,11 @@ button.pressed {
 /* the name, its star right after it; on the line of the GLOBE, INFO and
    NOTES keys, clear of them */
 .info-name,
-.notes-head {
+.notes-head,
+.setup-head {
   display: flex;
   align-items: baseline;
-  padding-right: 18ch;
+  padding-right: 24ch; /* GLOBE INFO NOTES SETUP: a character between */
   color: var(--lcd);
 }
 
@@ -687,49 +695,60 @@ textarea.note-text {
   color: var(--dim);
 }
 
-/* under the notes (notes/Account.tsx): signed in, the email and SIGN OUT;
-   else SIGN IN, or the email and password, a line each */
-.notes-foot {
-  flex: none;
+/* the setup (notes/Setup.tsx): a line each, the service chosen lit; the
+   account (notes/Account.tsx) below: signed in, the email and SIGN OUT; else
+   the email and password, a line each */
+.setup-body,
+.account {
   display: flex;
   flex-direction: column;
   gap: 0.5em;
-  margin: 1.5em 0 0;
+}
+
+.setup-line,
+.account {
+  margin: 0 0 1.5em;
   color: var(--dim);
 }
 
-.notes-foot span {
+.setup-line,
+.account span {
   display: flex;
-  gap: 2ch;
+  flex-wrap: wrap;
+  gap: 0 2ch;
+}
+
+.setup-line [aria-pressed="true"]:not(:active, .pressed) {
+  color: var(--lcd);
 }
 
 /* a field, what is wrong with it at its right */
-.notes-field .note-text {
+.account-field .note-text {
   flex: 1;
   min-width: 0;
 }
 
-.notes-field .notes-error {
+.account-field .account-error {
   flex: none;
 }
 
-.notes-user {
+.account-user {
   overflow-wrap: anywhere;
 }
 
-.notes-message:empty,
-.notes-error:empty {
+.account-message:empty,
+.account-error:empty {
   display: none;
 }
 
-/* a field wrong (notes/Account.tsx): it and what is wrong, in the globe's red */
+/* a field wrong: it and what is wrong, in the globe's red */
 .note-text[aria-invalid="true"],
 .note-text[aria-invalid="true"]::placeholder,
-.notes-foot .notes-error {
+.account .account-error {
   color: var(--sel);
 }
 
-/* the GLOBE, INFO and NOTES keys: side by side in the top right corner, the view
+/* the GLOBE, INFO, NOTES and SETUP keys: side by side in the top right corner, the view
    shown lit */
 .views {
   position: absolute;

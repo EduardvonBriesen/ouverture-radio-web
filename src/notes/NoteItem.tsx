@@ -9,7 +9,7 @@ import {useLayoutEffect, useRef} from "preact/hooks";
 import {choose, page} from "../radio/radio";
 import type {Note} from "../types";
 import {Key} from "../ui/Key";
-import {EDIT_TITLES, chooseService, editNote, noteText, noteTime, notes, openSong, removeNote} from "./notes";
+import {EDIT_TITLES, SERVICES, chooseService, editNote, noteText, noteTime, notes, openSong, removeNote} from "./notes";
 
 const FIELD_SIZED = CSS.supports("field-sizing", "content");
 
@@ -66,10 +66,11 @@ export function NoteItem({note, hidden}: {note: Note; hidden: boolean}) {
   const term = song ? encodeURIComponent(song.replace(" - ", " ")) : "";
   const services = !song
     ? []
-    : [
-        {id: "apple", name: "apple music", title: "Apple Music", href: `https://music.apple.com/search?term=${term}`},
-        {id: "spotify", name: "spotify", title: "Spotify", href: `https://open.spotify.com/search/${term}`},
-      ].filter(s => !notes.service || notes.service === s.id);
+    : SERVICES.filter(s => !notes.service || notes.service === s.id).map(s => ({
+        ...s,
+        href:
+          s.id === "apple" ? `https://music.apple.com/search?term=${term}` : `https://open.spotify.com/search/${term}`,
+      }));
 
   return (
     <li hidden={hidden}>
@@ -92,7 +93,7 @@ export function NoteItem({note, hidden}: {note: Note; hidden: boolean}) {
           class="note-del"
           text="x"
           aria-label={`Remove ${note.title || "the note"}`}
-          word="Remove"
+          spelledOut="Remove"
           onClick={() => void removeNote(note.id)}
         />
       </p>

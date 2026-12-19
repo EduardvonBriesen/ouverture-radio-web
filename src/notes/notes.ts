@@ -90,13 +90,22 @@ export function editNote(id: string, key: "title" | "note", typed: string) {
   void changeNotes(key === "title" ? {edit: id, title: value} : {edit: id, note: value}).then(setNotes);
 }
 
+// the streaming services a song noted opens in
+export const SERVICES = [
+  {id: "apple", name: "APPLE MUSIC", title: "Apple Music"},
+  {id: "spotify", name: "SPOTIFY", title: "Spotify"},
+];
+
 /** The streaming service the songs open in, from now on: the first one chosen. */
 export function chooseService(id: string) {
   if (notes.service) return;
+  setTimeout(() => setService(id)); // after the click: the link opens first
+}
+
+/** The streaming service the songs open in (the setup's keys). */
+export function setService(id: string) {
   localStorage.setItem(SERVICE_KEY, id);
-  setTimeout(() => {
-    notes.service = id;
-  }); // after the click: the link opens first
+  notes.service = id;
 }
 
 // a note's text, never typed: the show (when the station's title was its

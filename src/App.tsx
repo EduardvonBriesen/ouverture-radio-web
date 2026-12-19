@@ -9,6 +9,7 @@ import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
 import type {Explored} from "./globe/globe";
 import {NoteList} from "./notes/NoteList";
+import {Setup} from "./notes/Setup";
 import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
 import {RadioKeys} from "./radio/RadioKeys";
@@ -47,7 +48,7 @@ import {Tabs} from "./ui/Tabs";
 import {followMiddle, gridDot, onPixels, scrollOnDots} from "./ui/layout";
 import {useViewport} from "./ui/viewport";
 
-const SCROLLED = ".stations, .info-body, .notes-list"; // style.css: their content moved by --scroll-off
+const SCROLLED = ".stations, .info-body, .notes-list, .setup-body"; // style.css: their content moved by --scroll-off
 
 const TABS = VIEWS.map(id => ({id, text: id.toUpperCase()}));
 const WIDE_TABS = TABS.filter(tab => tab.id !== "globe"); // the globe beside the page
@@ -210,6 +211,7 @@ export function App() {
           {!page.wide && globeView}
           <Info role="tabpanel" aria-labelledby="view-info" />
           <NoteList role="tabpanel" aria-labelledby="view-notes" />
+          <Setup role="tabpanel" aria-labelledby="view-setup" />
           <Tabs
             class="views"
             aria-label="View"
