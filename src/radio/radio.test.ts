@@ -68,7 +68,15 @@ test("the display: idle, then the station playing, its name off its title", asyn
   await radio.onState(state());
   expect(radio.describe()).toMatchObject({line1: "OUVERTURE/N.RADIO", line2: ""});
   await radio.onState(state({on: true, playing: true, preset: 6, title: "FIP - Club Jazzafip"}));
-  expect(radio.describe()).toEqual({line1: "06 FIP", line2: "Club Jazzafip", title: "FIP - Club Jazzafip"});
+  expect(radio.describe()).toEqual({
+    line1: "06 FIP",
+    line2: "Club Jazzafip",
+    corner: "",
+    title: "FIP - Club Jazzafip",
+  });
+  radio.onKey("pause");
+  await radio.onState(state({on: true, preset: 6}));
+  expect(radio.describe()).toMatchObject({line1: "06 FIP", line2: "paris", corner: "STOP"});
 });
 
 test("a preset typed: on the display, Enter tunes to it", async () => {
@@ -216,7 +224,7 @@ test("a preview: the station chosen stays lit and shown, and START plays it afte
   radio.preview(null);
   await radio.onState(state({on: true, playing: true, preset: 1})); // a state from before the pause
   await radio.onState(state({on: true, preset: 1})); // paused: the radio on the one previewed
-  expect(radio.describe()).toMatchObject({line1: "06 FIP", line2: "STOP"});
+  expect(radio.describe()).toMatchObject({line1: "06 FIP", line2: "paris", corner: "STOP"});
   expect(radio.selectedPreset()).toBe(6);
   radio.onKey("go");
   expect(api.sendCommand).toHaveBeenLastCalledWith("play 6");

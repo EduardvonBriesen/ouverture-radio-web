@@ -111,13 +111,14 @@ export function emptyText() {
   return `No favorites${where} yet: * at the end of a station's row makes it one.`;
 }
 
-/** The display's two lines and the tab title for the current state. */
-export function describe(): {line1: string; line2: string; title: string} {
+/** The display's two lines, its corner (STOP; a key's word comes first) and the tab title for the current state. */
+export function describe(): {line1: string; line2: string; corner: string; title: string} {
   const state = page.state;
   let line1: string,
     line2: string,
+    corner = "",
     title = "OUVERTURE / N.RADIO";
-  if (!state) return {line1: "", line2: "", title};
+  if (!state) return {line1: "", line2: "", corner, title};
   const station = stationOf(preset());
   if (!state.service) {
     [line1, line2] = ["N.RADIO", "SERVICE OFF"];
@@ -128,7 +129,8 @@ export function describe(): {line1: string; line2: string; title: string} {
       ? "TUNING..."
       : state.playing
         ? (station ? withoutStation(state.title, station.name) : state.title) || city
-        : "STOP";
+        : city;
+    if (!playing()) corner = "STOP"; // stopped on the station: its city below
     if (station)
       title =
         state.playing && !page.pending && state.title
@@ -149,6 +151,7 @@ export function describe(): {line1: string; line2: string; title: string} {
   if (page.entry) {
     // a preset number typed: the station it names, and the digits
     const typed = stationOf(Number(page.entry.digits));
+    corner = ""; // another station on the display: not the one stopped
     line1 = typed ? `${pad(typed.preset)} ${typed.name}` : "NO STATION";
     line2 = `PRESET ${page.entry.digits}${"-".repeat(ENTRY_DIGITS - page.entry.digits.length)}`;
   }
@@ -156,6 +159,7 @@ export function describe(): {line1: string; line2: string; title: string} {
     // the globe held on a station: its city, then locked
     const {preset: p, locked} = page.explore;
     const explored = stationOf(p);
+    corner = "";
     line1 = `${pad(p)} ${explored?.name ?? ""}`;
     line2 =
       state.playing && state.preset === p && !page.pending
@@ -164,7 +168,7 @@ export function describe(): {line1: string; line2: string; title: string} {
           ? "RELEASE TO PLAY"
           : (explored?.city ?? "");
   }
-  return {line1, line2, title};
+  return {line1, line2, corner, title};
 }
 
 /** The song playing as the display shows it: {title, station, preset}, or

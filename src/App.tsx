@@ -129,7 +129,7 @@ export function App() {
           OUVERTURE/N.RADIO
         </header>
 
-        <DotMatrixDisplay ref={display} line1={lines.line1} line2={lines.line2} corner={hint.word} />
+        <DotMatrixDisplay ref={display} line1={lines.line1} line2={lines.line2} corner={hint.word || lines.corner} />
         <RadioKeys />
         <div class="rule" aria-hidden="true">
           {RULE}
