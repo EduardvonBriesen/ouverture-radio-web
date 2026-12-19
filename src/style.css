@@ -367,6 +367,11 @@ button.pressed {
   .globe-box {
     margin-bottom: 0;
   }
+  /* a line more above it than on a computer: clear of the keys over it */
+  .globe {
+    height: round(down, calc(100% - 3em - var(--pitch)), var(--pitch));
+    margin-top: calc(3em + var(--pitch));
+  }
   /* the phone's own buttons set the volume */
   .keys [data-cmd^="vol"] {
     display: none;
@@ -378,8 +383,8 @@ button.pressed {
 }
 
 /* a wide screen (radio.ts, index.html: keep in step): two columns, the
-   globe on the right of the page; INFO or NOTES below the list (INFO the
-   default); the pair centred, each in the middle of the screen's height */
+   globe on the right of the page; INFO, NOTES or SETUP below the list (INFO
+   the default), down to the screen's bottom; the globe level with the list */
 @media (min-width: 1000px) {
   :root {
     /* as wide as the page, less where the screen is too low for it */
@@ -390,11 +395,13 @@ button.pressed {
     padding-bottom: 20px; /* as at the top: the middle the screen's */
   }
 
-  /* not taller than this (the list a third of the screen, INFO or NOTES the rest) */
+  /* its top where 800px of it, centred, would have it (the list a third of
+     the screen), INFO, NOTES or SETUP down to the screen's bottom (20px
+     padding above and below) */
   .page {
-    height: min(100%, 800px);
-    height: round(down, min(100%, 800px), var(--pitch));
-    align-self: center;
+    --page-top: max(0px, calc((var(--screen-h, 100dvh) - 40px - round(down, 800px, var(--pitch))) / 2));
+    margin-top: var(--page-top);
+    height: round(down, calc(100% - var(--page-top)), var(--pitch));
   }
 
   /* as high as the globe: under 600px wide, globe.ts draws it 90% of the
