@@ -50,17 +50,20 @@ function snapToPixels(el: HTMLElement) {
   const box = el.getBoundingClientRect();
   const [x = 0, y = 0] = (el.style.translate || "0px").split(" ").map(parseFloat);
   const off = (v: number) => (Math.round(v * dpr) - v * dpr) / dpr;
-  el.style.translate = `${x + off(box.left)}px ${y + off(box.top)}px`;
+  const translate = `${x + off(box.left)}px ${y + off(box.top)}px`;
+  if (translate !== el.style.translate) el.style.translate = translate; // on its pixels already (or hidden): no style change
 }
 
 const SNAP_MS = 500; // the layout above may move it (a message, the font)
 
 /** An element kept on whole screen pixels: now, on a resize, and every
- * SNAP_MS; the cleanup returned (for an effect). */
+ * SNAP_MS while the page is visible; the cleanup returned (for an effect). */
 export const onPixels = (el: HTMLElement) => {
   const snap = () => snapToPixels(el);
   snap();
-  const timer = setInterval(snap, SNAP_MS);
+  const timer = setInterval(() => {
+    if (!document.hidden) snap();
+  }, SNAP_MS);
   window.addEventListener("resize", snap);
   return () => {
     clearInterval(timer);
