@@ -202,6 +202,21 @@ test("the globe turned by hand off a preview: standby after, not back as it was"
   expect(api.sendCommand).toHaveBeenLastCalledWith("standby");
 });
 
+test("the globe held: a preview, not chosen; locked, RELEASE TO PLAY, not PLAYING", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state({on: true}));
+  radio.explore({preset: 6, locked: false}, true);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(api.sendCommand).toHaveBeenCalledWith("play 6"); // heard
+  await radio.onState(state({on: true, playing: true, preset: 6}));
+  expect(radio.describe()).toMatchObject({line1: "06 FIP", line2: "paris"});
+  radio.explore({preset: 6, locked: true}, true);
+  expect(radio.describe().line2).toBe("RELEASE TO PLAY");
+  expect(radio.selectedPreset()).toBeNull(); // not chosen
+  expect(location.search).toBe("");
+});
+
 test("the address: the station chosen only, not one the radio reports nor one previewed", async () => {
   vi.useFakeTimers();
   const radio = (loaded = await load());

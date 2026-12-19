@@ -163,13 +163,14 @@ export function describe(): {line1: string; line2: string; corner: string; title
     line2 = `PRESET ${page.entry.digits}${"-".repeat(ENTRY_DIGITS - page.entry.digits.length)}`;
   }
   if (page.explore) {
-    // the globe held on a station: its city, then locked
+    // the globe held on a station: its city, then locked; PLAYING only for
+    // the station chosen (one played as a preview is not, till let go)
     const {preset: p, locked} = page.explore;
     const explored = stationOf(p);
     corner = "";
     line1 = `${pad(p)} ${explored?.name ?? ""}`;
     line2 =
-      state.playing && state.preset === p && !page.pending
+      state.playing && state.preset === p && !page.pending && page.previewing !== p
         ? "PLAYING"
         : locked
           ? "RELEASE TO PLAY"
