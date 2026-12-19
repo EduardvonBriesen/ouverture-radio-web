@@ -123,3 +123,64 @@ test("a favorite: shown at once, sent, kept through the next state (same list)",
   expect(radio.page.state!.stations.find(s => s.preset === 6)?.favorite).toBe(true);
   expect(api.fetchStations).toHaveBeenCalledOnce();
 });
+
+// --- previews: a station plays as the mouse points at it, none chosen
+
+test("a preview: plays after a moment, then back to standby (the radio was off)", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state({on: false}));
+  radio.preview(6);
+  expect(api.sendCommand).not.toHaveBeenCalled(); // not every station brushed past
+  await vi.advanceTimersByTimeAsync(100);
+  expect(api.sendCommand).toHaveBeenCalledWith("play 6");
+  expect(radio.page.previewing).toBe(6);
+  radio.preview(null);
+  expect(api.sendCommand).toHaveBeenLastCalledWith("standby");
+  expect(radio.page.previewing).toBeNull();
+});
+
+test("a preview: back to pause when the radio was on, stopped", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state({on: true}));
+  radio.preview(6);
+  await vi.advanceTimersByTimeAsync(100);
+  radio.preview(null);
+  expect(api.sendCommand).toHaveBeenLastCalledWith("pause");
+});
+
+test("a preview pressed: chosen, not tuned again, kept when the mouse leaves", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state());
+  radio.preview(6);
+  await vi.advanceTimersByTimeAsync(100);
+  radio.onStation(6);
+  radio.preview(null);
+  expect(api.sendCommand.mock.calls).toEqual([["play 6"]]);
+  expect(radio.page.previewing).toBeNull();
+});
+
+test("a station chosen and playing: pointing at another plays nothing", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state({on: true, playing: true, preset: 1}));
+  radio.preview(6);
+  await vi.advanceTimersByTimeAsync(100);
+  radio.preview(null);
+  expect(api.sendCommand).not.toHaveBeenCalled();
+});
+
+test("the globe turned by hand off a preview: standby after, not back as it was", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state({on: true}));
+  radio.explore({preset: 6, locked: false}, false);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(api.sendCommand).toHaveBeenCalledWith("play 6");
+  expect(radio.page.scrollTo).toEqual({preset: 6});
+  radio.explore({preset: 6, locked: false}, true);
+  radio.explore(null, false);
+  expect(api.sendCommand).toHaveBeenLastCalledWith("standby");
+});
