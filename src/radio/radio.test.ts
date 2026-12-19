@@ -13,12 +13,31 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@api", () => api);
 
-const station = (preset: number, name: string, more: Partial<Station> = {}): Station =>
-  ({preset, name, city: "", lat: null, lon: null, continent: "Europe", website: "", description: "", ...more});
+const station = (preset: number, name: string, more: Partial<Station> = {}): Station => ({
+  preset,
+  name,
+  city: "",
+  lat: null,
+  lon: null,
+  continent: "Europe",
+  website: "",
+  description: "",
+  ...more,
+});
 const STATIONS = [station(1, "NTS 1", {city: "london", favorite: true}), station(6, "FIP", {city: "paris"})];
 const state = (more: Partial<State> = {}): State => ({
-  source: "SAT", preset: 1, on: false, playing: false, airplay: false, title: "", service: true, muted: false,
-  notes: "0", beo4note: null, stations: "1", ...more,
+  source: "SAT",
+  preset: 1,
+  on: false,
+  playing: false,
+  airplay: false,
+  title: "",
+  service: true,
+  muted: false,
+  notes: "0",
+  beo4note: null,
+  stations: "1",
+  ...more,
 });
 
 /** radio.ts anew: its state from the start. */
@@ -44,7 +63,7 @@ afterEach(() => {
 const key = (k: string) => document.body.dispatchEvent(new KeyboardEvent("keydown", {key: k, bubbles: true}));
 
 test("the display: idle, then the station playing, its name off its title", async () => {
-  const radio = loaded = await load();
+  const radio = (loaded = await load());
   await radio.onState(state());
   expect(radio.describe()).toMatchObject({line1: "OUVERTURE/N.RADIO", line2: ""});
   await radio.onState(state({on: true, playing: true, preset: 6, title: "FIP - Club Jazzafip"}));
@@ -52,7 +71,7 @@ test("the display: idle, then the station playing, its name off its title", asyn
 });
 
 test("a preset typed: on the display, Enter tunes to it", async () => {
-  const radio = loaded = await load();
+  const radio = (loaded = await load());
   await radio.onState(state());
   key("0");
   key("6");
@@ -63,7 +82,7 @@ test("a preset typed: on the display, Enter tunes to it", async () => {
 });
 
 test("a preset typed that names no station: said so, nothing sent", async () => {
-  const radio = loaded = await load();
+  const radio = (loaded = await load());
   await radio.onState(state());
   key("9");
   key("Enter");
@@ -72,18 +91,18 @@ test("a preset typed that names no station: said so, nothing sent", async () => 
 });
 
 test("random: one the filters let through, and the filters in the address", async () => {
-  const radio = loaded = await load();
+  const radio = (loaded = await load());
   await radio.onState(state({preset: 6}));
   radio.setFilters({favoritesOnly: true});
   expect(location.search).toBe("?fav=1");
   radio.playRandom();
-  expect(api.sendCommand).toHaveBeenCalledWith("play 1");   // the only favorite
+  expect(api.sendCommand).toHaveBeenCalledWith("play 1"); // the only favorite
 });
 
 test("the stations failed: asked again, shown once they come", async () => {
   vi.useFakeTimers();
   api.fetchStations.mockRejectedValueOnce(new Error("down"));
-  const radio = loaded = await load();
+  const radio = (loaded = await load());
   await radio.onState(state());
   expect(radio.page.state).toBeNull();
   expect(radio.page.message).toBe("no connection");
@@ -92,12 +111,12 @@ test("the stations failed: asked again, shown once they come", async () => {
 });
 
 test("a favorite: shown at once, sent, kept through the next state (same list)", async () => {
-  const radio = loaded = await load();
+  const radio = (loaded = await load());
   await radio.onState(state());
   const before = radio.page.state!.stations;
   radio.toggleFavorite(6);
   expect(api.sendCommand).toHaveBeenCalledWith("favorite 6");
-  expect(before.find(s => s.preset === 6)?.favorite).toBeUndefined();   // a new list, the old one as it was
+  expect(before.find(s => s.preset === 6)?.favorite).toBeUndefined(); // a new list, the old one as it was
   await radio.onState(state({playing: true}));
   expect(radio.page.state!.stations.find(s => s.preset === 6)?.favorite).toBe(true);
   expect(api.fetchStations).toHaveBeenCalledOnce();

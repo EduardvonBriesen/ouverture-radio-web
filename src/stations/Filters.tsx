@@ -11,19 +11,35 @@ export function Filters() {
   const keys = continentsPresent();
   return (
     <nav id="continents" class="continents" aria-label="Filters" ref={justify}>
-      {keys.length >= 2 && <>
-        <Key text="ALL" word="All" aria-label="All continents" aria-pressed={page.continent === ""}
-             onClick={() => setFilters({continent: ""})} />
-        {keys.map(([name, label]) => (
-          // on the display: North America, N.America
-          <Key key={name} text={label} word={name.replace(/^(\w)\w* /, "$1.")} aria-label={`${label}: ${name}`}
-               aria-pressed={page.continent === name}
-               onClick={() => setFilters({continent: name === page.continent ? "" : name})} />
-        ))}
-      </>}
+      {keys.length >= 2 && (
+        <>
+          <Key
+            text="ALL"
+            word="All"
+            aria-label="All continents"
+            aria-pressed={page.continent === ""}
+            onClick={() => setFilters({continent: ""})}
+          />
+          {keys.map(([name, label]) => (
+            // on the display: North America, N.America
+            <Key
+              key={name}
+              text={label}
+              word={name.replace(/^(\w)\w* /, "$1.")}
+              aria-label={`${label}: ${name}`}
+              aria-pressed={page.continent === name}
+              onClick={() => setFilters({continent: name === page.continent ? "" : name})}
+            />
+          ))}
+        </>
+      )}
       <Key text="?" aria-label="Random" onClick={playRandom} />
-      <Key text="*" aria-label="Favorites" aria-pressed={page.favoritesOnly}
-           onClick={() => setFilters({favoritesOnly: !page.favoritesOnly})} />
+      <Key
+        text="*"
+        aria-label="Favorites"
+        aria-pressed={page.favoritesOnly}
+        onClick={() => setFilters({favoritesOnly: !page.favoritesOnly})}
+      />
     </nav>
   );
 }

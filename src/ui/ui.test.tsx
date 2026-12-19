@@ -31,8 +31,19 @@ test("Key: its label, else its text, when it has no word", async () => {
 
 test("Tabs: one tab stop, the arrows move round, a press selects", async () => {
   const onselect = vi.fn();
-  render(<Tabs tabs={[{id: "globe", text: "GLOBE"}, {id: "info", text: "INFO"}, {id: "notes", text: "NOTES"}]}
-               selected="info" onSelect={onselect} prefix="view" aria-label="View" />);
+  render(
+    <Tabs
+      tabs={[
+        {id: "globe", text: "GLOBE"},
+        {id: "info", text: "INFO"},
+        {id: "notes", text: "NOTES"},
+      ]}
+      selected="info"
+      onSelect={onselect}
+      prefix="view"
+      aria-label="View"
+    />,
+  );
   const [globe, info, notes] = screen.getAllByRole("tab");
   expect(screen.getByRole("tablist", {name: "View"})).toBeTruthy();
   expect([globe, info, notes].map(t => t.tabIndex)).toEqual([-1, 0, -1]);
@@ -43,10 +54,10 @@ test("Tabs: one tab stop, the arrows move round, a press selects", async () => {
   fireEvent.keyDown(info, {key: "ArrowRight"});
   expect(document.activeElement).toBe(notes);
   fireEvent.keyDown(notes, {key: "ArrowRight"});
-  expect(document.activeElement).toBe(globe);         // round to the first
+  expect(document.activeElement).toBe(globe); // round to the first
   fireEvent.keyDown(globe, {key: "End"});
   expect(document.activeElement).toBe(notes);
-  expect(onselect).not.toHaveBeenCalled();            // focus alone selects nothing
+  expect(onselect).not.toHaveBeenCalled(); // focus alone selects nothing
   fireEvent.click(notes);
   expect(onselect).toHaveBeenCalledWith("notes");
 });

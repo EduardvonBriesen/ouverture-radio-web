@@ -34,7 +34,20 @@ type Props = Omit<CanvasHTMLAttributes<HTMLCanvasElement>, "hidden" | "ref"> & {
   ref?: Ref<GlobeHandle>;
 };
 
-export function GlobeView({stations, active, playing, chosen, hovered, grid, onExplore, onPoint, onChoose, onRelease, ref, ...rest}: Props) {
+export function GlobeView({
+  stations,
+  active,
+  playing,
+  chosen,
+  hovered,
+  grid,
+  onExplore,
+  onPoint,
+  onChoose,
+  onRelease,
+  ref,
+  ...rest
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [globe, setGlobe] = useState<Globe | null>(null);
   const [failed, setFailed] = useState(false);
@@ -50,7 +63,8 @@ export function GlobeView({stations, active, playing, chosen, hovered, grid, onE
         pitch: () => props.current.grid()?.pitch ?? 4,
         origin: () => props.current.grid() ?? {x: 0, y: 0},
       });
-    } catch (error) {               // the page works without it
+    } catch (error) {
+      // the page works without it
       console.error("globe:", error);
       setFailed(true);
       return;
@@ -64,11 +78,21 @@ export function GlobeView({stations, active, playing, chosen, hovered, grid, onE
   }, []);
   useEffect(() => onPixels(canvas.current!), []);
 
-  useEffect(() => { globe?.setStations(stations); }, [globe, stations]);
-  useEffect(() => { globe?.setActive(active); }, [globe, active]);
-  useEffect(() => { globe?.setPlaying(playing); }, [globe, playing]);
-  useEffect(() => { globe?.setChosen(chosen); }, [globe, chosen]);
-  useEffect(() => { globe?.hover(hovered); }, [globe, hovered]);
+  useEffect(() => {
+    globe?.setStations(stations);
+  }, [globe, stations]);
+  useEffect(() => {
+    globe?.setActive(active);
+  }, [globe, active]);
+  useEffect(() => {
+    globe?.setPlaying(playing);
+  }, [globe, playing]);
+  useEffect(() => {
+    globe?.setChosen(chosen);
+  }, [globe, chosen]);
+  useEffect(() => {
+    globe?.hover(hovered);
+  }, [globe, hovered]);
 
   useImperativeHandle(ref, () => ({artwork: preset => globe?.artwork(preset) ?? ""}), [globe]);
 

@@ -8,7 +8,7 @@ import {store} from "../lib/store";
 import {findNoted, fold, looksLikeSong, pad, withoutStation} from "../lib/text";
 import type {Note, Song} from "../types";
 
-const FOUND_MS = 8000;              // a song identified: its title on the display
+const FOUND_MS = 8000; // a song identified: its title on the display
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 // a note's text, or its title (the browser build): beo-radio-web edits only the note
 export const EDIT_TITLES = import.meta.env.MODE !== "pi";
@@ -17,7 +17,7 @@ export const EDIT_TITLES = import.meta.env.MODE !== "pi";
 const SERVICE_KEY = "radio-web-service";
 
 export const notes = store({
-  list: [] as Note[],               // the songs noted, newest first (/api/notes)
+  list: [] as Note[], // the songs noted, newest first (/api/notes)
   service: localStorage.getItem(SERVICE_KEY),
   search: "",
 });
@@ -48,7 +48,7 @@ async function loadNotes(rev: string | null) {
   try {
     setNotes(await fetchNotes());
   } catch {
-    notesRev = null;                // again with the next state
+    notesRev = null; // again with the next state
   }
 }
 
@@ -57,16 +57,20 @@ function setNotes(list: Note[] | null) {
   if (!list) return showMessage("notes not saved");
   // a song identified since, Shazam's title not the station's: on the
   // display for a while
-  const found = list.find(n => !n.status && notes.list.some(o => o.id === n.id && o.status === "identifying")
-                               && (n.identified || n.title !== n.heard));
+  const found = list.find(
+    n =>
+      !n.status &&
+      notes.list.some(o => o.id === n.id && o.status === "identifying") &&
+      (n.identified || n.title !== n.heard),
+  );
   if (found) flashText(found.identified || found.title, FOUND_MS);
-  notes.list = list.filter(n => !removing.has(n.id));   // a list from before a removal
+  notes.list = list.filter(n => !removing.has(n.id)); // a list from before a removal
 }
 
 // remove: at once on the page, then on the Pi; back if the Pi failed
 export async function removeNote(id: string) {
   removing.add(id);
-  setNotes(notes.list);             // without it (setNotes leaves out removing)
+  setNotes(notes.list); // without it (setNotes leaves out removing)
   const list = await changeNotes({remove: id});
   removing.delete(id);
   if (list) setNotes(list);
@@ -79,7 +83,7 @@ export async function removeNote(id: string) {
 /** A note's text or title, as typed: kept, unless it is as it was. */
 export function editNote(id: string, key: "title" | "note", typed: string) {
   const note = notes.list.find(n => n.id === id);
-  const value = typed.replace(/\s*\n\s*/g, " ");   // a note is one line, wrapped (pasted lines joined)
+  const value = typed.replace(/\s*\n\s*/g, " "); // a note is one line, wrapped (pasted lines joined)
   if (!note || value.trim() === noteText(note, key)) return;
   void changeNotes(key === "title" ? {edit: id, title: value} : {edit: id, note: value}).then(setNotes);
 }
@@ -88,13 +92,15 @@ export function editNote(id: string, key: "title" | "note", typed: string) {
 export function chooseService(id: string) {
   if (notes.service) return;
   localStorage.setItem(SERVICE_KEY, id);
-  setTimeout(() => { notes.service = id; });   // after the click: the link opens first
+  setTimeout(() => {
+    notes.service = id;
+  }); // after the click: the link opens first
 }
 
 // a note's text, never typed: the show (when the station's title was its
 // name), as on the display (no station's name before it); emptied, it stays empty
 export const noteText = (n: Note, key: "title" | "note") =>
-  (key === "title" ? n.title : n.note ?? (n.show && withoutStation(n.show, n.station))) || "";
+  (key === "title" ? n.title : (n.note ?? (n.show && withoutStation(n.show, n.station)))) || "";
 
 /** "18 dec 15:15", the year too when it is not this one. */
 export function noteTime(iso: string) {
@@ -111,8 +117,12 @@ export function noteTime(iso: string) {
 
 function noteSearchText(n: Note) {
   const t = new Date(n.time);
-  const date = isNaN(t.getTime()) ? "" : `${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
-  return fold([n.title, n.heard, n.identified, n.show, n.station, n.note, date, (n.time || "").slice(0, 10)].join("\n"));
+  const date = isNaN(t.getTime())
+    ? ""
+    : `${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  return fold(
+    [n.title, n.heard, n.identified, n.show, n.station, n.note, date, (n.time || "").slice(0, 10)].join("\n"),
+  );
 }
 
 /** A note the search lets through. */
@@ -127,7 +137,7 @@ export function matches(n: Note) {
  * lookup it would be a blocked popup. */
 export async function openSong(song: string, search: string) {
   const tab = window.open("", "_blank");
-  if (tab) tab.opener = null;       // Apple's page gets no hold on this one
+  if (tab) tab.opener = null; // Apple's page gets no hold on this one
   let url = search;
   try {
     const query = new URLSearchParams({term: song.replace(" - ", " "), entity: "song", limit: "1"});

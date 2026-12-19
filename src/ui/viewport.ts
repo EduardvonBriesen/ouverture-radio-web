@@ -27,8 +27,14 @@ export function useViewport(onResize?: () => void) {
     };
   }, []);
 
-  useEvent(window, "resize", () => { fitHeight(); fitText(); onResize?.(); });
+  useEvent(window, "resize", () => {
+    fitHeight();
+    fitText();
+    onResize?.();
+  });
   useEvent(window, "orientationchange", fitLater);
-  useEvent(window, "scroll", () => { if (!typing() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); });
+  useEvent(window, "scroll", () => {
+    if (!typing() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0);
+  });
   useEvent(document, "focusout", fitLater);
 }

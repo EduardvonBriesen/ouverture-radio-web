@@ -14,7 +14,7 @@ import {Shazam, s16LEToSamplesArray} from "shazam-api";
 import STATIONS from "../../src/api/stations.json" with {type: "json"};
 import {clean, streamTitle} from "../icy";
 
-const MAX_CLIP = 16000 * 2 * 15;    // bytes: 15 s, at most
+const MAX_CLIP = 16000 * 2 * 15; // bytes: 15 s, at most
 
 const stations = STATIONS as {preset: number; url: string; titles?: boolean}[];
 
@@ -28,10 +28,7 @@ export default async (req: Request): Promise<Response> => {
   const clip = new Uint8Array(await req.arrayBuffer());
   if (clip.length > MAX_CLIP) return new Response("clip too long", {status: 413});
 
-  const [title, heard] = await Promise.all([
-    recognize(clip),
-    station.titles === false ? "" : streamTitle(station.url),
-  ]);
+  const [title, heard] = await Promise.all([recognize(clip), station.titles === false ? "" : streamTitle(station.url)]);
   return Response.json({title, heard}, {headers: {"Cache-Control": "no-store"}});
 };
 
@@ -44,7 +41,7 @@ export const config = {
 
 /** "Artist - Title" from Shazam, or null (nothing found, no clip, Shazam failed). */
 async function recognize(clip: Uint8Array): Promise<string | null> {
-  if (clip.length < 16000 * 2 * 3) return null;     // under 3 s: not worth asking
+  if (clip.length < 16000 * 2 * 3) return null; // under 3 s: not worth asking
   try {
     const song = await new Shazam().recognizeSong(s16LEToSamplesArray(clip.subarray(0, clip.length & ~1)));
     if (!song?.title) return null;

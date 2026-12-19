@@ -14,14 +14,16 @@ import STATIONS from "./stations.json";
 // the volume: 0 (silent) to VOLUME_MAX (full), VOLUME_DB a step, as the ear
 // hears it (equal steps of amplitude are lost near the top); the radio's
 // -6 dB to start, as volume_db on the Pi
-const VOLUME_MAX = 20, VOLUME_DB = 2, VOLUME_START = 17;
+const VOLUME_MAX = 20,
+  VOLUME_DB = 2,
+  VOLUME_START = 17;
 const VOLUME_KEY = "radio-web-volume";
-const MAX_TEXT = 300;               // a note's characters, at most, as on the Pi
-const CLIP_MS = 10000;              // the stream read this long for a clip
-const CLIP_S = 12;                  // seconds sent to Shazam, at most
-const CLIP_BYTES = 4 << 20;         // the stream read this far, at most
-const RATE = 16000;                 // the clip: 16 kHz mono s16le, as Shazam takes it
-const TITLE_MS = 60000;             // the station's title asked of the relay this often, playing (a call each)
+const MAX_TEXT = 300; // a note's characters, at most, as on the Pi
+const CLIP_MS = 10000; // the stream read this long for a clip
+const CLIP_S = 12; // seconds sent to Shazam, at most
+const CLIP_BYTES = 4 << 20; // the stream read this far, at most
+const RATE = 16000; // the clip: 16 kHz mono s16le, as Shazam takes it
+const TITLE_MS = 60000; // the station's title asked of the relay this often, playing (a call each)
 // the demo's names still: favorites and notes kept from before
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
@@ -45,17 +47,26 @@ for (const n of notes) {
   delete n.status;
   if (!n.title) n.status = "unknown";
 }
-let rev = 0;                        // stations' and notes' revision: changes with them
+let rev = 0; // stations' and notes' revision: changes with them
 const audio = new Audio();
 
 const state: State = {
-  source: "SAT", preset: presets[0] ?? null, on: false, playing: false, airplay: false,
-  title: "", service: true, muted: false, notes: "0", beo4note: {n: 0, text: ""}, stations: "0",
+  source: "SAT",
+  preset: presets[0] ?? null,
+  on: false,
+  playing: false,
+  airplay: false,
+  title: "",
+  service: true,
+  muted: false,
+  notes: "0",
+  beo4note: {n: 0, text: ""},
+  stations: "0",
   volume: Math.min(VOLUME_MAX, Math.max(0, Math.round(load(VOLUME_KEY, VOLUME_START)))),
 };
 // iOS sets no volume from a page (it stays 1): there the device's buttons only
 const setVolume = (level: number) => {
-  audio.volume = level && 10 ** ((level - VOLUME_MAX) * VOLUME_DB / 20);
+  audio.volume = level && 10 ** (((level - VOLUME_MAX) * VOLUME_DB) / 20);
 };
 setVolume(state.volume!);
 
@@ -79,12 +90,12 @@ async function pollTitle() {
   let heard = "";
   try {
     const response = await fetch(`api/identify?preset=${preset}`, {method: "POST"});
-    if (!response.ok) return;       // rate limited, failed: the title as it was
+    if (!response.ok) return; // rate limited, failed: the title as it was
     heard = (await response.json()).heard || "";
   } catch {
     // offline: no title
   }
-  if (!state.playing || state.preset !== preset || heard === state.title) return;   // tuned away meanwhile
+  if (!state.playing || state.preset !== preset || heard === state.title) return; // tuned away meanwhile
   state.title = heard;
   changed();
 }
@@ -93,13 +104,13 @@ document.addEventListener("visibilitychange", () => void pollTitle());
 // paused from outside the page (the system, a call, headphones out): stopped,
 // as the page's stop
 audio.addEventListener("pause", () => {
-  if (!audio.getAttribute("src") || !state.playing) return;   // stopped here already
+  if (!audio.getAttribute("src") || !state.playing) return; // stopped here already
   stop();
   changed();
 });
 // a stream that will not play (down, moved): the display shows STOP
 audio.addEventListener("error", () => {
-  if (!audio.getAttribute("src")) return;   // stopped: not an error
+  if (!audio.getAttribute("src")) return; // stopped: not an error
   console.warn("stream failed:", audio.src, audio.error?.message);
   stop();
   changed();
@@ -107,7 +118,7 @@ audio.addEventListener("error", () => {
 
 function stop() {
   audio.pause();
-  audio.removeAttribute("src");     // a live stream keeps downloading while paused
+  audio.removeAttribute("src"); // a live stream keeps downloading while paused
   audio.load();
   Object.assign(state, {playing: false, title: ""});
 }
@@ -118,7 +129,7 @@ function stop() {
 function tune(preset: number) {
   Object.assign(state, {preset, on: true, playing: false, title: ""});
   audio.src = stations.find(s => s.preset === preset)!.url;
-  audio.play().catch(() => {});     // a failure comes as the error event
+  audio.play().catch(() => {}); // a failure comes as the error event
 }
 
 function step(by: number) {
@@ -226,7 +237,7 @@ async function identify(id: string, preset: number) {
   let found: {title: string | null; heard: string} = {title: null, heard: ""};
   try {
     const clip = await recordClip(stations.find(s => s.preset === preset)!.url).catch(error => {
-      console.warn("clip:", error);       // no CORS, down: the station's title only
+      console.warn("clip:", error); // no CORS, down: the station's title only
       return new Uint8Array(new ArrayBuffer(0));
     });
     const response = await fetch(`api/identify?preset=${preset}`, {method: "POST", body: clip});
@@ -236,12 +247,12 @@ async function identify(id: string, preset: number) {
     console.warn("identify:", error);
   }
   const note = notes.find(n => n.id === id);
-  if (!note) return;                // removed meanwhile
+  if (!note) return; // removed meanwhile
   delete note.status;
   const {title, heard} = found;
   note.heard = heard;
   if (title && notes.some(n => n !== note && n.station === note.station && [n.title, n.identified].includes(title))) {
-    notes = notes.filter(n => n !== note);   // a song noted already: once
+    notes = notes.filter(n => n !== note); // a song noted already: once
   } else if (title) {
     note.title = title;
     if (heard) note.show = heard;
@@ -270,10 +281,10 @@ async function recordClip(url: string): Promise<Uint8Array<ArrayBuffer>> {
       size += value.length;
     }
   } catch (error) {
-    if (!abort.signal.aborted || !size) throw error;   // aborted: long enough
+    if (!abort.signal.aborted || !size) throw error; // aborted: long enough
   } finally {
     clearTimeout(timer);
-    abort.abort();                  // a live stream: stop reading it
+    abort.abort(); // a live stream: stop reading it
   }
   const decoded = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await new Blob(chunks).arrayBuffer());
   // resampled and mixed down to one channel, by rendering it
@@ -290,5 +301,7 @@ async function recordClip(url: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 // the same functions as the real API, or this does not compile
-({watchState, sendCommand, fetchStations, fetchNotes, changeNotes}) satisfies
-  Pick<typeof Real, "watchState" | "sendCommand" | "fetchStations" | "fetchNotes" | "changeNotes">;
+({watchState, sendCommand, fetchStations, fetchNotes, changeNotes}) satisfies Pick<
+  typeof Real,
+  "watchState" | "sendCommand" | "fetchStations" | "fetchNotes" | "changeNotes"
+>;

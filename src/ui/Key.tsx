@@ -15,7 +15,17 @@ export type KeyProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" 
   class?: string;
 };
 
-export function Key({text, word, class: className, onClick, onPointerEnter, onPointerLeave, onFocus, onBlur, ...rest}: KeyProps) {
+export function Key({
+  text,
+  word,
+  class: className,
+  onClick,
+  onPointerEnter,
+  onPointerLeave,
+  onFocus,
+  onBlur,
+  ...rest
+}: KeyProps) {
   const [pressed, press] = usePress();
   const [pointed, setPointed] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -24,15 +34,39 @@ export function Key({text, word, class: className, onClick, onPointerEnter, onPo
   useEffect(() => {
     if (!pointed && !focused) return;
     hint.word = told;
-    return () => { if (hint.word === told) hint.word = ""; };
+    return () => {
+      if (hint.word === told) hint.word = "";
+    };
   }, [pointed, focused, told]);
 
   return (
-    <button type="button" data-word={word} {...rest} class={[className, pressed && "pressed"].filter(Boolean).join(" ") || undefined}
-            onClick={e => { press(); onClick?.(e); }}
-            onPointerEnter={e => { setPointed(true); onPointerEnter?.(e); }}
-            onPointerLeave={e => { setPointed(false); onPointerLeave?.(e); }}
-            onFocus={e => { setFocused(true); onFocus?.(e); }}
-            onBlur={e => { setFocused(false); onBlur?.(e); }}>{text}</button>
+    <button
+      type="button"
+      data-word={word}
+      {...rest}
+      class={[className, pressed && "pressed"].filter(Boolean).join(" ") || undefined}
+      onClick={e => {
+        press();
+        onClick?.(e);
+      }}
+      onPointerEnter={e => {
+        setPointed(true);
+        onPointerEnter?.(e);
+      }}
+      onPointerLeave={e => {
+        setPointed(false);
+        onPointerLeave?.(e);
+      }}
+      onFocus={e => {
+        setFocused(true);
+        onFocus?.(e);
+      }}
+      onBlur={e => {
+        setFocused(false);
+        onBlur?.(e);
+      }}
+    >
+      {text}
+    </button>
   );
 }

@@ -4,12 +4,12 @@
 
 import {textColumns, toDisplayText} from "./font";
 
-const ROWS = 17;              // a dot row, line 1 (7), a gap, line 2 (7), a dot row
-const LINE_TOP = [1, 9];      // first dot row of each line
-const PIXEL = 0.82;           // pixel side, of the pitch: a thin gap between
-const SCROLL_MS = 45;         // one dot further every SCROLL_MS
-const SCROLL_GAP = 18;        // blank columns before the text comes round again
-const SCROLL_HOLD = 30;       // steps to wait at the start
+const ROWS = 17; // a dot row, line 1 (7), a gap, line 2 (7), a dot row
+const LINE_TOP = [1, 9]; // first dot row of each line
+const PIXEL = 0.82; // pixel side, of the pitch: a thin gap between
+const SCROLL_MS = 45; // one dot further every SCROLL_MS
+const SCROLL_GAP = 18; // blank columns before the text comes round again
+const SCROLL_HOLD = 30; // steps to wait at the start
 
 /** The text's dot, CSS px: about 1.5, whole screen pixels (the page's font is
  * 8 of them an em; index.html sets it first: keep in step). */
@@ -27,9 +27,17 @@ export function screenGrid(pitch: number, dpr = window.devicePixelRatio || 1): {
   return {pitch: device, side: device - gap};
 }
 
-interface Line { text: string; columns: number[]; offset: number; hold: number }
+interface Line {
+  text: string;
+  columns: number[];
+  offset: number;
+  hold: number;
+}
 
-interface Colors { on: string; off: string }
+interface Colors {
+  on: string;
+  off: string;
+}
 
 export class DotMatrix {
   canvas: HTMLCanvasElement;
@@ -38,7 +46,7 @@ export class DotMatrix {
   pitch: number;
   cols: number;
   lines: Line[];
-  corner: number[] = [];      // a word at the first line's right end, over it
+  corner: number[] = []; // a word at the first line's right end, over it
   timer: ReturnType<typeof setInterval>;
 
   /**
@@ -49,7 +57,7 @@ export class DotMatrix {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d")!;
     this.colors = colors;
-    this.pitch = 4;           // CSS pixels from one dot to the next
+    this.pitch = 4; // CSS pixels from one dot to the next
     this.cols = 96;
     this.lines = [0, 1].map(() => ({text: "", columns: [], offset: 0, hold: 0}));
     this.resize();
@@ -88,7 +96,7 @@ export class DotMatrix {
 
   /** Show a word at the first line's right end, over the line ("" for none). */
   setCorner(text: string) {
-    const columns = text ? [0, 0, ...textColumns(toDisplayText(text))] : [];   // a gap before it
+    const columns = text ? [0, 0, ...textColumns(toDisplayText(text))] : []; // a gap before it
     if (columns.join() === this.corner.join()) return;
     this.corner = columns;
     this.draw();
@@ -97,7 +105,8 @@ export class DotMatrix {
   /** The first line cut short, with "...", to leave the corner's word its
    * room (not scrolled meanwhile); null when it fits beside it. */
   cut(): number[] | null {
-    const line = this.lines[0], room = this.cols - this.corner.length;
+    const line = this.lines[0],
+      room = this.cols - this.corner.length;
     if (!this.corner.length || line.columns.length <= room) return null;
     for (let n = line.text.length; n > 0; n--) {
       const columns = textColumns(`${line.text.slice(0, n).trimEnd()}...`);
@@ -121,7 +130,10 @@ export class DotMatrix {
     let moved = false;
     for (const line of this.lines) {
       if (!this.scrolls(line)) continue;
-      if (line.hold > 0) { line.hold--; continue; }
+      if (line.hold > 0) {
+        line.hold--;
+        continue;
+      }
       line.offset = (line.offset + 1) % (line.columns.length + SCROLL_GAP);
       if (line.offset === 0) line.hold = SCROLL_HOLD;
       moved = true;
@@ -134,7 +146,7 @@ export class DotMatrix {
    * characters wide: three dots each). */
   left() {
     const dpr = window.devicePixelRatio || 1;
-    return Math.round((this.canvas.getBoundingClientRect().width - this.cols * this.pitch) / 2 * dpr) / dpr;
+    return Math.round(((this.canvas.getBoundingClientRect().width - this.cols * this.pitch) / 2) * dpr) / dpr;
   }
 
   draw() {

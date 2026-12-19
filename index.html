@@ -1,56 +1,65 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#000000">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <title>OUVERTURE / N.RADIO</title>
-  <!-- link previews: the site's address from Netlify's build (URL), so the
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <title>OUVERTURE / N.RADIO</title>
+    <!-- link previews: the site's address from Netlify's build (URL), so the
        image is an absolute url as previews need; none elsewhere (the Pi) -->
-  <meta name="description" content="Community radio stations from around the world, on a dot-matrix display and a globe of their cities. Note a song and Shazam names it.">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="OUVERTURE/N.RADIO">
-  <meta property="og:title" content="OUVERTURE/N.RADIO">
-  <meta property="og:description" content="Community radio stations from around the world, on a dot-matrix display and a globe of their cities. Note a song and Shazam names it.">
-  <meta property="og:url" content="%VITE_SITE_URL%/">
-  <meta property="og:image" content="%VITE_SITE_URL%/og-image.png">
-  <meta property="og:image:width" content="1024">
-  <meta property="og:image:height" content="1024">
-  <meta property="og:image:alt" content="A dot-matrix globe">
-  <meta name="twitter:card" content="summary">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preload" href="/dot5x7.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/src/style.css">
-  <script>
-    // Before the first paint, so that nothing moves or flashes when the app
-    // runs: the view from the address (#globe, #info, #notes), the text's
-    // dot, the visible height and the display's height, as ui/layout.ts
-    // (fitText, fitHeight) and display/matrix.ts (resize) set them later: keep in step.
-    (() => {
-      const root = document.documentElement, dpr = window.devicePixelRatio || 1;
-      // iOS zooms into a text field under 16 px (the notes, the search) and
-      // does not zoom back: not with maximum-scale, which iOS takes only for
-      // that (pinching still zooms); elsewhere it would stop pinching
-      if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
-        const viewport = document.querySelector('meta[name="viewport"]');
-        viewport.content += ", maximum-scale=1";
-      }
-      const view = location.hash.slice(1);
-      root.dataset.view = ["info", "notes"].includes(view) ? view : "globe";
-      const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
-      root.style.setProperty("--dot", `${dot}px`);
-      const height = window.visualViewport?.height ?? window.innerHeight;
-      root.style.setProperty("--screen-h", `${Math.round(height)}px`);
-      root.style.setProperty("--display-h", `${17 * 2 * dot}px`);   // a display dot: two text dots
-    })();
-  </script>
-  <script type="module" src="/src/main.tsx"></script>
-</head>
-<body>
-  <!-- the page: src/App.tsx, rendered here by src/main.tsx -->
-</body>
+    <meta
+      name="description"
+      content="Community radio stations from around the world, on a dot-matrix display and a globe of their cities. Note a song and Shazam names it."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OUVERTURE/N.RADIO" />
+    <meta property="og:title" content="OUVERTURE/N.RADIO" />
+    <meta
+      property="og:description"
+      content="Community radio stations from around the world, on a dot-matrix display and a globe of their cities. Note a song and Shazam names it."
+    />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og-image.png" />
+    <meta property="og:image:width" content="1024" />
+    <meta property="og:image:height" content="1024" />
+    <meta property="og:image:alt" content="A dot-matrix globe" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/dot5x7.woff" as="font" type="font/woff" crossorigin />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      // Before the first paint, so that nothing moves or flashes when the app
+      // runs: the view from the address (#globe, #info, #notes), the text's
+      // dot, the visible height and the display's height, as ui/layout.ts
+      // (fitText, fitHeight) and display/matrix.ts (resize) set them later: keep in step.
+      (() => {
+        const root = document.documentElement,
+          dpr = window.devicePixelRatio || 1;
+        // iOS zooms into a text field under 16 px (the notes, the search) and
+        // does not zoom back: not with maximum-scale, which iOS takes only for
+        // that (pinching still zooms); elsewhere it would stop pinching
+        if (
+          /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+        ) {
+          const viewport = document.querySelector('meta[name="viewport"]');
+          viewport.content += ", maximum-scale=1";
+        }
+        const view = location.hash.slice(1);
+        root.dataset.view = ["info", "notes"].includes(view) ? view : "globe";
+        const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
+        root.style.setProperty("--dot", `${dot}px`);
+        const height = window.visualViewport?.height ?? window.innerHeight;
+        root.style.setProperty("--screen-h", `${Math.round(height)}px`);
+        root.style.setProperty("--display-h", `${17 * 2 * dot}px`); // a display dot: two text dots
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </head>
+  <body>
+    <!-- the page: src/App.tsx, rendered here by src/main.tsx -->
+  </body>
 </html>

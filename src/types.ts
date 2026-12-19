@@ -52,4 +52,3 @@ export interface Song {
 export type NotesChange = {add: Song} | {remove: string} | {edit: string; note: string} | {edit: string; title: string};
 
 export type CommandResult = "sent" | "busy" | "failed";
-

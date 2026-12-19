@@ -36,8 +36,8 @@
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-radio-web-assets.py).
 
-import { screenGrid } from "../display/matrix";
-import { GlobeIcon } from "./favicon";
+import {screenGrid} from "../display/matrix";
+import {GlobeIcon} from "./favicon";
 
 const MAX_STATIONS = 64; // cities (uniform array size): fits phone GPUs too
 const LAND_W = 360,
@@ -165,7 +165,7 @@ type Uniform =
 export class Globe {
   canvas: HTMLCanvasElement;
   pitch: () => number;
-  origin: () => { x: number; y: number };
+  origin: () => {x: number; y: number};
   stations: City[];
   index: Map<number, number>;
   presets: number[][];
@@ -183,15 +183,15 @@ export class Globe {
   radiusCss: number;
   centreY: number;
   aimTilt: number;
-  drag: { id: number; x: number; y: number; yaw: number; tilt: number } | null;
+  drag: {id: number; x: number; y: number; yaw: number; tilt: number} | null;
   swiped: number;
   explored: number;
-  steady: { x: number; y: number; since: number } | null;
+  steady: {x: number; y: number; since: number} | null;
   told: string;
   onExplore: ((e: Explored | null, held: boolean) => void) | null;
   onChoose: ((preset: number) => void) | null;
   onRelease: ((preset: number, locked: boolean) => void) | null;
-  pointer: { x: number; y: number } | null;
+  pointer: {x: number; y: number} | null;
   pointed: number;
   toldPoint: number | null;
   onPoint: ((preset: number | null) => void) | null;
@@ -220,7 +220,7 @@ export class Globe {
     }: {
       colors: GlobeColors;
       pitch: () => number;
-      origin: () => { x: number; y: number };
+      origin: () => {x: number; y: number};
       landUrl?: string;
     },
   ) {
@@ -263,11 +263,13 @@ export class Globe {
     }));
     const land = this.loadLand(landUrl);
     land.then(
-      () => { if (this.raf >= 0) icon.start(); }, // not once destroyed
-      (error) => console.error("globe:", error),
+      () => {
+        if (this.raf >= 0) icon.start();
+      }, // not once destroyed
+      error => console.error("globe:", error),
     );
 
-    const gl = canvas.getContext("webgl", { antialias: false, alpha: false });
+    const gl = canvas.getContext("webgl", {antialias: false, alpha: false});
     if (!gl) {
       // no WebGL: no globe on the page
       canvas.hidden = true;
@@ -284,7 +286,7 @@ export class Globe {
       () => {
         if (this.raf < 0) return;
         this.uploadLand();
-        this.raf = requestAnimationFrame((now) => this.frame(now));
+        this.raf = requestAnimationFrame(now => this.frame(now));
       },
       () => {},
     );
@@ -298,10 +300,8 @@ export class Globe {
   }
 
   /** Station cities: [{preset, lat, lon}] in degrees. */
-  setStations(
-    list: { preset: number; lat: number | null; lon: number | null }[],
-  ) {
-    const signature = JSON.stringify(list.map((s) => [s.preset, s.lat, s.lon]));
+  setStations(list: {preset: number; lat: number | null; lon: number | null}[]) {
+    const signature = JSON.stringify(list.map(s => [s.preset, s.lat, s.lon]));
     if (signature === this.signature) return;
     this.signature = signature;
     this.stations = [];
@@ -320,11 +320,7 @@ export class Globe {
         this.stations.push({
           lat,
           lon,
-          vector: [
-            Math.cos(lat) * Math.sin(lon),
-            Math.sin(lat),
-            Math.cos(lat) * Math.cos(lon),
-          ],
+          vector: [Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon)],
         });
       }
       if (cities.has(key)) {
@@ -364,7 +360,7 @@ export class Globe {
 
   listen() {
     const canvas = this.canvas;
-    canvas.addEventListener("pointerdown", (event) => {
+    canvas.addEventListener("pointerdown", event => {
       // by touch only: on a computer the list is there to choose from
       if (event.pointerType !== "touch" || this.drag) return;
       canvas.setPointerCapture(event.pointerId);
@@ -376,29 +372,22 @@ export class Globe {
         yaw: this.yaw,
         tilt: this.tilt,
       };
-      this.steady = { x: event.clientX, y: event.clientY, since: now };
+      this.steady = {x: event.clientX, y: event.clientY, since: now};
       this.explorePx = this.chosen ? EXPLORE_CHOSEN_PX : EXPLORE_PX;
     });
-    canvas.addEventListener("pointermove", (event) => {
+    canvas.addEventListener("pointermove", event => {
       const drag = this.drag;
       if (!drag || event.pointerId !== drag.id) return;
       // a radius dragged turns it DRAG_TURN radians: any place within reach of the middle
-      this.yaw =
-        drag.yaw - ((event.clientX - drag.x) * DRAG_TURN) / this.radiusCss;
+      this.yaw = drag.yaw - ((event.clientX - drag.x) * DRAG_TURN) / this.radiusCss;
       const limit = radians(MAX_TILT);
       this.tilt = Math.max(
         -limit,
-        Math.min(
-          limit,
-          drag.tilt + ((event.clientY - drag.y) * DRAG_TURN) / this.radiusCss,
-        ),
+        Math.min(limit, drag.tilt + ((event.clientY - drag.y) * DRAG_TURN) / this.radiusCss),
       );
       // moved off where it rested: not steady, the wait starts again from here
       const steady = this.steady!;
-      if (
-        Math.hypot(event.clientX - steady.x, event.clientY - steady.y) >
-        STEADY_PX
-      )
+      if (Math.hypot(event.clientX - steady.x, event.clientY - steady.y) > STEADY_PX)
         this.steady = {
           x: event.clientX,
           y: event.clientY,
@@ -419,12 +408,12 @@ export class Globe {
     canvas.addEventListener("pointerup", letGo(true));
     canvas.addEventListener("pointercancel", letGo(false));
     canvas.addEventListener("lostpointercapture", letGo(false));
-    canvas.addEventListener("contextmenu", (event) => event.preventDefault()); // a long press
+    canvas.addEventListener("contextmenu", event => event.preventDefault()); // a long press
 
     // the mouse (or a pen) over it points; a finger turns it (above)
-    canvas.addEventListener("pointermove", (event) => {
+    canvas.addEventListener("pointermove", event => {
       if (event.pointerType === "touch") return;
-      this.pointer = { x: event.offsetX, y: event.offsetY };
+      this.pointer = {x: event.offsetX, y: event.offsetY};
     });
     canvas.addEventListener("pointerleave", () => {
       this.pointer = null;
@@ -437,24 +426,16 @@ export class Globe {
     // two fingers on the trackpad (or a mouse's wheel): the land follows them
     canvas.addEventListener(
       "wheel",
-      (event) => {
+      event => {
         if (event.ctrlKey || this.drag) return; // a pinch: the browser's zoom
         event.preventDefault();
-        const unit =
-          event.deltaMode === 1
-            ? 16
-            : event.deltaMode === 2
-              ? this.radiusCss
-              : 1;
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.radiusCss : 1;
         const limit = radians(MAX_TILT);
         this.yaw += (event.deltaX * unit) / this.radiusCss;
-        this.tilt = Math.max(
-          -limit,
-          Math.min(limit, this.tilt - (event.deltaY * unit) / this.radiusCss),
-        );
+        this.tilt = Math.max(-limit, Math.min(limit, this.tilt - (event.deltaY * unit) / this.radiusCss));
         this.swiped = performance.now();
       },
-      { passive: false },
+      {passive: false},
     );
   }
 
@@ -467,20 +448,17 @@ export class Globe {
     height: number,
     radius: number,
     dpr: number,
-    at: { x: number; y: number },
+    at: {x: number; y: number},
     within: number,
   ): number {
     let nearest = -1,
       best = within;
-    this.stations.forEach(({ vector: v }, i) => {
+    this.stations.forEach(({vector: v}, i) => {
       const z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2]; // world -> view: m transposed
       if (z <= 0) return;
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
-      const d = Math.hypot(
-        (width / 2 + x * radius) / dpr - at.x,
-        (height - this.centreY - y * radius) / dpr - at.y,
-      );
+      const d = Math.hypot((width / 2 + x * radius) / dpr - at.x, (height - this.centreY - y * radius) / dpr - at.y);
       if (d < best) [nearest, best] = [i, d];
     });
     return nearest;
@@ -489,9 +467,7 @@ export class Globe {
   /** A city's preset: the one playing if it is there, else its first. */
   cityPreset(index: number): number | null {
     const presets = this.presets[index] || [];
-    return this.active != null && presets.includes(this.active)
-      ? this.active
-      : (presets[0] ?? null);
+    return this.active != null && presets.includes(this.active) ? this.active : (presets[0] ?? null);
   }
 
   /** Tell onPoint, when the station pointed at changes. */
@@ -531,25 +507,19 @@ export class Globe {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, source);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-        throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
       return s;
     };
     const program = gl.createProgram()!;
     gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX_SHADER));
     gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw new Error(gl.getProgramInfoLog(program) ?? "program");
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "program");
     gl.useProgram(program);
 
     // one quad over the whole canvas
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-      gl.STATIC_DRAW,
-    );
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const position = gl.getAttribLocation(program, "position");
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
@@ -574,9 +544,7 @@ export class Globe {
       "uRedDot",
     ];
     return <Record<Uniform, WebGLUniformLocation | null>>(
-      Object.fromEntries(
-        names.map((n) => [n, this.gl.getUniformLocation(this.program, n)]),
-      )
+      Object.fromEntries(names.map(n => [n, this.gl.getUniformLocation(this.program, n)]))
     );
   }
 
@@ -585,8 +553,7 @@ export class Globe {
     if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
     const bits = new Uint8Array(await response.arrayBuffer());
     const pixels = new Uint8Array(LAND_W * LAND_H);
-    for (let i = 0; i < pixels.length; i++)
-      pixels[i] = (bits[i >> 3] >> (i & 7)) & 1 ? 255 : 0;
+    for (let i = 0; i < pixels.length; i++) pixels[i] = (bits[i >> 3] >> (i & 7)) & 1 ? 255 : 0;
     this.land = pixels;
   }
 
@@ -595,17 +562,7 @@ export class Globe {
       pixels = this.land;
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.LUMINANCE,
-      LAND_W,
-      LAND_H,
-      0,
-      gl.LUMINANCE,
-      gl.UNSIGNED_BYTE,
-      pixels,
-    );
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, LAND_W, LAND_H, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, pixels);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -628,8 +585,7 @@ export class Globe {
    * with it under the mouse (advance). */
   target(): number {
     for (const preset of [this.hovered, this.active])
-      if (preset != null && this.index.has(preset))
-        return this.index.get(preset)!;
+      if (preset != null && this.index.has(preset)) return this.index.get(preset)!;
     return -1;
   }
 
@@ -643,21 +599,14 @@ export class Globe {
     // after a swipe, from still to full motion (smoothstep): no jolt
     const k = Math.min(1, Math.max(0, (now - this.swiped) / EASE_IN_MS));
     const motion = k * k * (3 - 2 * k);
-    if (!this.drag && this.pointed < 0 && motion > 0)
-      this.turn(dt * motion, this.target());
+    if (!this.drag && this.pointed < 0 && motion > 0) this.turn(dt * motion, this.target());
   }
 
   /** Is land at a point (radians)? As the shader looks it up. */
   isLand(lat: number, lon: number): boolean {
     if (!this.land) return false;
-    const x = Math.min(
-      LAND_W - 1,
-      Math.floor((lon / (2 * Math.PI) + 0.5) * LAND_W),
-    );
-    const y = Math.min(
-      LAND_H - 1,
-      Math.max(0, Math.floor((0.5 - lat / Math.PI) * LAND_H)),
-    );
+    const x = Math.min(LAND_W - 1, Math.floor((lon / (2 * Math.PI) + 0.5) * LAND_W));
+    const y = Math.min(LAND_H - 1, Math.max(0, Math.floor((0.5 - lat / Math.PI) * LAND_H)));
     return this.land[y * LAND_W + x] > 127;
   }
 
@@ -666,10 +615,7 @@ export class Globe {
     if (selected >= 0) {
       const target = this.stations[selected];
       const ease = 1 - Math.pow(TURN, dt);
-      const dYaw = Math.atan2(
-        Math.sin(target.lon - this.yaw),
-        Math.cos(target.lon - this.yaw),
-      );
+      const dYaw = Math.atan2(Math.sin(target.lon - this.yaw), Math.cos(target.lon - this.yaw));
       this.yaw += dYaw * ease; // the short way round
       this.tilt += (target.lat - this.aimTilt - this.tilt) * ease; // the city on the aim, not the globe's centre
     } else {
@@ -689,7 +635,7 @@ export class Globe {
 
   frame(now: number) {
     if (this.raf < 0) return;
-    const { gl, canvas, uniforms: u } = this;
+    const {gl, canvas, uniforms: u} = this;
     this.advance(now);
     if (!canvas.clientWidth) {
       // hidden (the info in its place): turn, not draw
@@ -697,7 +643,7 @@ export class Globe {
       this.pointed = -1;
       canvas.classList.remove("pointing");
       this.tellPoint(null);
-      this.raf = requestAnimationFrame((t) => this.frame(t));
+      this.raf = requestAnimationFrame(t => this.frame(t));
       return;
     }
 
@@ -713,7 +659,7 @@ export class Globe {
     gl.viewport(0, 0, width, height);
 
     const m = this.rotation();
-    const { pitch, side } = screenGrid(this.pitch(), dpr); // as the display's
+    const {pitch, side} = screenGrid(this.pitch(), dpr); // as the display's
     // the grid's lines where the display's are (gl counts from the bottom
     // left): device pixels into the canvas to the first, left and bottom
     const box = size,
@@ -731,33 +677,16 @@ export class Globe {
 
     // the city the mouse points at: it moves under it as the globe turns
     this.pointed =
-      this.pointer && !this.drag
-        ? this.nearest(m, width, height, radius, dpr, this.pointer, POINT_PX)
-        : -1;
+      this.pointer && !this.drag ? this.nearest(m, width, height, radius, dpr, this.pointer, POINT_PX) : -1;
     // held: the city nearest the aim, the middle of the canvas's part on the
     // screen (it runs on under a phone's browser bars), not the globe's
-    const screenBottom =
-      (window.visualViewport?.height ?? window.innerHeight) - size.top;
+    const screenBottom = (window.visualViewport?.height ?? window.innerHeight) - size.top;
     const aim = {
       x: width / 2 / dpr,
       y: Math.min(height / dpr, screenBottom) / 2,
     };
-    this.aimTilt = Math.asin(
-      Math.max(
-        -1,
-        Math.min(1, ((height - centreY) / dpr - aim.y) / this.radiusCss),
-      ),
-    );
-    if (this.drag)
-      this.explored = this.nearest(
-        m,
-        width,
-        height,
-        radius,
-        dpr,
-        aim,
-        this.explorePx,
-      );
+    this.aimTilt = Math.asin(Math.max(-1, Math.min(1, ((height - centreY) / dpr - aim.y) / this.radiusCss)));
+    if (this.drag) this.explored = this.nearest(m, width, height, radius, dpr, aim, this.explorePx);
     canvas.classList.toggle("pointing", this.pointed >= 0); // no cursor over its blinking
     this.tellPoint(this.pointed >= 0 ? this.cityPreset(this.pointed) : null);
     const selected = this.selected();
@@ -766,12 +695,11 @@ export class Globe {
     // step with the head's; lit steady while held (a finger choosing a station)
     const t = now / 1000;
     // blinking only while sound plays; else lit steady
-    const recOn =
-      Boolean(this.drag) || !this.playing || REDUCED_MOTION.matches || (t / REC_PERIOD) % 1 < REC_ON;
+    const recOn = Boolean(this.drag) || !this.playing || REDUCED_MOTION.matches || (t / REC_PERIOD) % 1 < REC_ON;
     if (this.drag) {
       const locked = this.locked(now);
       const preset = this.exploredPreset();
-      this.tell(preset == null ? null : { preset, locked });
+      this.tell(preset == null ? null : {preset, locked});
     }
 
     gl.uniformMatrix3fv(u.uRotation, false, new Float32Array(m));
@@ -808,6 +736,6 @@ export class Globe {
     }
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    this.raf = requestAnimationFrame((t) => this.frame(t));
+    this.raf = requestAnimationFrame(t => this.frame(t));
   }
 }

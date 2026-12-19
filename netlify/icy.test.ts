@@ -3,9 +3,19 @@ import {clean, streamTitle} from "./icy";
 
 /** A stream of `chunks`, with icy-metaint as given. */
 function serve(metaint: number | null, chunks: Uint8Array[]) {
-  vi.stubGlobal("fetch", async () => new Response(new ReadableStream({
-    start(c) { chunks.forEach(chunk => c.enqueue(chunk)); c.close(); },
-  }), {headers: metaint == null ? {} : {"icy-metaint": String(metaint)}}));
+  vi.stubGlobal(
+    "fetch",
+    async () =>
+      new Response(
+        new ReadableStream({
+          start(c) {
+            chunks.forEach(chunk => c.enqueue(chunk));
+            c.close();
+          },
+        }),
+        {headers: metaint == null ? {} : {"icy-metaint": String(metaint)}},
+      ),
+  );
 }
 
 /** metaint bytes of audio, then a metadata block of `text`. */

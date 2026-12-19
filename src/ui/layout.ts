@@ -9,9 +9,11 @@ import {textDot} from "../display/matrix";
  * whole characters (the wider gaps first), so each key's text stays on the
  * page's grid of characters (a character: 6 of the font's 8 dots an em). */
 function spread(row: HTMLElement) {
-  const keys = ([...row.children] as HTMLElement[]).filter(k => k.getClientRects().length);   // not hidden, nor by style.css
-  keys.forEach(k => { k.style.marginLeft = ""; });
-  const ch = parseFloat(getComputedStyle(row).fontSize) * 6 / 8;
+  const keys = ([...row.children] as HTMLElement[]).filter(k => k.getClientRects().length); // not hidden, nor by style.css
+  keys.forEach(k => {
+    k.style.marginLeft = "";
+  });
+  const ch = (parseFloat(getComputedStyle(row).fontSize) * 6) / 8;
   const chars = (el: Element) => Math.round(el.getBoundingClientRect().width / ch);
   const gaps = keys.length - 1;
   if (gaps < 1) return;
@@ -26,7 +28,7 @@ function spread(row: HTMLElement) {
  * (ref={justify}: applied once, the cleanup when the row goes). */
 export const justify = (row: HTMLElement | null) => {
   if (!row) return;
-  const sizes = new ResizeObserver(() => spread(row));   // a margin changes no size: no loop
+  const sizes = new ResizeObserver(() => spread(row)); // a margin changes no size: no loop
   const observe = () => {
     sizes.disconnect();
     for (const el of [row, ...row.children]) sizes.observe(el);
@@ -51,7 +53,7 @@ function snapToPixels(el: HTMLElement) {
   el.style.translate = `${x + off(box.left)}px ${y + off(box.top)}px`;
 }
 
-const SNAP_MS = 500;                // the layout above may move it (a message, the font)
+const SNAP_MS = 500; // the layout above may move it (a message, the font)
 
 /** An element kept on whole screen pixels: now, on a resize, and every
  * SNAP_MS; the cleanup returned (for an effect). */
@@ -79,7 +81,7 @@ export const typing = () => document.activeElement?.matches("input, textarea") ?
  * view, and back after. */
 export function fitHeight() {
   if (typing()) return;
-  if (window.scrollY || window.scrollX) window.scrollTo(0, 0);   // scrolled for the keyboard
+  if (window.scrollY || window.scrollX) window.scrollTo(0, 0); // scrolled for the keyboard
   const height = window.visualViewport?.height ?? window.innerHeight;
   document.body.style.height = `${Math.round(height)}px`;
   document.documentElement.style.setProperty("--screen-h", `${Math.round(height)}px`);

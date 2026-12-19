@@ -14,20 +14,28 @@
   --bg: #000;
   --text: #b0b0b0;
   --dim: #6a6a6a;
-  --lcd: #b4e45a;           /* lit pixels, like the Ouverture's LCD: display and globe */
-  --lcd-off: #121a09;       /* unlit pixels */
-  --sel: #ff2a1a;           /* the station hovered or playing, on the globe */
+  --lcd: #b4e45a; /* lit pixels, like the Ouverture's LCD: display and globe */
+  --lcd-off: #121a09; /* unlit pixels */
+  --sel: #ff2a1a; /* the station hovered or playing, on the globe */
   --mono: "Dot5x7", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
   /* the text's dot: whole screen pixels (--dot, set by ui/layout.ts), about 1.5 px */
   --font-size: calc(var(--dot, 1.5px) * 8);
   /* the mouse, on the page and over what can be clicked: a red dot, 2x2 of
      the I-beam's dots (.note-text), in the globe's red (--sel) */
-  --cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><rect width='4' height='4' fill='%23ff2a1a'/></svg>") 2 2, crosshair;
+  --cursor:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'><rect width='4' height='4' fill='%23ff2a1a'/></svg>")
+      2 2,
+    crosshair;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-html, body {
+html,
+body {
   margin: 0;
   height: 100%;
   overflow: hidden;
@@ -38,17 +46,19 @@ body {
   display: flex;
   justify-content: center;
   height: 100vh;
-  height: 100dvh;           /* ui/layout.ts sets the visible height exactly */
+  height: 100dvh; /* ui/layout.ts sets the visible height exactly */
   /* no padding at the sides, but clear of a phone's notch in landscape */
   padding: max(20px, env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   color: var(--text);
-  font: var(--font-size)/1.5 var(--mono);   /* lines of 12 dots */
+  font: var(--font-size)/1.5 var(--mono); /* lines of 12 dots */
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   cursor: var(--cursor);
 }
 
-a[href] { cursor: var(--cursor); }
+a[href] {
+  cursor: var(--cursor);
+}
 
 /* --- the page ---------------------------------------------------------------- */
 
@@ -67,7 +77,9 @@ a[href] { cursor: var(--cursor); }
    near as that allows; every key, gap and indent within whole or half
    characters (keys: half a character of padding either side) */
 @supports (width: round(down, 1px, 1px)) {
-  body { justify-content: flex-start; }
+  body {
+    justify-content: flex-start;
+  }
 
   .page {
     --page-w: round(down, min(100%, 560px), 1ch);
@@ -76,7 +88,9 @@ a[href] { cursor: var(--cursor); }
   }
 }
 
-.page > * { flex: none; }
+.page > * {
+  flex: none;
+}
 
 .head {
   color: var(--dim);
@@ -91,10 +105,10 @@ a[href] { cursor: var(--cursor); }
 .head::before {
   content: "";
   display: inline-block;
-  width: .375em;
-  height: .375em;
-  margin-right: .375em;
-  vertical-align: .25em;
+  width: 0.375em;
+  height: 0.375em;
+  margin-right: 0.375em;
+  vertical-align: 0.25em;
   background: var(--sel);
 }
 
@@ -108,7 +122,7 @@ a[href] { cursor: var(--cursor); }
 .display {
   display: block;
   width: 100%;
-  height: var(--display-h, 58px);   /* as display/matrix.ts makes it (index.html sets it first) */
+  height: var(--display-h, 58px); /* as display/matrix.ts makes it (index.html sets it first) */
   margin: 10px 0 14px;
   background: var(--bg);
 }
@@ -140,10 +154,16 @@ button {
 
 /* hovered: lit, pressed: solid, as the station list */
 button:hover,
-button:focus-visible { color: var(--lcd); outline: none; }
+button:focus-visible {
+  color: var(--lcd);
+  outline: none;
+}
 
 button:active,
-button.pressed { background: var(--lcd); color: var(--bg); }
+button.pressed {
+  background: var(--lcd);
+  color: var(--bg);
+}
 
 .rule {
   color: var(--dim);
@@ -167,14 +187,16 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   flex: 1 1 auto;
   min-height: 0;
   margin: 6px 0 0;
-  padding: 0 0 6px;        /* as above the rule */
+  padding: 0 0 6px; /* as above the rule */
   list-style: none;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
 }
 
-.stations::-webkit-scrollbar { display: none; }
+.stations::-webkit-scrollbar {
+  display: none;
+}
 
 .station {
   position: relative;
@@ -190,7 +212,9 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   align-items: baseline;
 }
 
-.stations li[hidden] { display: none; }   /* filtered out (display: flex would show it) */
+.stations li[hidden] {
+  display: none;
+} /* filtered out (display: flex would show it) */
 
 /* no station to show (the filters, or none at all): a line where the first would be */
 .stations-empty {
@@ -203,7 +227,10 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   color: var(--dim);
 }
 
-.station { flex: 1; min-width: 0; }
+.station {
+  flex: 1;
+  min-width: 0;
+}
 
 /* the star: grey as the city, lit for a favorite and when hovered, as
    every key; easy to tap */
@@ -213,9 +240,13 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 }
 
 .fav:hover,
-.fav:focus-visible { color: var(--lcd); }
+.fav:focus-visible {
+  color: var(--lcd);
+}
 
-.fav[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
+.fav[aria-pressed="true"]:not(:active, .pressed) {
+  color: var(--lcd);
+}
 
 .station .name {
   flex: 1;
@@ -225,7 +256,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 
 .station .city {
   max-width: 45%;
-  max-width: round(down, 45%, 1ch);   /* cut at a whole character */
+  max-width: round(down, 45%, 1ch); /* cut at a whole character */
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--dim);
@@ -246,26 +277,34 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 .station.explored,
 .station.explored .city,
 .station.pointed,
-.station.pointed .city { color: var(--lcd); }
+.station.pointed .city {
+  color: var(--lcd);
+}
 
 .station:active,
 .station:active .city,
 .station.pressed,
 .station.pressed .city,
 .station.locked,
-.station.locked .city { background: var(--lcd); color: var(--bg); }
+.station.locked .city {
+  background: var(--lcd);
+  color: var(--bg);
+}
 
 /* ... the whole row: its star too */
-.stations li:has(> .station:is(:active, .pressed, .locked)) .fav { background: var(--lcd); color: var(--bg); }
+.stations li:has(> .station:is(:active, .pressed, .locked)) .fav {
+  background: var(--lcd);
+  color: var(--bg);
+}
 
 /* --- the globe: the rest of the height, below the list and a rule---------------------- */
 
 .globe-box {
   position: relative;
-  flex: 1 1 0;              /* the height the list leaves */
+  flex: 1 1 0; /* the height the list leaves */
   min-height: 0;
-  margin-top: 6px;          /* as below the rule above the list */
-  margin-bottom: env(safe-area-inset-bottom);   /* clear of a phone's home bar */
+  margin-top: 6px; /* as below the rule above the list */
+  margin-bottom: env(safe-area-inset-bottom); /* clear of a phone's home bar */
 }
 
 .globe {
@@ -277,16 +316,20 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   height: calc(100% - 1.5em - 4px);
   height: round(down, calc(100% - 1.5em - 4px), var(--dot, 1px));
   margin-top: calc(1.5em + 4px);
-  touch-action: none;       /* turned by hand, not scrolling the page */
+  touch-action: none; /* turned by hand, not scrolling the page */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
 /* the mouse on a station city (globe/globe.ts): no cursor over its blinking red dot */
-.globe.pointing { cursor: none; }
+.globe.pointing {
+  cursor: none;
+}
 
-.globe[hidden] { display: none; }
+.globe[hidden] {
+  display: none;
+}
 
 /* a phone: the page past the screen's bottom, under Safari's bars (they
    show it through) and on below, not only the height they leave: the globe
@@ -294,31 +337,50 @@ button.pressed { background: var(--lcd); color: var(--bg); }
    scrolled (overflow hidden, no overscroll); !important over the height
    ui/layout.ts sets */
 @media (max-width: 600px) {
-  html, body { height: 100lvh !important; overscroll-behavior: none; }
+  html,
+  body {
+    height: 100lvh !important;
+    overscroll-behavior: none;
+  }
   /* INFO and NOTES end under Safari's bars: room after their end to scroll it
      up into view (the bars' height, and the home bar's) */
   .info-body,
   .notes-list {
     padding-bottom: calc(100lvh - var(--screen-h, 100dvh) + env(safe-area-inset-bottom) + 1.5em);
   }
-  body { padding-top: env(safe-area-inset-top); }   /* clear of the notch, no more */
+  body {
+    padding-top: env(safe-area-inset-top);
+  } /* clear of the notch, no more */
   /* the globe's view past it (INFO and NOTES scroll: their end on the screen) */
-  html[data-view="globe"], html[data-view="globe"] body { height: calc(100lvh + 25vh) !important; }
-  .globe-box { margin-bottom: 0; }
+  html[data-view="globe"],
+  html[data-view="globe"] body {
+    height: calc(100lvh + 25vh) !important;
+  }
+  .globe-box {
+    margin-bottom: 0;
+  }
   /* the phone's own buttons set the volume */
-  .keys [data-cmd^="vol"] { display: none; }
+  .keys [data-cmd^="vol"] {
+    display: none;
+  }
   /* no numbers to type on a phone: the stations' names alone */
-  .station .num { display: none; }
+  .station .num {
+    display: none;
+  }
 }
 
 /* the view shown below the list: the root's data-view (index.html sets
    it from the address before the first paint, radio.ts when a key is pressed) */
 .info,
 .notes,
-:root:not([data-view="globe"]) .globe { display: none; }
+:root:not([data-view="globe"]) .globe {
+  display: none;
+}
 
 :root[data-view="info"] .info,
-:root[data-view="notes"] .notes { display: flex; }
+:root[data-view="notes"] .notes {
+  display: flex;
+}
 
 /* the station's info and the notes, in the globe's place, alike: the first
    line stays (the station's name; the search), what is below it scrolls by
@@ -330,7 +392,10 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 }
 
 .info-name,
-.notes-head { flex: none; margin: 0 0 1.5em; }
+.notes-head {
+  flex: none;
+  margin: 0 0 1.5em;
+}
 
 .info-body,
 .notes-list {
@@ -342,9 +407,13 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 }
 
 .info-body::-webkit-scrollbar,
-.notes-list::-webkit-scrollbar { display: none; }
+.notes-list::-webkit-scrollbar {
+  display: none;
+}
 
-.info p { margin: 0 0 1.5em; }
+.info p {
+  margin: 0 0 1.5em;
+}
 
 /* the name, its star right after it; on the line of the GLOBE, INFO and
    NOTES keys, clear of them */
@@ -356,14 +425,18 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   color: var(--lcd);
 }
 
-.info-name .fav { padding: 0 0 0 1ch; }
+.info-name .fav {
+  padding: 0 0 0 1ch;
+}
 
 .info-place {
   color: var(--dim);
   text-transform: lowercase;
 }
 
-.info-text:empty { display: none; }
+.info-text:empty {
+  display: none;
+}
 
 .info-link {
   color: var(--text);
@@ -372,17 +445,28 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 }
 
 .info-link:hover,
-.info-link:focus-visible { color: var(--lcd); outline: none; }
+.info-link:focus-visible {
+  color: var(--lcd);
+  outline: none;
+}
 
 /* the notes: the songs noted, newest first; x removes one, the line below
    it is the note, typed in place */
-.notes-head { color: var(--dim); }
+.notes-head {
+  color: var(--dim);
+}
 
 /* the search: as a note's field, the whole line up to the view keys */
-#notes-search { flex: 1; min-width: 0; text-transform: uppercase; }
+#notes-search {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+}
 
 #notes-search::-webkit-search-decoration,
-#notes-search::-webkit-search-cancel-button { -webkit-appearance: none; }
+#notes-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
 
 .notes-list {
   margin: 0;
@@ -390,9 +474,13 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   list-style: none;
 }
 
-.notes-list li { margin: 0 0 1.5em; }
+.notes-list li {
+  margin: 0 0 1.5em;
+}
 
-.notes-list p { margin: 0; }
+.notes-list p {
+  margin: 0;
+}
 
 .note-title {
   display: flex;
@@ -404,29 +492,49 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   min-width: 0;
 }
 
-.note-del { padding: 0 0 0 2ch; color: var(--dim); }
+.note-del {
+  padding: 0 0 0 2ch;
+  color: var(--dim);
+}
 
 /* red when hovered, as the globe's red dot; pressed, solid red */
 .note-del:hover,
-.note-del:focus-visible { color: var(--sel); }
+.note-del:focus-visible {
+  color: var(--sel);
+}
 
 .note-del:active,
-.note-del.pressed { background: var(--sel); color: var(--bg); }
+.note-del.pressed {
+  background: var(--sel);
+  color: var(--bg);
+}
 
 /* "18 dec 15:15 on FIP": the time in lower case, the station as named */
-.note-meta { color: var(--dim); }
+.note-meta {
+  color: var(--dim);
+}
 
 /* Shazam's title, when it differs from the station's */
-.note-alt { color: var(--dim); overflow-wrap: anywhere; }
+.note-alt {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
 
 /* the station: plays it, lit when hovered (not for AirPlay); the song in a
    streaming service, alike */
-:is(a, button).note-station { color: var(--text); text-decoration: none; }
+:is(a, button).note-station {
+  color: var(--text);
+  text-decoration: none;
+}
 
 :is(a, button).note-station:hover,
-:is(a, button).note-station:focus-visible { color: var(--lcd); outline: none; }
+:is(a, button).note-station:focus-visible {
+  color: var(--lcd);
+  outline: none;
+}
 
-.note-text, .note-name {
+.note-text,
+.note-name {
   display: block;
   width: 100%;
   margin: 0;
@@ -439,12 +547,19 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   font: inherit;
   -webkit-appearance: none;
   appearance: none;
-  caret-color: transparent;  /* the caret is the display's block (js/caret.js) */
+  caret-color: transparent; /* the caret is the display's block (js/caret.js) */
   /* the mouse: an I-beam of dots, as the font's (5x7, a dot 2 px) */
-  cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14' fill='%23b4e45a'><rect x='0' y='0' width='2' height='2'/><rect x='2' y='0' width='2' height='2'/><rect x='6' y='0' width='2' height='2'/><rect x='8' y='0' width='2' height='2'/><rect x='4' y='2' width='2' height='2'/><rect x='4' y='4' width='2' height='2'/><rect x='4' y='6' width='2' height='2'/><rect x='4' y='8' width='2' height='2'/><rect x='4' y='10' width='2' height='2'/><rect x='0' y='12' width='2' height='2'/><rect x='2' y='12' width='2' height='2'/><rect x='6' y='12' width='2' height='2'/><rect x='8' y='12' width='2' height='2'/></svg>") 5 7, text;
+  cursor:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14' fill='%23b4e45a'><rect x='0' y='0' width='2' height='2'/><rect x='2' y='0' width='2' height='2'/><rect x='6' y='0' width='2' height='2'/><rect x='8' y='0' width='2' height='2'/><rect x='4' y='2' width='2' height='2'/><rect x='4' y='4' width='2' height='2'/><rect x='4' y='6' width='2' height='2'/><rect x='4' y='8' width='2' height='2'/><rect x='4' y='10' width='2' height='2'/><rect x='0' y='12' width='2' height='2'/><rect x='2' y='12' width='2' height='2'/><rect x='6' y='12' width='2' height='2'/><rect x='8' y='12' width='2' height='2'/></svg>")
+      5 7,
+    text;
 }
 
-.note-text::selection, .note-name::selection { background: var(--lcd); color: var(--bg); }
+.note-text::selection,
+.note-name::selection {
+  background: var(--lcd);
+  color: var(--bg);
+}
 
 /* the caret: a block of 5x7 dots in the character cell, blinking over the
    character as an LCD's cursor does (half a second each), solid at once
@@ -456,22 +571,39 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   pointer-events: none;
 }
 
-.caret[hidden] { display: none; }
+.caret[hidden] {
+  display: none;
+}
 
-.caret.caret-blink { animation: caret-blink 1s step-end infinite; }
+.caret.caret-blink {
+  animation: caret-blink 1s step-end infinite;
+}
 
-@keyframes caret-blink { 50% { visibility: hidden; } }
+@keyframes caret-blink {
+  50% {
+    visibility: hidden;
+  }
+}
 
-.note-text::placeholder, .note-name::placeholder { color: var(--dim); opacity: 1; }
+.note-text::placeholder,
+.note-name::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
 
-.note-name { color: var(--lcd); }
+.note-name {
+  color: var(--lcd);
+}
 
-.note-text:focus, .note-name:focus { color: var(--text); }
+.note-text:focus,
+.note-name:focus {
+  color: var(--text);
+}
 
 /* a note: its whole text, on as many lines as it takes, broken at any
    character so it stays on the grid of characters (js/caret.js) */
 textarea.note-text {
-  color: var(--dim);        /* grey; typed in, as the rest of the text (:focus) */
+  color: var(--dim); /* grey; typed in, as the rest of the text (:focus) */
   resize: none;
   overflow: hidden;
   field-sizing: content;
@@ -479,24 +611,31 @@ textarea.note-text {
   word-break: break-all;
 }
 
-.note-name[readonly] { cursor: default; }
+.note-name[readonly] {
+  cursor: default;
+}
 
-.notes-empty { color: var(--dim); }
+.notes-empty {
+  color: var(--dim);
+}
 
 /* the GLOBE, INFO and NOTES keys: side by side in the top right corner, the view
    shown lit */
 .views {
   position: absolute;
   top: -4px;
-  right: -.5ch;
+  right: -0.5ch;
   display: flex;
 }
 
-.views button { padding: 4px .5ch; }
+.views button {
+  padding: 4px 0.5ch;
+}
 
 /* the view shown, lit */
-.views [aria-selected="true"]:not(:active, .pressed) { color: var(--lcd); }
-
+.views [aria-selected="true"]:not(:active, .pressed) {
+  color: var(--lcd);
+}
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */
 
@@ -508,22 +647,30 @@ textarea.note-text {
 .continents {
   display: flex;
   justify-content: space-between;
-  margin: 0 -.5ch;
+  margin: 0 -0.5ch;
 }
 
 .keys button,
-.continents button { padding: 4px .5ch; }
+.continents button {
+  padding: 4px 0.5ch;
+}
 
 /* the continents' row is there before its keys come with the stations */
-.continents { min-height: calc(1.5em + 8px); }
+.continents {
+  min-height: calc(1.5em + 8px);
+}
 
 /* START and STOP in the same room: the keys stay put when it changes */
-#playpause { min-width: 6ch; }
+#playpause {
+  min-width: 6ch;
+}
 
 /* lit: muted, the song noted, and the continent shown */
 #mute[aria-pressed="true"]:not(:active, .pressed),
 #note[aria-pressed="true"]:not(:active, .pressed),
-.continents button[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
+.continents button[aria-pressed="true"]:not(:active, .pressed) {
+  color: var(--lcd);
+}
 
 /* --- messages (no connection, busy): over the list's end, no room taken ------------- */
 
@@ -537,4 +684,6 @@ textarea.note-text {
   white-space: pre;
 }
 
-.message:empty { display: none; }
+.message:empty {
+  display: none;
+}

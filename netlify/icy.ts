@@ -2,8 +2,8 @@
 // what a page cannot (no Icy-MetaData header from a page). The relay's
 // (functions/identify.mts); kept out of functions/, where every file is one.
 
-const ICY_MS = 5000;                // the station's title, this long at most
-const MAX_TEXT = 300;               // as the notes' texts
+const ICY_MS = 5000; // the station's title, this long at most
+const MAX_TEXT = 300; // as the notes' texts
 
 /** The station's title now (ICY StreamTitle), or "": the first metadata
  * block, after icy-metaint bytes of audio. */
@@ -25,10 +25,10 @@ export async function streamTitle(url: string): Promise<string> {
     const block = new TextDecoder().decode(data.subarray(metaint + 1, metaint + 1 + data[metaint] * 16));
     return clean(/StreamTitle='(.*?)';/s.exec(block)?.[1] ?? "");
   } catch {
-    return "";                      // down, too slow, no metadata: no title
+    return ""; // down, too slow, no metadata: no title
   } finally {
     clearTimeout(timer);
-    abort.abort();                  // a live stream: stop reading it
+    abort.abort(); // a live stream: stop reading it
   }
 }
 

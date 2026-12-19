@@ -7,9 +7,17 @@ import {Key} from "../ui/Key";
 
 export function FavStar({station, id}: {station: Station | undefined; id?: string}) {
   return (
-    <Key class="fav" id={id} text="*" hidden={!station}
-         aria-label={`Favorite: ${station?.name ?? ""}`} aria-pressed={Boolean(station?.favorite)}
-         word={station?.favorite ? "Unfavorite" : "Favorite"}
-         onClick={() => { if (station) toggleFavorite(station.preset); }} />
+    <Key
+      class="fav"
+      id={id}
+      text="*"
+      hidden={!station}
+      aria-label={`Favorite: ${station?.name ?? ""}`}
+      aria-pressed={Boolean(station?.favorite)}
+      word={station?.favorite ? "Unfavorite" : "Favorite"}
+      onClick={() => {
+        if (station) toggleFavorite(station.preset);
+      }}
+    />
   );
 }

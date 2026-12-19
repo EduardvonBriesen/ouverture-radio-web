@@ -1,12 +1,8 @@
 {
   "name": "ouverture-radio-web",
   "private": true,
-  "type": "module",
-  "packageManager": "pnpm@10.12.1",
-  "engines": {
-    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
-  },
   "license": "CC-BY-NC-SA-4.0",
+  "type": "module",
   "scripts": {
     "dev": "vp dev",
     "dev:pi": "vp dev --mode pi",
@@ -16,6 +12,11 @@
     "build:pi": "pnpm run typecheck && vp test run && vp build --mode pi",
     "release": "pnpm run build:pi && git add -A dist && git commit -m 'dist: build' -- dist",
     "prepare": "vp config"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0",
+    "shazam-api": "0.3.0"
   },
   "devDependencies": {
     "@babel/core": "^8.1.9",
@@ -27,9 +28,8 @@
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
-  "dependencies": {
-    "@preact/signals": "^2.12.0",
-    "preact": "^11.3.0",
-    "shazam-api": "0.3.0"
-  }
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "packageManager": "pnpm@10.12.1"
 }

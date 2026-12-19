@@ -14,10 +14,13 @@ const relay: Plugin = {
       const {default: handler} = await server.ssrLoadModule("/netlify/functions/identify.mts");
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(chunk);
-      const response: Response = await handler(new Request(new URL(req.originalUrl!, "http://localhost"), {
-        method: req.method, headers: req.headers as Record<string, string>,
-        body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
-      }));
+      const response: Response = await handler(
+        new Request(new URL(req.originalUrl!, "http://localhost"), {
+          method: req.method,
+          headers: req.headers as Record<string, string>,
+          body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
+        }),
+      );
       res.writeHead(response.status, Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
     });
@@ -30,9 +33,14 @@ process.env.VITE_SITE_URL ??= process.env.URL ?? "";
 
 export default defineConfig(({mode}) => ({
   staged: {"*": "vp check --fix"},
-  // vp check: lint and types, not the formatter (Oxfmt would rewrite the code's own layout)
-  check: {fmt: false},
-  fmt: {ignorePatterns: ["dist/**", "dist-browser/**"]},
+  // the code's own style: long lines, {a} without spaces, x => without parentheses
+  fmt: {
+    printWidth: 120,
+    bracketSpacing: false,
+    arrowParens: "avoid",
+    // stations.json: tools/make-stations.py writes it
+    ignorePatterns: ["dist/**", "dist-browser/**", "pnpm-lock.yaml", "src/api/stations.json"],
+  },
   lint: {
     ignorePatterns: ["dist/**", "dist-browser/**"],
     jsPlugins: [{name: "vite-plus", specifier: "vite-plus/oxlint-plugin"}],

@@ -4,8 +4,12 @@ import {useEffect, useRef} from "preact/hooks";
 
 /** Listen to `type` on `target` while mounted; the handler as it is when
  * the event comes (its latest props and state). */
-export function useEvent<E extends Event = Event>(target: Window | Document, type: string, handler: (event: E) => void,
-                                                  capture = false) {
+export function useEvent<E extends Event = Event>(
+  target: Window | Document,
+  type: string,
+  handler: (event: E) => void,
+  capture = false,
+) {
   const latest = useRef(handler);
   latest.current = handler;
   useEffect(() => {

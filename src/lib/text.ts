@@ -8,7 +8,10 @@ export const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Text folded for a search or a match: no case, no accents. */
 export function fold(text: string | undefined) {
-  return (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return (text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 }
 
 function escapeRegExp(text: string) {
@@ -21,9 +24,10 @@ function escapeRegExp(text: string) {
  * in it or not. */
 export function withStation(show: string, name: string) {
   show = show.trim();
-  if (/^[\p{P}\p{S}]/u.test(show)) return `${name} ${show}`;   // the name always before a separator
+  if (/^[\p{P}\p{S}]/u.test(show)) return `${name} ${show}`; // the name always before a separator
   // the name as words of its own ("Jazzafip" is not FIP)
-  if (new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(fold(name))}($|[^\\p{L}\\p{N}])`, "u").test(fold(show))) return show;
+  if (new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(fold(name))}($|[^\\p{L}\\p{N}])`, "u").test(fold(show)))
+    return show;
   return `${name} - ${show}`;
 }
 
@@ -42,9 +46,10 @@ export const looksLikeSong = (title: string | undefined) => /\S \s*[-\u2013\u201
  * beo-radio-web: a song's title, a note heard with it or found as it; a
  * show's title or none, only the note being identified there (the next
  * song in the show is a song of its own). */
-export const findNoted = (notes: Note[], song: Song) => notes.find(n => {
-  if (n.station !== song.station) return false;
-  const heard = n.heard ?? n.title ?? "";
-  if (!looksLikeSong(song.title)) return n.status === "identifying" && heard === song.title;
-  return [heard, n.title, n.identified].includes(song.title);
-});
+export const findNoted = (notes: Note[], song: Song) =>
+  notes.find(n => {
+    if (n.station !== song.station) return false;
+    const heard = n.heard ?? n.title ?? "";
+    if (!looksLikeSong(song.title)) return n.status === "identifying" && heard === song.title;
+    return [heard, n.title, n.identified].includes(song.title);
+  });

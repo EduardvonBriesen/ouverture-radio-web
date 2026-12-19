@@ -8,7 +8,13 @@ export function store<T extends object>(initial: T): T {
   const fields = {} as T;
   for (const key of Object.keys(initial) as (keyof T)[]) {
     const value = signal(initial[key]);
-    Object.defineProperty(fields, key, {get: () => value.value, set: next => { value.value = next; }, enumerable: true});
+    Object.defineProperty(fields, key, {
+      get: () => value.value,
+      set: next => {
+        value.value = next;
+      },
+      enumerable: true,
+    });
   }
   return fields;
 }

@@ -16,8 +16,14 @@ vi.mock("@api", () => api);
 
 const {NoteItem} = await import("./NoteItem");
 const {notes} = await import("./notes");
-const note: Note = {id: "a", time: "2026-12-18T15:15:00Z", title: "Bonobo - Kerala", station: "FIP", heard: "Bonobo - Kerala"};
-notes.list = [note];               // the notes it is one of
+const note: Note = {
+  id: "a",
+  time: "2026-12-18T15:15:00Z",
+  title: "Bonobo - Kerala",
+  station: "FIP",
+  heard: "Bonobo - Kerala",
+};
+notes.list = [note]; // the notes it is one of
 afterEach(cleanup);
 
 test("Enter while composing: the field stays, nothing kept", async () => {
@@ -42,7 +48,7 @@ test("Enter: kept; Escape: back as it was", async () => {
   await act(() => field.focus());
   field.value = "great track";
   fireEvent.keyDown(field, {key: "Enter"});
-  fireEvent.change(field);                    // left: the browser's change
+  fireEvent.change(field); // left: the browser's change
   expect(api.changeNotes).toHaveBeenCalledWith({edit: "a", note: "great track"});
 });
 
@@ -55,7 +61,7 @@ test("what is typed stays when the page renders again; a new title from the Pi c
   const {rerender} = render(<NoteItem note={note} hidden={false} />);
   const title = screen.getByRole("textbox", {name: "Title"}) as HTMLInputElement;
   expect(title.value).toBe("Bonobo - Kerala");
-  title.value = "Bonobo - Ker";      // being typed
+  title.value = "Bonobo - Ker"; // being typed
   rerender(<NoteItem note={{...note}} hidden={false} />);
   expect(title.value).toBe("Bonobo - Ker");
   rerender(<NoteItem note={{...note, title: "Bonobo - Cirrus"}} hidden={false} />);

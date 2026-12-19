@@ -9,16 +9,22 @@
 import {useRef} from "preact/hooks";
 import {useEvent} from "./events";
 
-const HOVERED = "button, a[href], input";   // what lights under the mouse
+const HOVERED = "button, a[href], input"; // what lights under the mouse
 
 // each a soft wave falling in pitch, faded in and out (no click at either
 // end): the hover a light tick, the click the same a little lower and longer
-interface Tone { wave: OscillatorType; from: number; to: number; length: number; volume: number }
-const HOVER: Tone = {wave: "triangle", from: 1500, to: 1100, length: 0.03, volume: 0.03};  // Hz, s
+interface Tone {
+  wave: OscillatorType;
+  from: number;
+  to: number;
+  length: number;
+  volume: number;
+}
+const HOVER: Tone = {wave: "triangle", from: 1500, to: 1100, length: 0.03, volume: 0.03}; // Hz, s
 const CLICK: Tone = {wave: "triangle", from: 1100, to: 700, length: 0.045, volume: 0.04};
 const ATTACK_S = 0.003;
 
-let audio: AudioContext | null = null;   // the AudioContext, made on the first click or key
+let audio: AudioContext | null = null; // the AudioContext, made on the first click or key
 
 /** A sound, unless the page may not sound yet. */
 function beep({wave, from, to, length, volume}: Tone) {
@@ -65,5 +71,7 @@ export function useHoverSound() {
     if (element && element !== current.current) blip();
     current.current = (event.target as Element).closest(HOVERED);
   });
-  useEvent(document, "click", event => { if (lit(event)) click(); });
+  useEvent(document, "click", event => {
+    if (lit(event)) click();
+  });
 }

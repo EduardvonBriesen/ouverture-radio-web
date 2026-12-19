@@ -10,17 +10,25 @@ import {pad, withStation} from "../lib/text";
 import type {Station} from "../types";
 import {onKey} from "./radio";
 
-const RETRY_MS = 500;               // the picture comes once the globe's land does
+const RETRY_MS = 500; // the picture comes once the globe's land does
 const MEDIA = import.meta.env.MODE !== "pi" && "mediaSession" in navigator;
 const ACTIONS: [MediaSessionAction, string][] = [
-  ["play", "go"], ["pause", "pause"], ["stop", "pause"], ["nexttrack", "next"], ["previoustrack", "prev"],
+  ["play", "go"],
+  ["pause", "pause"],
+  ["stop", "pause"],
+  ["nexttrack", "next"],
+  ["previoustrack", "prev"],
 ];
 
 /** station: the one on the lock screen, or none; playing: or tuning; show:
  * its title (the show, the song), "" for none; artwork: a station's picture
  * (PNG data url), "" until there is one. */
-export function useMediaSession(station: Station | undefined, playing: boolean, show: string,
-                                artwork: (preset: number) => string) {
+export function useMediaSession(
+  station: Station | undefined,
+  playing: boolean,
+  show: string,
+  artwork: (preset: number) => string,
+) {
   const latest = useRef({station, artwork});
   latest.current = {station, artwork};
   const preset = station?.preset ?? null;
@@ -37,11 +45,13 @@ export function useMediaSession(station: Station | undefined, playing: boolean, 
       const {station, artwork} = latest.current;
       const src = station ? artwork(station.preset) : "";
       const name = station ? `${pad(station.preset)} ${station.name}${station.city ? ` / ${station.city}` : ""}` : "";
-      navigator.mediaSession.metadata = station ? new MediaMetadata({
-        title: show ? withStation(show, station.name) : name,
-        artist: show ? name : "OUVERTURE / N.RADIO",
-        artwork: src ? [{src, sizes: "1024x1024", type: "image/png"}] : [],
-      }) : null;
+      navigator.mediaSession.metadata = station
+        ? new MediaMetadata({
+            title: show ? withStation(show, station.name) : name,
+            artist: show ? name : "OUVERTURE / N.RADIO",
+            artwork: src ? [{src, sizes: "1024x1024", type: "image/png"}] : [],
+          })
+        : null;
       if (station && !src) timer = setTimeout(set, RETRY_MS);
     };
     set();
@@ -51,6 +61,8 @@ export function useMediaSession(station: Station | undefined, playing: boolean, 
   useEffect(() => {
     if (!MEDIA) return;
     for (const [action, cmd] of ACTIONS) navigator.mediaSession.setActionHandler(action, () => onKey(cmd));
-    return () => { for (const [action] of ACTIONS) navigator.mediaSession.setActionHandler(action, null); };
+    return () => {
+      for (const [action] of ACTIONS) navigator.mediaSession.setActionHandler(action, null);
+    };
   }, []);
 }

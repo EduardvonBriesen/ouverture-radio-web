@@ -1,4 +1,4 @@
 # The browser build: the stations play in the browser, no Pi
 [build]
-  command = "pnpm run build"
-  publish = "dist-browser"
+command = "pnpm run build"
+publish = "dist-browser"

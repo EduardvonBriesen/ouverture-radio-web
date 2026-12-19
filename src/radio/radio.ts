@@ -12,14 +12,14 @@ import type {Song, State, Station} from "../types";
 /** The state with its station list (fetched when the state's "stations" changes). */
 type Shown = Omit<State, "stations"> & {stations: Station[]};
 
-export const RENDER_MS = 500;       // pending and messages expire on their own
-const TUNING_MS = 10000;            // "tuning" until the station plays, at most
-const FLASH_MS = 1500;       // VOLUME +/-, STANDBY, NOTED on the display
+export const RENDER_MS = 500; // pending and messages expire on their own
+const TUNING_MS = 10000; // "tuning" until the station plays, at most
+const FLASH_MS = 1500; // VOLUME +/-, STANDBY, NOTED on the display
 const MESSAGE_MS = 3000;
-const STATIONS_RETRY_MS = 2000;     // /api/stations failed: asked again this soon
-const ENTRY_MS = 5000;              // a preset number typed, without Enter, this long
+const STATIONS_RETRY_MS = 2000; // /api/stations failed: asked again this soon
+const ENTRY_MS = 5000; // a preset number typed, without Enter, this long
 const ENTRY_DIGITS = 2;
-const PREVIEW_MS = 100;             // the mouse on a city this long: it plays (not every city brushed past)
+const PREVIEW_MS = 100; // the mouse on a city this long: it plays (not every city brushed past)
 // the browser's build has no radio to put in standby: the key is RESET there
 export const STANDBY = import.meta.env.MODE === "pi" ? "STANDBY" : "RESET";
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: STANDBY};
@@ -32,29 +32,35 @@ export const viewFromHash = () => VIEWS.find(v => location.hash === `#${v}`) ?? 
 // the list's filters, each on its own, together (the favorites of one
 // continent): a continent ("" for all) and the favorites only; in the
 // address as ?continent=eu (the key's label) and ?fav=1, none for all
-const CONTINENTS: [string, string][] = [["Europe", "EU"], ["North America", "NA"], ["South America", "SA"],
-                    ["Africa", "AF"], ["Asia", "AS"], ["Oceania", "OC"]];
+const CONTINENTS: [string, string][] = [
+  ["Europe", "EU"],
+  ["North America", "NA"],
+  ["South America", "SA"],
+  ["Africa", "AF"],
+  ["Asia", "AS"],
+  ["Oceania", "OC"],
+];
 const params = new URLSearchParams(location.search);
 
 export const page = store({
-  state: null as Shown | null,      // the last state, with the stations (/api/stations)
-  pending: null as {preset: number; until: number} | null,   // a station asked for
-  flash: null as {text: string; until: number; volume?: boolean} | null,   // a key's feedback
-  explore: null as Explored | null,                          // the globe held on a station
-  entry: null as {digits: string; until: number} | null,     // a preset number being typed
-  hoveredPreset: null as number | null,   // the station hovered or focused in the list
-  pointedPreset: null as number | null,   // the station the mouse points at on the globe
-  previewing: null as number | null,      // playing as the mouse points at it, not chosen
+  state: null as Shown | null, // the last state, with the stations (/api/stations)
+  pending: null as {preset: number; until: number} | null, // a station asked for
+  flash: null as {text: string; until: number; volume?: boolean} | null, // a key's feedback
+  explore: null as Explored | null, // the globe held on a station
+  entry: null as {digits: string; until: number} | null, // a preset number being typed
+  hoveredPreset: null as number | null, // the station hovered or focused in the list
+  pointedPreset: null as number | null, // the station the mouse points at on the globe
+  previewing: null as number | null, // playing as the mouse points at it, not chosen
   view: viewFromHash(),
-  continent: CONTINENTS.find(([, label]) =>
-    label.toLowerCase() === (params.get("continent") ?? "").toLowerCase())?.[0] ?? "",
+  continent:
+    CONTINENTS.find(([, label]) => label.toLowerCase() === (params.get("continent") ?? "").toLowerCase())?.[0] ?? "",
   favoritesOnly: params.has("fav"),
   message: "",
 });
 
-let stations: Station[] | null = null;   // the station list, fetched when the state's "stations" changes
+let stations: Station[] | null = null; // the station list, fetched when the state's "stations" changes
 let stationsRev: string | null = null;
-let latest: State | null = null;    // the last state from the Pi, maybe waiting for the stations
+let latest: State | null = null; // the last state from the Pi, maybe waiting for the stations
 let beo4Note: number | null = null; // the state's beo4note.n last seen
 
 // --- what the page shows -------------------------------------------------------------
@@ -82,8 +88,8 @@ export function continentsPresent() {
 }
 
 /** A station the filters let through. */
-export const passes = (s: Station) => (!page.favoritesOnly || Boolean(s.favorite))
-  && (!page.continent || s.continent === page.continent);
+export const passes = (s: Station) =>
+  (!page.favoritesOnly || Boolean(s.favorite)) && (!page.continent || s.continent === page.continent);
 
 /** Why the list shows no station. */
 export function emptyText() {
@@ -95,7 +101,9 @@ export function emptyText() {
 /** The display's two lines and the tab title for the current state. */
 export function describe(): {line1: string; line2: string; title: string} {
   const state = page.state;
-  let line1: string, line2: string, title = "OUVERTURE / N.RADIO";
+  let line1: string,
+    line2: string,
+    title = "OUVERTURE / N.RADIO";
   if (!state) return {line1: "", line2: "", title};
   const station = stationOf(preset());
   if (!state.service) {
@@ -103,14 +111,21 @@ export function describe(): {line1: string; line2: string; title: string} {
   } else if (radio()) {
     line1 = station ? `${pad(station.preset)} ${station.name}` : "N.RADIO";
     const city = station?.city || state.source;
-    line2 = page.pending ? "TUNING..."
-          : state.playing ? (station ? withoutStation(state.title, station.name) : state.title) || city
-          : "STOP";
-    if (station) title = state.playing && !page.pending && state.title ? withStation(state.title, station.name) : `${title} / ${station.name}`;
+    line2 = page.pending
+      ? "TUNING..."
+      : state.playing
+        ? (station ? withoutStation(state.title, station.name) : state.title) || city
+        : "STOP";
+    if (station)
+      title =
+        state.playing && !page.pending && state.title
+          ? withStation(state.title, station.name)
+          : `${title} / ${station.name}`;
   } else if (state.airplay) {
     [line1, line2] = ["AIRPLAY", state.title || ""];
     title = state.title ? `${state.title} - AirPlay` : "AirPlay";
-  } else {                          // idle: a station hovered (list, globe) by name
+  } else {
+    // idle: a station hovered (list, globe) by name
     const hovered = stationOf(page.hoveredPreset ?? page.pointedPreset);
     [line1, line2] = hovered ? [`${pad(hovered.preset)} ${hovered.name}`, hovered.city] : ["OUVERTURE/N.RADIO", ""];
   }
@@ -118,17 +133,23 @@ export function describe(): {line1: string; line2: string; title: string} {
   if (page.flash) line2 = page.flash.text;
   // VOLUME +/-, with the level where it is known (the browser build)
   if (page.flash?.volume && state.volume != null) line2 = `VOLUME ${pad(state.volume)}`;
-  if (page.entry) {               // a preset number typed: the station it names, and the digits
+  if (page.entry) {
+    // a preset number typed: the station it names, and the digits
     const typed = stationOf(Number(page.entry.digits));
     line1 = typed ? `${pad(typed.preset)} ${typed.name}` : "NO STATION";
     line2 = `PRESET ${page.entry.digits}${"-".repeat(ENTRY_DIGITS - page.entry.digits.length)}`;
   }
-  if (page.explore) {             // the globe held on a station: its city, then locked
+  if (page.explore) {
+    // the globe held on a station: its city, then locked
     const {preset: p, locked} = page.explore;
     const explored = stationOf(p);
     line1 = `${pad(p)} ${explored?.name ?? ""}`;
-    line2 = state.playing && state.preset === p && !page.pending ? "PLAYING"
-          : locked ? "RELEASE TO PLAY" : explored?.city ?? "";
+    line2 =
+      state.playing && state.preset === p && !page.pending
+        ? "PLAYING"
+        : locked
+          ? "RELEASE TO PLAY"
+          : (explored?.city ?? "");
   }
   return {line1, line2, title};
 }
@@ -139,14 +160,16 @@ export function describe(): {line1: string; line2: string; title: string} {
 export function currentSong(): Song | null {
   const state = page.state;
   if (!state || page.pending) return null;
-  if (state.playing) return {title: state.title || "", station: stationOf(state.preset)?.name ?? "", preset: state.preset};
+  if (state.playing)
+    return {title: state.title || "", station: stationOf(state.preset)?.name ?? "", preset: state.preset};
   if (state.airplay && state.title) return {title: state.title, station: "AirPlay"};
   return null;
 }
 
 /** Pending, feedback and digits typed past their time: gone (every RENDER_MS). */
 export function expire() {
-  const now = Date.now(), state = page.state;
+  const now = Date.now(),
+    state = page.state;
   if (page.pending && (now > page.pending.until || (state?.playing && state.preset === page.pending.preset)))
     page.pending = null;
   if (page.flash && now > page.flash.until) page.flash = null;
@@ -159,7 +182,9 @@ let messageTimer: ReturnType<typeof setTimeout> | undefined;
 export function showMessage(text: string) {
   page.message = text;
   clearTimeout(messageTimer);
-  messageTimer = setTimeout(() => { page.message = ""; }, MESSAGE_MS);
+  messageTimer = setTimeout(() => {
+    page.message = "";
+  }, MESSAGE_MS);
 }
 
 export function flashText(text: string, ms = FLASH_MS) {
@@ -174,7 +199,8 @@ async function send(cmd: string) {
 
 /** A key with a command: its feedback on the display, and sent. */
 export function onKey(cmd: string) {
-  if (cmd in FLASH) page.flash = {text: FLASH[cmd as keyof typeof FLASH], until: Date.now() + FLASH_MS, volume: cmd.startsWith("vol")};
+  if (cmd in FLASH)
+    page.flash = {text: FLASH[cmd as keyof typeof FLASH], until: Date.now() + FLASH_MS, volume: cmd.startsWith("vol")};
   void send(cmd);
 }
 
@@ -216,7 +242,7 @@ export function toggleFavorite(p: number) {
   if (!station || !stations) return;
   const favorite = !station.favorite;
   // the list the next states are shown with too, till it is fetched again
-  stations = stations.map(s => s.preset === p ? {...s, favorite} : s);
+  stations = stations.map(s => (s.preset === p ? {...s, favorite} : s));
   page.state = {...page.state!, stations};
   void send(`${favorite ? "favorite" : "unfavorite"} ${p}`);
 }
@@ -243,7 +269,7 @@ export function setView(name: string) {
 // --- previews: a station plays as the mouse points at it, none chosen ---------------
 
 let previewTimer: ReturnType<typeof setTimeout> | undefined;
-let previewWasOn = false;           // the radio before the preview: back to it after
+let previewWasOn = false; // the radio before the preview: back to it after
 
 /** None chosen: nothing plays or tunes, or only a preview. */
 export const noneChosen = () => page.previewing != null || !(page.state?.playing || page.pending);
@@ -274,7 +300,7 @@ export function explore(e: Explored | null, held: boolean) {
   const moved = e && e.preset !== page.explore?.preset;
   // a station chosen plays on while the globe is turned (held there till
   // locked and let go, another is chosen: release)
-  if (held && page.previewing != null) previewWasOn = false;   // turned off a preview by hand: standby, not back as it was
+  if (held && page.previewing != null) previewWasOn = false; // turned off a preview by hand: standby, not back as it was
   page.explore = e;
   preview(e?.preset ?? null);
   if (e && moved) scrollToStation(e.preset);
@@ -297,13 +323,15 @@ export async function onState(next: State) {
       stationsRev = next.stations;
     } catch {
       // again soon: the Pi sends no state till something changes (unless a newer one came)
-      setTimeout(() => { if (latest === next) void onState(next); }, STATIONS_RETRY_MS);
+      setTimeout(() => {
+        if (latest === next) void onState(next);
+      }, STATIONS_RETRY_MS);
       if (!stations) return showMessage("no connection");
     }
-    if (latest !== next) return;    // a newer state came meanwhile
+    if (latest !== next) return; // a newer state came meanwhile
   }
   if (!stations) return;
-  page.state = {...next, stations};   // the same list till it changes: never changed inside
+  page.state = {...next, stations}; // the same list till it changes: never changed inside
   // a continent with no key to undo it (all the stations in one, or none in it): all
   const keys = continentsPresent();
   if (keys.length < 2 || !keys.some(([name]) => name === page.continent)) page.continent = "";
@@ -336,7 +364,7 @@ function stepList(step: number) {
 
 export function onKeydown(event: KeyboardEvent) {
   if (event.ctrlKey || event.metaKey || event.altKey || !page.state) return;
-  if ((event.target as Element).closest?.("input, textarea")) return;   // a note being typed
+  if ((event.target as Element).closest?.("input, textarea")) return; // a note being typed
   if (event.key === "ArrowUp" || event.key === "ArrowDown") {
     page.entry = null;
     stepList(event.key === "ArrowUp" ? -1 : 1);
@@ -352,7 +380,7 @@ export function onKeydown(event: KeyboardEvent) {
   if (/^[0-9]$/.test(event.key)) {
     if (digits.length < ENTRY_DIGITS) page.entry = {digits: digits + event.key, until: Date.now() + ENTRY_MS};
   } else if (!page.entry) {
-    return;                         // Enter and the rest as ever (a focused key)
+    return; // Enter and the rest as ever (a focused key)
   } else if (event.key === "Enter") {
     const p = Number(digits);
     page.entry = null;

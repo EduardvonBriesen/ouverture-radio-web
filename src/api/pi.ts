@@ -14,7 +14,7 @@ export async function fetchState(): Promise<State> {
   return response.json();
 }
 
-const RECONNECT_MS = [500, 1000, 2000, 5000];   // then every 5 s
+const RECONNECT_MS = [500, 1000, 2000, 5000]; // then every 5 s
 
 /**
  * Watch the state (as fetchState) over a WebSocket: onState(state) when
@@ -37,7 +37,11 @@ export function watchState(onState: (state: State) => void, onLost: () => void):
     socket = new WebSocket(url);
     socket.onmessage = event => {
       tries = 0;
-      try { onState(JSON.parse(event.data)); } catch (error) { console.error(error); }
+      try {
+        onState(JSON.parse(event.data));
+      } catch (error) {
+        console.error(error);
+      }
     };
     socket.onclose = () => {
       socket = null;

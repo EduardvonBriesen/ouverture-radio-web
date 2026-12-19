@@ -16,7 +16,12 @@ export type DisplayHandle = {
   grid(): Grid | null;
 };
 
-export function DotMatrixDisplay({line1, line2, corner = "", ref}: {
+export function DotMatrixDisplay({
+  line1,
+  line2,
+  corner = "",
+  ref,
+}: {
   line1: string;
   line2: string;
   corner?: string;
@@ -36,21 +41,29 @@ export function DotMatrixDisplay({line1, line2, corner = "", ref}: {
     matrix?.setLine(0, line1);
     matrix?.setLine(1, line2);
   }, [matrix, line1, line2]);
-  useEffect(() => { matrix?.setCorner(corner); }, [matrix, corner]);
+  useEffect(() => {
+    matrix?.setCorner(corner);
+  }, [matrix, corner]);
 
-  useImperativeHandle(ref, () => ({
-    resize: () => matrix?.resize(),
-    grid() {
-      if (!matrix || !canvas.current) return null;
-      const box = canvas.current.getBoundingClientRect();
-      return {pitch: matrix.pitch, x: box.left + matrix.left(), y: box.top};
-    },
-  }), [matrix]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      resize: () => matrix?.resize(),
+      grid() {
+        if (!matrix || !canvas.current) return null;
+        const box = canvas.current.getBoundingClientRect();
+        return {pitch: matrix.pitch, x: box.left + matrix.left(), y: box.top};
+      },
+    }),
+    [matrix],
+  );
 
   return (
     <>
       <canvas id="display" class="display" aria-hidden="true" ref={canvas} />
-      <p id="display-text" class="visually-hidden" aria-live="polite">{line1 || line2 ? `${line1}. ${line2}` : ""}</p>
+      <p id="display-text" class="visually-hidden" aria-live="polite">
+        {line1 || line2 ? `${line1}. ${line2}` : ""}
+      </p>
     </>
   );
 }

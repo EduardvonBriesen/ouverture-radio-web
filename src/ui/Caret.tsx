@@ -15,13 +15,14 @@ const isField = (el: EventTarget | null): el is Field =>
 
 export function Caret() {
   const ref = useRef<HTMLDivElement>(null);
-  const field = useRef<Field | null>(null);   // the text field focused
+  const field = useRef<Field | null>(null); // the text field focused
   const frame = useRef(0);
 
   /** Place the block at the caret, or hide it (no field, a selection). */
   function place() {
     frame.current = 0;
-    const caret = ref.current, f = field.current;
+    const caret = ref.current,
+      f = field.current;
     if (!caret) return;
     if (!f || f.selectionStart !== f.selectionEnd) {
       caret.hidden = true;
@@ -29,7 +30,7 @@ export function Caret() {
     }
     const box = f.getBoundingClientRect();
     const style = getComputedStyle(f);
-    const dot = parseFloat(style.fontSize) / 8;        // the font's dot: 1/8 em
+    const dot = parseFloat(style.fontSize) / 8; // the font's dot: 1/8 em
     const left = box.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
     const at = f.selectionStart ?? 0;
     let x: number, lineTop: number;
@@ -40,14 +41,17 @@ export function Caret() {
       lineTop = box.top + Math.floor(at / cols) * 12 * dot - f.scrollTop;
     } else {
       x = left + at * 6 * dot - f.scrollLeft;
-      lineTop = box.top + (box.height - 12 * dot) / 2;   // a line of 12 dots, centred
+      lineTop = box.top + (box.height - 12 * dot) / 2; // a line of 12 dots, centred
     }
-    const y = lineTop + 2 * dot;                        // the leading above the 7 rows
+    const y = lineTop + 2 * dot; // the leading above the 7 rows
     // outside the field (scrolled away in the notes' list): not shown
     const clip = f.closest(".notes-list, .notes-head")?.getBoundingClientRect() ?? box;
     caret.hidden = x < box.left - dot || x > box.right || y < clip.top || y + 7 * dot > clip.bottom;
     Object.assign(caret.style, {
-      left: `${x}px`, top: `${y}px`, width: `${5 * dot}px`, height: `${7 * dot}px`,
+      left: `${x}px`,
+      top: `${y}px`,
+      width: `${5 * dot}px`,
+      height: `${7 * dot}px`,
     });
   }
 
@@ -60,15 +64,23 @@ export function Caret() {
     const caret = ref.current;
     if (!caret) return;
     caret.classList.remove("caret-blink");
-    caret.getBoundingClientRect();   // a layout: the animation from its start
+    caret.getBoundingClientRect(); // a layout: the animation from its start
     caret.classList.add("caret-blink");
     update();
   }
 
-  const onField = (event: Event) => { if (event.target === field.current) restartBlink(); };
+  const onField = (event: Event) => {
+    if (event.target === field.current) restartBlink();
+  };
 
-  useEvent(document, "focusin", event => { field.current = isField(event.target) ? event.target : null; restartBlink(); });
-  useEvent(document, "focusout", () => { field.current = null; update(); });
+  useEvent(document, "focusin", event => {
+    field.current = isField(event.target) ? event.target : null;
+    restartBlink();
+  });
+  useEvent(document, "focusout", () => {
+    field.current = null;
+    update();
+  });
   useEvent(document, "input", onField);
   useEvent(document, "keydown", onField);
   useEvent(document, "keyup", onField);
