@@ -1135,7 +1135,7 @@ const standbyKey = document.querySelector<HTMLElement>('[data-cmd="standby"]')!;
 standbyKey.textContent = STANDBY;
 standbyKey.ariaLabel = STANDBY[0] + STANDBY.slice(1).toLowerCase();
 installCaret();
-installHoverSound($("sound"));
+installHoverSound();
 fitHeight();
 fitText();
 display.resize();

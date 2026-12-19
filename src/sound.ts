@@ -4,8 +4,7 @@
 // when such an element is clicked (or pressed with Enter or Space) and a city
 // chosen on the globe (main.js calls click). Made with Web Audio: no file.
 // A browser lets a page sound only after a click or a key on it, so the
-// sounds start after the first one. The SOUND key in the head turns them
-// off and on (lit when on), kept in the browser (localStorage).
+// sounds start after the first one.
 
 // each a soft wave falling in pitch, faded in and out (no click at either
 // end): the hover a light tick, the click the same a little lower and longer
@@ -15,14 +14,11 @@ const CLICK: Tone = {wave: "triangle", from: 1100, to: 700, length: 0.045, volum
 const ATTACK_S = 0.003;
 const HOVERED = "button, a[href], input";
 
-const STORE_KEY = "radio-web-sound";
-
 let audio: AudioContext | null = null;   // the AudioContext, made on the first click or key
-let enabled = localStorage.getItem(STORE_KEY) !== "off";
 
 /** A sound, unless the page may not sound yet. */
 function beep({wave, from, to, length, volume}: Tone) {
-  if (!enabled || !audio || audio.state !== "running") return;
+  if (!audio || audio.state !== "running") return;
   const now = audio.currentTime;
   const tone = audio.createOscillator();
   const gain = audio.createGain();
@@ -40,17 +36,8 @@ function beep({wave, from, to, length, volume}: Tone) {
 export const blip = () => beep(HOVER);
 export const click = () => beep(CLICK);
 
-/** The sounds, and the key that turns them off and on. */
-export function installHoverSound(key: HTMLElement) {
-  const show = () => key.setAttribute("aria-pressed", String(enabled));
-  show();
-  // before the document's click below: turned on, the key's own click sounds
-  key.addEventListener("click", () => {
-    enabled = !enabled;
-    localStorage.setItem(STORE_KEY, enabled ? "on" : "off");
-    show();
-  });
-
+/** The sounds. */
+export function installHoverSound() {
   const unlock = () => {
     audio ??= new AudioContext();
     if (audio.state !== "running") audio.resume();

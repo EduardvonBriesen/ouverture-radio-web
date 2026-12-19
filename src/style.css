@@ -100,16 +100,6 @@ a[href] { cursor: var(--cursor); }
 
 .head.playing::before { animation: caret-blink 2s step-end infinite; }
 
-/* the SOUND key at the head's right end (sound.js), lit when on; its
-   padding taken back, so the head is no higher and it lines up at the right */
-.sound-key {
-  float: right;
-  margin: -4px -.5ch;
-  padding: 4px .5ch;
-}
-
-#sound[aria-pressed="true"]:not(:active, .pressed) { color: var(--lcd); }
-
 @media (prefers-reduced-motion: reduce) {
   .head.playing::before { animation: none; }
 }
