@@ -8,7 +8,7 @@
 
 import type * as Real from "./pi";
 import type {CommandResult, Note, NotesChange, State, Station} from "../types";
-import {looksLikeSong} from "../text";
+import {looksLikeSong} from "../lib/text";
 import STATIONS from "./stations.json";
 
 // the volume: 0 (silent) to VOLUME_MAX (full), VOLUME_DB a step, as the ear
@@ -126,10 +126,10 @@ function step(by: number) {
   tune(presets[(at + by + presets.length) % presets.length]);
 }
 
-export function watchState(onState: (state: State) => void, _onLost: () => void): {reconnect(): void} {
+export function watchState(onState: (state: State) => void, _onLost: () => void): {reconnect(): void; close(): void} {
   listeners.add(onState);
   changed();
-  return {reconnect() {}};
+  return {reconnect() {}, close: () => void listeners.delete(onState)};
 }
 
 export async function sendCommand(cmd: string): Promise<CommandResult> {
@@ -290,6 +290,5 @@ async function recordClip(url: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 // the same functions as the real API, or this does not compile
-const _same: Pick<typeof Real, "watchState" | "sendCommand" | "fetchStations" | "fetchNotes" | "changeNotes">
-  = {watchState, sendCommand, fetchStations, fetchNotes, changeNotes};
-void _same;
+({watchState, sendCommand, fetchStations, fetchNotes, changeNotes}) satisfies
+  Pick<typeof Real, "watchState" | "sendCommand" | "fetchStations" | "fetchNotes" | "changeNotes">;

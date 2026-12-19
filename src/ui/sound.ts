@@ -1,8 +1,8 @@
 // A short tick when the mouse comes onto an
 // element that lights under it (a key, a station, a link, a text field) and
-// on a station city on the globe (main.js calls blip); the same a little lower
+// on a station city on the globe (App.svelte calls blip); the same a little lower
 // when such an element is clicked (or pressed with Enter or Space) and a city
-// chosen on the globe (main.js calls click). Made with Web Audio: no file.
+// chosen on the globe (App.svelte calls click). Made with Web Audio: no file.
 // A browser lets a page sound only after a click or a key on it, so the
 // sounds start after the first one.
 
@@ -12,7 +12,6 @@ interface Tone { wave: OscillatorType; from: number; to: number; length: number;
 const HOVER: Tone = {wave: "triangle", from: 1500, to: 1100, length: 0.03, volume: 0.03};  // Hz, s
 const CLICK: Tone = {wave: "triangle", from: 1100, to: 700, length: 0.045, volume: 0.04};
 const ATTACK_S = 0.003;
-const HOVERED = "button, a[href], input";
 
 let audio: AudioContext | null = null;   // the AudioContext, made on the first click or key
 
@@ -36,28 +35,8 @@ function beep({wave, from, to, length, volume}: Tone) {
 export const blip = () => beep(HOVER);
 export const click = () => beep(CLICK);
 
-/** The sounds. */
-export function installHoverSound() {
-  const unlock = () => {
-    audio ??= new AudioContext();
-    if (audio.state !== "running") audio.resume();
-  };
-  for (const type of ["pointerdown", "keydown"])
-    document.addEventListener(type, unlock, {capture: true});
-
-  // once for each element the mouse comes onto (not for its children, not
-  // for a finger: a tap sends a mouseover too)
-  let current: HTMLElement | null = null;
-  document.addEventListener("pointerover", event => {
-    if (event.pointerType !== "mouse") return;
-    const element = (event.target as Element).closest<HTMLElement>(HOVERED);
-    if (element && element !== current && !(element as HTMLButtonElement).disabled) blip();
-    current = element;
-  });
-
-  // after unlock (pointerdown), so the first click sounds too
-  document.addEventListener("click", event => {
-    const element = (event.target as Element).closest<HTMLElement>(HOVERED);
-    if (element && !(element as HTMLButtonElement).disabled) click();
-  });
+/** Let the page sound: on the first click or key (browsers allow it only after one). */
+export function unlock() {
+  audio ??= new AudioContext();
+  if (audio.state !== "running") void audio.resume();
 }

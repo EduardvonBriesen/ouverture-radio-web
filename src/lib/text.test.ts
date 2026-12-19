@@ -1,6 +1,6 @@
-import {expect, test} from "vitest";
+import {expect, test} from "vite-plus/test";
 import {findNoted, looksLikeSong, withStation, withoutStation} from "./text";
-import type {Note} from "./types";
+import type {Note} from "../types";
 
 test("withStation: the name before the title, once", () => {
   expect(withStation("NTS 1 - Deep Medi", "NTS 1")).toBe("NTS 1 - Deep Medi");

@@ -18,7 +18,7 @@
   --lcd-off: #121a09;       /* unlit pixels */
   --sel: #ff2a1a;           /* the station hovered or playing, on the globe */
   --mono: "Dot5x7", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
-  /* the text's dot: whole screen pixels (--dot, set by main.js), about 1.5 px */
+  /* the text's dot: whole screen pixels (--dot, set by ui/layout.ts), about 1.5 px */
   --font-size: calc(var(--dot, 1.5px) * 8);
   /* the mouse, on the page and over what can be clicked: a red dot, 2x2 of
      the I-beam's dots (.note-text), in the globe's red (--sel) */
@@ -38,7 +38,7 @@ body {
   display: flex;
   justify-content: center;
   height: 100vh;
-  height: 100dvh;           /* main.js sets the visible height exactly */
+  height: 100dvh;           /* ui/layout.ts sets the visible height exactly */
   /* no padding at the sides, but clear of a phone's notch in landscape */
   padding: max(20px, env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   color: var(--text);
@@ -87,7 +87,7 @@ a[href] { cursor: var(--cursor); }
 /* a red dot before it, as the mouse's: 3x3 of the font's dots (1/8 em) in
    the middle of the capitals' 7 rows, one character cell with the gap after
    it; blinking slowly (a second each) while the radio or AirPlay plays
-   (main.js marks the head .playing), lit steady when nothing plays */
+   (App.svelte marks the head .playing), lit steady when nothing plays */
 .head::before {
   content: "";
   display: inline-block;
@@ -98,16 +98,17 @@ a[href] { cursor: var(--cursor); }
   background: var(--sel);
 }
 
-.head.playing::before { animation: caret-blink 2s step-end infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .head.playing::before { animation: none; }
+/* lit steady for reduced motion (the globe's and the tab icon's red dot too) */
+.head.playing::before {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: caret-blink 2s step-end infinite;
+  }
 }
 
 .display {
   display: block;
   width: 100%;
-  height: var(--display-h, 58px);   /* as matrix.js makes it (index.html sets it first) */
+  height: var(--display-h, 58px);   /* as display/matrix.ts makes it (index.html sets it first) */
   margin: 10px 0 14px;
   background: var(--bg);
 }
@@ -153,7 +154,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 /* --- the station list: scrolls by itself, no bar ----------------------------------- */
 
 /* the list a third of the visible height (--screen-h, set by index.html and
-   main.js), the globe below it the rest */
+   ui/layout.ts), the globe below it the rest */
 .list {
   position: relative;
   flex: 0 1 calc(var(--screen-h, 100dvh) / 3);
@@ -282,7 +283,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
   -webkit-touch-callout: none;
 }
 
-/* the mouse on a station city (globe.js): no cursor over its blinking red dot */
+/* the mouse on a station city (globe/globe.ts): no cursor over its blinking red dot */
 .globe.pointing { cursor: none; }
 
 .globe[hidden] { display: none; }
@@ -291,7 +292,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
    show it through) and on below, not only the height they leave: the globe
    runs on there (the list still a third of the visible height); not
    scrolled (overflow hidden, no overscroll); !important over the height
-   main.js sets */
+   ui/layout.ts sets */
 @media (max-width: 600px) {
   html, body { height: 100lvh !important; overscroll-behavior: none; }
   /* INFO and NOTES end under Safari's bars: room after their end to scroll it
@@ -311,7 +312,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 }
 
 /* the view shown below the list: the root's data-view (index.html sets
-   it from the address before the first paint, main.js when a key is pressed) */
+   it from the address before the first paint, radio.svelte.ts when a key is pressed) */
 .info,
 .notes,
 :root:not([data-view="globe"]) .globe { display: none; }
@@ -418,11 +419,12 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 /* Shazam's title, when it differs from the station's */
 .note-alt { color: var(--dim); overflow-wrap: anywhere; }
 
-/* the station: plays it, lit when hovered (not for AirPlay) */
-a.note-station { color: var(--text); text-decoration: none; }
+/* the station: plays it, lit when hovered (not for AirPlay); the song in a
+   streaming service, alike */
+:is(a, button).note-station { color: var(--text); text-decoration: none; }
 
-a.note-station:hover,
-a.note-station:focus-visible { color: var(--lcd); outline: none; }
+:is(a, button).note-station:hover,
+:is(a, button).note-station:focus-visible { color: var(--lcd); outline: none; }
 
 .note-text, .note-name {
   display: block;
@@ -492,10 +494,8 @@ textarea.note-text {
 
 .views button { padding: 4px .5ch; }
 
-/* the view shown, lit (from the root, as the view itself) */
-:root[data-view="globe"] .views [data-view="globe"]:not(:active, .pressed),
-:root[data-view="info"] .views [data-view="info"]:not(:active, .pressed),
-:root[data-view="notes"] .views [data-view="notes"]:not(:active, .pressed) { color: var(--lcd); }
+/* the view shown, lit */
+.views [aria-selected="true"]:not(:active, .pressed) { color: var(--lcd); }
 
 
 /* --- the keys, above the list: the font's icons, as large as the text -------------- */
@@ -503,7 +503,7 @@ textarea.note-text {
 /* the two rows of controls: the keys, and the continents below the rule;
    spread over the list's width, styled alike; the side margins take the
    buttons' padding back, so the first and last line up with the rest.
-   main.js (spreadKeys) makes every gap whole characters */
+   ui/layout.ts (justify) makes every gap whole characters */
 .keys,
 .continents {
   display: flex;

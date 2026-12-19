@@ -1,20 +1,16 @@
-// The text fields' caret as the display's: a block of 5x7 dots in the
-// character cell, blinking over the character as an LCD's cursor does.
-// The browser's own caret is transparent (style.css); this block is drawn
-// over the field focused, where its caret is: the font is monospaced (a
-// character 6 dots wide, 7 high over the baseline, a line 12 dots with the
-// leading), so the caret's place is its index in the text.
-
-const BLINK_RESTART = "caret-blink";
-
-export function installCaret() {
-  const caret = document.createElement("div");
-  caret.className = "caret";
-  caret.setAttribute("aria-hidden", "true");
-  document.body.append(caret);
-
+<!-- The text fields' caret as the display's: a block of 5x7 dots in the
+     character cell, blinking over the character as an LCD's cursor does.
+     The browser's own caret is transparent (style.css); this block is drawn
+     over the field focused, where its caret is: the font is monospaced (a
+     character 6 dots wide, 7 high over the baseline, a line 12 dots with the
+     leading), so the caret's place is its index in the text. -->
+<script lang="ts">
+  let caret: HTMLDivElement;
   let field: HTMLInputElement | HTMLTextAreaElement | null = null;   // the text field focused
   let frame = 0;
+
+  const isField = (el: EventTarget | null): el is HTMLInputElement | HTMLTextAreaElement =>
+    el instanceof Element && el.matches("input[type=text], input[type=search], textarea");
 
   /** Place the block at the caret, or hide it (no field, a selection). */
   function place() {
@@ -53,28 +49,23 @@ export function installCaret() {
 
   /** Moved or typed: solid at once, blinking again from there. */
   function restartBlink() {
-    caret.classList.remove(BLINK_RESTART);
+    caret.classList.remove("caret-blink");
     void caret.offsetWidth;          // the animation from its start
-    caret.classList.add(BLINK_RESTART);
+    caret.classList.add("caret-blink");
     update();
   }
 
-  const isField = (el: EventTarget | null): el is HTMLInputElement | HTMLTextAreaElement =>
-    el instanceof Element && el.matches("input[type=text], input[type=search], textarea");
+  const onField = (event: Event) => { if (event.target === field) restartBlink(); };
 
-  document.addEventListener("focusin", event => {
-    field = isField(event.target) ? event.target : null;
-    restartBlink();
-  });
-  document.addEventListener("focusout", () => {
-    field = null;
-    update();
-  });
-  for (const type of ["input", "keydown", "keyup", "pointerup", "select"])
-    document.addEventListener(type, event => {
-      if (event.target === field) restartBlink();
-    });
-  document.addEventListener("selectionchange", update);
-  document.addEventListener("scroll", update, true);    // the notes' list scrolled
-  window.addEventListener("resize", update);
-}
+  $effect(() => () => cancelAnimationFrame(frame));
+</script>
+
+<svelte:document
+  onfocusin={event => { field = isField(event.target) ? event.target : null; restartBlink(); }}
+  onfocusout={() => { field = null; update(); }}
+  oninput={onField} onkeydown={onField} onkeyup={onField} onpointerup={onField} onselect={onField}
+  onselectionchange={update}
+  onscrollcapture={update} />
+<svelte:window onresize={update} />
+
+<div class="caret" aria-hidden="true" hidden bind:this={caret}></div>

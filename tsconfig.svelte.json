@@ -1,0 +1,6 @@
+{
+  // svelte-check's: tsconfig.json, and .svelte files read as TypeScript
+  // (vp check's type check reads tsconfig.json, without the mapper)
+  "extends": "./tsconfig.json",
+  "contentMappers": [{"package": "@sveltejs/ts-content-mapper"}]
+}

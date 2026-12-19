@@ -29,7 +29,7 @@ export function screenGrid(pitch: number, dpr = window.devicePixelRatio || 1): {
 
 interface Line { text: string; columns: number[]; offset: number; hold: number }
 
-export interface Colors { on: string; off: string }
+interface Colors { on: string; off: string }
 
 export class DotMatrix {
   canvas: HTMLCanvasElement;
@@ -39,6 +39,7 @@ export class DotMatrix {
   cols: number;
   lines: Line[];
   corner: number[] = [];      // a word at the first line's right end, over it
+  timer: ReturnType<typeof setInterval>;
 
   /**
    * @param {HTMLCanvasElement} canvas
@@ -52,7 +53,12 @@ export class DotMatrix {
     this.cols = 96;
     this.lines = [0, 1].map(() => ({text: "", columns: [], offset: 0, hold: 0}));
     this.resize();
-    setInterval(() => this.step(), SCROLL_MS);
+    this.timer = setInterval(() => this.step(), SCROLL_MS);
+  }
+
+  /** Stop scrolling (the canvas is gone). */
+  destroy() {
+    clearInterval(this.timer);
   }
 
   /** Fit the dots to the canvas's width (call when the window resizes). */

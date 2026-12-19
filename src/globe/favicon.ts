@@ -10,7 +10,7 @@
 // globe, finer, turned to the station, its red dot in the middle; plain
 // (the land unshaded, no other cities).
 
-import {rotationFor, type Globe, type GlobeColors} from "./globe";
+import {REDUCED_MOTION, rotationFor, type Globe, type GlobeColors} from "./globe";
 
 type Rgb = [number, number, number];
 
@@ -46,6 +46,7 @@ export class GlobeIcon {
   ctx: CanvasRenderingContext2D;
   url: string;
   link!: HTMLLinkElement;
+  timer: ReturnType<typeof setInterval> | undefined;
 
   /**
    * @param {object} globe   the page's Globe: rotation(), selected(), stations, isLand(), advance()
@@ -73,7 +74,11 @@ export class GlobeIcon {
     document.head.append(link);
     this.link = link;
     this.update();
-    setInterval(() => this.update(), EVERY_MS);
+    this.timer = setInterval(() => this.update(), EVERY_MS);
+  }
+
+  stop() {
+    clearInterval(this.timer);
   }
 
   update() {
@@ -106,7 +111,7 @@ export class GlobeIcon {
     const j = Math.min(DOTS - 1, Math.floor((1 - y) / 2 * DOTS));
     // blinking like the page's while sound plays; steady else, and while
     // hidden, as updates come seldom then
-    const shown = document.hidden || !globe.playing ||
+    const shown = document.hidden || !globe.playing || REDUCED_MOTION.matches ||
       (now / 1000 / this.blink.period) % 1 < this.blink.on;
     const dot = cell(SIZE, DOTS, i, j);
     ctx.fillStyle = css(shown ? this.red : scale(this.red, 0.18));

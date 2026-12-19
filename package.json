@@ -3,21 +3,31 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
   "license": "CC-BY-NC-SA-4.0",
   "scripts": {
-    "dev": "vite",
-    "dev:pi": "vite --mode pi",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "build": "tsc --noEmit && vitest run && vite build",
-    "build:pi": "tsc --noEmit && vitest run && vite build --mode pi",
-    "release": "pnpm run build:pi && git add -A dist && git commit -m 'dist: build' -- dist"
+    "dev": "vp dev",
+    "dev:pi": "vp dev --mode pi",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
+    "test": "vp test run",
+    "build": "pnpm run typecheck && vp test run && vp build",
+    "build:pi": "pnpm run typecheck && vp test run && vp build --mode pi",
+    "release": "pnpm run build:pi && git add -A dist && git commit -m 'dist: build' -- dist",
+    "prepare": "vp config"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@testing-library/svelte": "^5.4.2",
     "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "vitest": "^5.1.2"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "dependencies": {
     "shazam-api": "0.3.0"

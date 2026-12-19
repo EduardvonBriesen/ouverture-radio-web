@@ -1,0 +1,87 @@
+// The page's layout, measured: the keys spread on the grid of characters,
+// the canvases on whole screen pixels, the page as high as what is visible,
+// the text's dot on whole screen pixels. index.html sets the first values
+// before the first paint: keep in step.
+
+import type {Attachment} from "svelte/attachments";
+import {textDot} from "../display/matrix";
+
+/** A row's keys spread over it as justified monospaced text: every gap
+ * whole characters (the wider gaps first), so each key's text stays on the
+ * page's grid of characters (a character: 6 of the font's 8 dots an em). */
+function spread(row: HTMLElement) {
+  const keys = ([...row.children] as HTMLElement[]).filter(k => k.getClientRects().length);   // not hidden, nor by style.css
+  keys.forEach(k => { k.style.marginLeft = ""; });
+  const ch = parseFloat(getComputedStyle(row).fontSize) * 6 / 8;
+  const chars = (el: Element) => Math.round(el.getBoundingClientRect().width / ch);
+  const gaps = keys.length - 1;
+  if (gaps < 1) return;
+  const free = Math.max(0, chars(row) - keys.reduce((n, k) => n + chars(k), 0));
+  keys.slice(1).forEach((k, i) => {
+    k.style.marginLeft = `${Math.floor(free / gaps) + (i < free % gaps ? 1 : 0)}ch`;
+  });
+}
+
+/** A row of keys spread (spread), again whenever it or a key changes size
+ * (the window, the font loaded, a label) or keys come and go. */
+export const justify: Attachment<HTMLElement> = row => {
+  const sizes = new ResizeObserver(() => spread(row));   // a margin changes no size: no loop
+  const observe = () => {
+    sizes.disconnect();
+    for (const el of [row, ...row.children]) sizes.observe(el);
+  };
+  const keys = new MutationObserver(observe);
+  keys.observe(row, {childList: true});
+  observe();
+  return () => {
+    sizes.disconnect();
+    keys.disconnect();
+  };
+};
+
+/** Move an element by under a screen pixel so that its top left falls on
+ * one: a canvas's dots on the screen's pixels (sharp, and the display's and
+ * the globe's on one grid), wherever the layout above leaves it. */
+function snapToPixels(el: HTMLElement) {
+  const dpr = window.devicePixelRatio || 1;
+  const box = el.getBoundingClientRect();
+  const [x = 0, y = 0] = (el.style.translate || "0px").split(" ").map(parseFloat);
+  const off = (v: number) => (Math.round(v * dpr) - v * dpr) / dpr;
+  el.style.translate = `${x + off(box.left)}px ${y + off(box.top)}px`;
+}
+
+const SNAP_MS = 500;                // the layout above may move it (a message, the font)
+
+/** An element kept on whole screen pixels: now, on a resize, and every SNAP_MS. */
+export const onPixels: Attachment<HTMLElement> = el => {
+  const snap = () => snapToPixels(el);
+  snap();
+  const timer = setInterval(snap, SNAP_MS);
+  window.addEventListener("resize", snap);
+  return () => {
+    clearInterval(timer);
+    window.removeEventListener("resize", snap);
+  };
+};
+
+/** A text field is typed in (a phone's keyboard may be up). */
+export const typing = () => document.activeElement?.matches("input, textarea") ?? false;
+
+/** The page as high as what is visible: vh/dvh do not match it everywhere (a
+ * phone's address bar), so the list would not end at the screen's bottom. Not
+ * while a field is typed in: a phone's keyboard would squeeze the whole page
+ * into what it leaves; the page stays, the browser scrolls the field into
+ * view, and back after. */
+export function fitHeight() {
+  if (typing()) return;
+  if (window.scrollY || window.scrollX) window.scrollTo(0, 0);   // scrolled for the keyboard
+  const height = window.visualViewport?.height ?? window.innerHeight;
+  document.body.style.height = `${Math.round(height)}px`;
+  document.documentElement.style.setProperty("--screen-h", `${Math.round(height)}px`);
+}
+
+/** The text font's dot is 1/8 em: about 1.5 CSS px, rounded to screen pixels,
+ * so the dots stay sharp squares (2 px on a plain screen, 1.5 on a 2x one). */
+export function fitText() {
+  document.documentElement.style.setProperty("--dot", `${textDot()}px`);
+}

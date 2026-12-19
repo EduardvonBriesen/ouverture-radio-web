@@ -10,7 +10,7 @@
 // station playing too); with no station the globe turns slowly.
 //
 // The mouse over it points at a station city (the nearest within POINT_PX):
-// that one is shown as hovered (the red dot; main.js lights it in the list
+// that one is shown as hovered (the red dot; the page lights it in the list
 // and the info, and plays it while none is chosen), without turning the
 // globe to it; the globe stops there, and turns on as it was when the mouse
 // leaves the city. A click there chooses it (onChoose).
@@ -20,7 +20,7 @@
 // (not of the globe) (within EXPLORE_PX,
 // EXPLORE_CHOSEN_PX if one was chosen when it was touched)
 // is explored, the red dot on it as the mouse's (none near: on the aim,
-// the aim; main.js plays it while none
+// the aim; the page plays it while none
 // is chosen, and let go, chooses it); held steady (within STEADY_PX) for
 // LOCK_MS, it is locked; moved, and the wait starts again. Let go when
 // locked, and that station is chosen (onRelease); before,
@@ -109,6 +109,9 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
+// reduced motion: the red dot lit steady, as the head's (style.css)
+export const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
+
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** View -> world, column-major: Ry(yaw) * Rx(-tilt); a city faces us at
@@ -192,6 +195,7 @@ export class Globe {
   pointed: number;
   toldPoint: number | null;
   onPoint: ((preset: number | null) => void) | null;
+  raf = 0; // the next frame asked for
   // only with WebGL: without it the constructor returns before these
   gl!: WebGLRenderingContext;
   program!: WebGLProgram;
@@ -259,7 +263,7 @@ export class Globe {
     }));
     const land = this.loadLand(landUrl);
     land.then(
-      () => icon.start(),
+      () => { if (this.raf >= 0) icon.start(); }, // not once destroyed
       (error) => console.error("globe:", error),
     );
 
@@ -278,11 +282,19 @@ export class Globe {
     this.listen();
     land.then(
       () => {
+        if (this.raf < 0) return;
         this.uploadLand();
-        requestAnimationFrame((now) => this.frame(now));
+        this.raf = requestAnimationFrame((now) => this.frame(now));
       },
       () => {},
     );
+  }
+
+  /** Stop drawing and the tab's icon (the canvas is gone). */
+  destroy() {
+    cancelAnimationFrame(this.raf);
+    this.raf = -1; // a frame already running asks for no more
+    this.icon.stop();
   }
 
   /** Station cities: [{preset, lat, lon}] in degrees. */
@@ -676,6 +688,7 @@ export class Globe {
   }
 
   frame(now: number) {
+    if (this.raf < 0) return;
     const { gl, canvas, uniforms: u } = this;
     this.advance(now);
     if (!canvas.clientWidth) {
@@ -684,7 +697,7 @@ export class Globe {
       this.pointed = -1;
       canvas.classList.remove("pointing");
       this.tellPoint(null);
-      requestAnimationFrame((t) => this.frame(t));
+      this.raf = requestAnimationFrame((t) => this.frame(t));
       return;
     }
 
@@ -754,7 +767,7 @@ export class Globe {
     const t = now / 1000;
     // blinking only while sound plays; else lit steady
     const recOn =
-      Boolean(this.drag) || !this.playing || (t / REC_PERIOD) % 1 < REC_ON;
+      Boolean(this.drag) || !this.playing || REDUCED_MOTION.matches || (t / REC_PERIOD) % 1 < REC_ON;
     if (this.drag) {
       const locked = this.locked(now);
       const preset = this.exploredPreset();
@@ -795,6 +808,6 @@ export class Globe {
     }
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    requestAnimationFrame((t) => this.frame(t));
+    this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 }

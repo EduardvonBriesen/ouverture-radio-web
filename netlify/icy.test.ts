@@ -1,4 +1,4 @@
-import {afterEach, expect, test, vi} from "vitest";
+import {afterEach, expect, test, vi} from "vite-plus/test";
 import {clean, streamTitle} from "./icy";
 
 /** A stream of `chunks`, with icy-metaint as given. */
