@@ -74,6 +74,7 @@ export function App() {
   const globe = useRef<GlobeHandle>(null);
   const head = useRef<HTMLElement>(null);
   const rec = useRef<HTMLSpanElement>(null);
+  const pageEl = useRef<HTMLElement>(null);
   const [powered, setPowered] = useState(!ASK_POWER);
   const lines = describe();
   const sounding = Boolean(page.state?.playing || page.state?.airplay);
@@ -102,6 +103,9 @@ export function App() {
     if (sounding) for (const blink of head.current!.getAnimations({subtree: true})) blink.startTime = 0;
   }, [sounding]);
 
+  // the page on whole screen pixels (centred, it may fall between two): all
+  // in it on the display's grid, as style.css lays it out in whole dots
+  useEffect(() => onPixels(pageEl.current!), []);
   // the head's red dot on the display's grid of dots, as the globe's and the mouse's
   useEffect(() => onPixels(rec.current!, () => gridDot(display.current?.grid() ?? null)), []);
 
@@ -154,7 +158,7 @@ export function App() {
           }}
         />
       )}
-      <main class="page" inert={!powered}>
+      <main class="page" inert={!powered} ref={pageEl}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
           <span class="rec" ref={rec} />

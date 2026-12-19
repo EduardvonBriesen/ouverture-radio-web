@@ -20,6 +20,10 @@
   --mono: "Dot5x7", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
   /* the text's dot: whole screen pixels (--dot, set by ui/layout.ts), about 1.5 px */
   --font-size: calc(var(--dot, 1.5px) * 8);
+  /* the grid all of it is on: the display's dot, two of the font's (a
+     character 3, a line 6); every length below whole ones of it, so the
+     text, the keys, the display and the globe share the one grid */
+  --pitch: calc(var(--dot, 1.5px) * 2);
 }
 
 *,
@@ -122,7 +126,7 @@ a[href] {
   display: block;
   width: 100%;
   height: var(--display-h, 58px); /* as display/matrix.ts makes it (index.html sets it first) */
-  margin: 10px 0 14px;
+  margin: calc(3 * var(--pitch)) 0 calc(4 * var(--pitch));
   background: var(--bg);
 }
 
@@ -187,6 +191,7 @@ button.pressed {
 .list {
   position: relative;
   flex: 0 1 calc(var(--screen-h, 100dvh) / 3);
+  flex-basis: round(down, calc(var(--screen-h, 100dvh) / 3), var(--pitch));
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -195,8 +200,8 @@ button.pressed {
 .stations {
   flex: 1 1 auto;
   min-height: 0;
-  margin: 6px 0 0;
-  padding: 0 0 6px; /* as above the rule */
+  margin: calc(2 * var(--pitch)) 0 0;
+  padding: 0 0 calc(2 * var(--pitch)); /* as above the rule */
   list-style: none;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -212,7 +217,7 @@ button.pressed {
   display: flex;
   gap: 2ch;
   width: 100%;
-  padding: 3px 0;
+  padding: var(--pitch) 0;
 }
 
 /* a row: the station's key, and its star at the end */
@@ -228,11 +233,11 @@ button.pressed {
 /* no station to show (the filters, or none at all): a line where the first would be */
 .stations-empty {
   position: absolute;
-  top: 6px;
+  top: calc(2 * var(--pitch));
   left: 0;
   right: 0;
   margin: 0;
-  padding: 3px 0;
+  padding: var(--pitch) 0;
   color: var(--dim);
 }
 
@@ -244,7 +249,7 @@ button.pressed {
 /* the star: grey as the city, lit for a favorite and when hovered, as
    every key; easy to tap */
 .fav {
-  padding: 3px 0 3px 2ch;
+  padding: var(--pitch) 0 var(--pitch) 2ch;
   color: var(--dim);
 }
 
@@ -312,19 +317,18 @@ button.pressed {
   position: relative;
   flex: 1 1 0; /* the height the list leaves */
   min-height: 0;
-  margin-top: 6px; /* as below the rule above the list */
+  margin-top: calc(2 * var(--pitch)); /* as below the rule above the list */
   margin-bottom: env(safe-area-inset-bottom); /* clear of a phone's home bar */
 }
 
 .globe {
   display: block;
   width: 100%;
-  /* below the GLOBE, INFO and NOTES keys' line (1.5em + 4px: their padding,
-     less the 4px they rise), its top there (globe.ts); whole screen pixels:
-     its dots unstretched */
-  height: calc(100% - 1.5em - 4px);
-  height: round(down, calc(100% - 1.5em - 4px), var(--dot, 1px));
-  margin-top: calc(1.5em + 4px);
+  /* below the GLOBE, INFO and NOTES keys' line (a line and a dot: their
+     padding, less the dot they rise), its top there (globe.ts); whole dots */
+  height: calc(100% - 1.5em - var(--pitch));
+  height: round(down, calc(100% - 1.5em - var(--pitch)), var(--pitch));
+  margin-top: calc(1.5em + var(--pitch));
   touch-action: none; /* turned by hand, not scrolling the page */
   user-select: none;
   -webkit-user-select: none;
@@ -389,6 +393,7 @@ button.pressed {
   /* not taller than this (the list a third of the screen, INFO or NOTES the rest) */
   .page {
     height: min(100%, 800px);
+    height: round(down, min(100%, 800px), var(--pitch));
     align-self: center;
   }
 
@@ -679,13 +684,14 @@ textarea.note-text {
    shown lit */
 .views {
   position: absolute;
-  top: -4px;
-  right: -0.5ch;
+  top: calc(-1 * var(--pitch));
+  right: calc(-1 * var(--pitch));
   display: flex;
 }
 
+/* as the keys below */
 .views button {
-  padding: 4px 0.5ch;
+  padding: var(--pitch) var(--pitch) var(--pitch) calc(2 * var(--pitch));
 }
 
 /* the view shown, lit */
@@ -698,22 +704,24 @@ textarea.note-text {
 /* the two rows of controls: the keys, and the continents below the rule;
    spread over the list's width, styled alike; the side margins take the
    buttons' padding back, so the first and last line up with the rest.
-   ui/layout.ts (justify) makes every gap whole characters */
+   ui/layout.ts (justify) makes every gap whole characters. A key: whole
+   dots of padding, a character in all (two dots before its label, one
+   after, as the font's glyphs end with an empty column: about even) */
 .keys,
 .continents {
   display: flex;
   justify-content: space-between;
-  margin: 0 -0.5ch;
+  margin: 0 calc(-1 * var(--pitch)) 0 calc(-2 * var(--pitch));
 }
 
 .keys button,
 .continents button {
-  padding: 4px 0.5ch;
+  padding: var(--pitch) var(--pitch) var(--pitch) calc(2 * var(--pitch));
 }
 
 /* the continents' row is there before its keys come with the stations */
 .continents {
-  min-height: calc(1.5em + 8px);
+  min-height: calc(1.5em + 2 * var(--pitch));
 }
 
 /* START and STOP in the same room: the keys stay put when it changes */
@@ -735,7 +743,7 @@ textarea.note-text {
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 4px 0;
+  padding: var(--pitch) 0;
   background: var(--bg);
   white-space: pre;
 }
