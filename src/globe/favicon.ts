@@ -7,7 +7,8 @@
 // JavaScript, the icon is favicon.svg.
 //
 // Also the phone's lock screen picture of a station (artwork): the same
-// globe, finer, turned to the station, its red dot in the middle; plain
+// globe, as fine as a phone's page shows it, turned to the station, its
+// red dot (2x2, as the page's) in the middle; plain
 // (the land unshaded, no other cities).
 
 import {REDUCED_MOTION, rotationFor, type Globe, type GlobeColors} from "./globe";
@@ -17,7 +18,7 @@ type Rgb = [number, number, number];
 const SIZE = 32,
   DOTS = 10;
 const ART_SIZE = 1024,
-  ART_DOTS = 64; // the lock screen's: 16-pixel squares
+  ART_DOTS = 128; // the lock screen's: 8-pixel squares, the globe 56 dots in radius as a phone's page's (about 53-58)
 const ART_GLOBE = 0.88; // its globe's size, of the picture: a margin round it
 const EVERY_MS = 200; // while the tab is shown; hidden, as allowed
 
@@ -135,10 +136,13 @@ export class GlobeIcon {
     const ctx = canvas.getContext("2d")!;
     // square: the lock screen rounds it as it likes
     this.paint(ctx, ART_SIZE, ART_DOTS, rotationFor(lon, lat), index, {fill: ART_GLOBE, rounded: false, plain: true});
-    // the station faces us: the dot the middle falls in (the four's top left)
-    const dot = cell(ART_SIZE, ART_DOTS, ART_DOTS / 2 - 1, ART_DOTS / 2 - 1);
+    // the station faces us: the four dots round the middle
     ctx.fillStyle = css(this.red);
-    ctx.fillRect(dot.x, dot.y, dot.side, dot.side);
+    for (const i of [ART_DOTS / 2 - 1, ART_DOTS / 2])
+      for (const j of [ART_DOTS / 2 - 1, ART_DOTS / 2]) {
+        const dot = cell(ART_SIZE, ART_DOTS, i, j);
+        ctx.fillRect(dot.x, dot.y, dot.side, dot.side);
+      }
     return canvas.toDataURL("image/png");
   }
 

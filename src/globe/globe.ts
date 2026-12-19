@@ -57,7 +57,6 @@ const LOCK_MS = 500; // held steady this long: locked
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
 const MAX_TILT = 80; // degrees, turning by hand
 const EASE_IN_MS = 600; // after a swipe: back to full motion in this long
-const BIG_DOT_CELLS = 80; // the globe's radius this many dots or more: the red dot 2x2, else lost among them
 const SWIPE_RETURN_MS = 4000; // after a swipe: back to the station at full speed in this long
 const POINT_PX = 8; // CSS pixels: the mouse this near a city points at it
 const EXPLORE_PX = 16; // CSS pixels: a city this near the centre, held, is explored
@@ -108,7 +107,7 @@ void main() {
   vec2 play = cell - uPlayDot.xy, red = cell - uRedDot.xy;
   if (min(play.x, play.y) >= 0.0 && max(play.x, play.y) < uPlayDot.z)
     color = uRed;
-  if (min(red.x, red.y) >= 0.0 && max(red.x, red.y) < uRedDot.z)   // one dot (2x2 on a fine globe), blinking like REC
+  if (min(red.x, red.y) >= 0.0 && max(red.x, red.y) < uRedDot.z)   // one dot (2x2), blinking like REC
     color = uRed;
 
   vec2 inCell = floor(gl_FragCoord.xy) - uOffset - cell * uPitch;   // screen pixels into the cell
@@ -746,7 +745,7 @@ export class Globe {
     // transposed), [x, y, on the side seen]; held with none near, the
     // centre's, the aim
     // a fine globe: 2x2, the point nearest its middle
-    const dotCells = radius / pitch >= BIG_DOT_CELLS ? 2 : 1;
+    const dotCells = 2; // 2x2: one dot is lost among the globe's
     const first = (px: number) => Math.floor(px / pitch - (dotCells - 1) / 2);
     const cellOf = (index: number) => {
       const v = this.stations[index].vector;
