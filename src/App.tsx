@@ -69,7 +69,7 @@ function chooseCity(p: number) {
   chooseOnGlobe(p);
 }
 // a finger on the globe: a city reached ticks (heard, felt where the phone
-// can), locked in clicks; let go on it, felt (iOS only then: a touch's own event)
+// can), locked in clicks; let go on it, felt
 function exploreCity(e: Explored | null, held: boolean) {
   if (e && e.preset !== page.explore?.preset) {
     blip();
