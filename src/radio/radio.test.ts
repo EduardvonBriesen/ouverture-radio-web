@@ -44,10 +44,11 @@ const state = (more: Partial<State> = {}): State => ({
 async function load() {
   vi.resetModules();
   const radio = await import("./radio");
-  document.addEventListener("keydown", radio.onKeydown);
-  return radio;
+  const {onKeydown} = await import("./keyboard");
+  document.addEventListener("keydown", onKeydown);
+  return {...radio, onKeydown};
 }
-let loaded: typeof import("./radio") | null = null;
+let loaded: Awaited<ReturnType<typeof load>> | null = null;
 
 beforeEach(() => {
   api.fetchStations.mockResolvedValue(STATIONS);

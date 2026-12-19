@@ -1,6 +1,7 @@
 // The page's state and what its keys do: the radio's state (a WebSocket, with
 // the station list), the station asked for, the display's feedback, the
-// filters and the view. The components show it and call what is here.
+// filters and the view. The components show it and call what is here; the
+// keyboard's keys are in keyboard.ts.
 
 import {sendCommand, fetchStations} from "@api";
 import type {Explored} from "../globe/globe";
@@ -17,8 +18,8 @@ const TUNING_MS = 10000; // "tuning" until the station plays, at most
 const FLASH_MS = 1500; // VOLUME +/-, STANDBY, NOTED on the display
 const MESSAGE_MS = 3000;
 const STATIONS_RETRY_MS = 2000; // /api/stations failed: asked again this soon
-const ENTRY_MS = 5000; // a preset number typed, without Enter, this long
-const ENTRY_DIGITS = 2;
+export const ENTRY_MS = 5000; // a preset number typed, without Enter, this long
+export const ENTRY_DIGITS = 2;
 const PREVIEW_MS = 100; // the mouse on a city this long: it plays (not every city brushed past)
 // the browser's build has no radio to put in standby: the key is RESET there
 export const STANDBY = import.meta.env.MODE === "pi" ? "STANDBY" : "RESET";
@@ -340,58 +341,4 @@ export async function onState(next: State) {
   const beo4 = next.beo4note?.n ?? 0;
   if (beo4Note !== null && beo4 !== beo4Note && next.beo4note?.text) flashText(next.beo4note.text);
   beo4Note = beo4;
-}
-
-// --- the keyboard: a preset number, as on the Beo4 ------------------------------------
-// Digits (two at most) show on the display; Enter plays that station,
-// Backspace takes the last digit back, Escape forgets them.
-// Up and down step through the list (the stations shown): the station
-// focused is lit, on the globe and in the info as if hovered; Enter plays it
-// (the key's own click), Escape leaves the list.
-
-/** Focus the station before (-1) or after (+1) the one focused; from outside
- * the list, the one playing or else the first. */
-function stepList(step: number) {
-  const buttons = [...document.querySelectorAll<HTMLElement>(".stations li:not([hidden]) .station")];
-  if (!buttons.length) return;
-  const at = buttons.indexOf(document.activeElement as HTMLElement);
-  let next;
-  if (at >= 0) next = buttons[Math.min(buttons.length - 1, Math.max(0, at + step))];
-  else next = buttons.find(b => b.classList.contains("selected")) ?? buttons[0];
-  next.focus({preventScroll: true});
-  next.scrollIntoView({block: "nearest"});
-}
-
-export function onKeydown(event: KeyboardEvent) {
-  if (event.ctrlKey || event.metaKey || event.altKey || !page.state) return;
-  if ((event.target as Element).closest?.("input, textarea")) return; // a note being typed
-  if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-    page.entry = null;
-    stepList(event.key === "ArrowUp" ? -1 : 1);
-    event.preventDefault();
-    return;
-  }
-  const focused = document.activeElement as HTMLElement | null;
-  if (event.key === "Escape" && !page.entry && focused?.classList.contains("station")) {
-    focused.blur();
-    return;
-  }
-  const digits = page.entry?.digits ?? "";
-  if (/^[0-9]$/.test(event.key)) {
-    if (digits.length < ENTRY_DIGITS) page.entry = {digits: digits + event.key, until: Date.now() + ENTRY_MS};
-  } else if (!page.entry) {
-    return; // Enter and the rest as ever (a focused key)
-  } else if (event.key === "Enter") {
-    const p = Number(digits);
-    page.entry = null;
-    if (stationOf(p)) choose(p);
-    else showMessage(`no station ${digits}`);
-  } else if (event.key === "Backspace") {
-    page.entry = digits.length > 1 ? {digits: digits.slice(0, -1), until: Date.now() + ENTRY_MS} : null;
-  } else if (event.key === "Escape") {
-    page.entry = null;
-  } else {
-    return;
-  }
-  event.preventDefault();
 }

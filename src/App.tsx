@@ -8,6 +8,7 @@ import {useEffect, useRef} from "preact/hooks";
 import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
 import {NoteList} from "./notes/NoteList";
+import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
 import {RadioKeys} from "./radio/RadioKeys";
 import {
@@ -18,7 +19,6 @@ import {
   expire,
   explore,
   noneChosen,
-  onKeydown,
   onState,
   page,
   playing,
