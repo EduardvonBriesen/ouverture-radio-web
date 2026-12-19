@@ -5,10 +5,14 @@
 // station's title comes from the relay while it plays. A song noted is identified as on the Pi: a clip of the stream,
 // decoded here, to Shazam through the relay (netlify/functions/identify.mts),
 // which also reads the station's title, the program when nothing is found.
+// Signed in (Netlify Identity, notes/Account.tsx), the notes are also kept for
+// the user (netlify/functions/notes.mts) and the same on every device.
 
 import type * as Real from "./pi";
 import type {CommandResult, Note, NotesChange, State, Station} from "../types";
 import {looksLikeSong} from "../lib/text";
+import {combine, type Book} from "../lib/sync";
+import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
 import STATIONS from "./stations.json";
 
 // the volume: 0 (silent) to VOLUME_MAX (full), VOLUME_DB a step, as the ear
@@ -27,6 +31,9 @@ const TITLE_MS = 60000; // the station's title asked of the relay this often, pl
 // the demo's names still: favorites and notes kept from before
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
+// the notes changed and the ids removed here, not yet sent (signed in)
+const CHANGED_KEY = "radio-web-notes-changed";
+const REMOVED_KEY = "radio-web-notes-removed";
 
 const stations = STATIONS as (Station & {url: string; titles?: boolean})[];
 const presets = stations.map(s => s.preset);
@@ -48,6 +55,8 @@ for (const n of notes) {
   delete n.status;
   if (!n.title) n.status = "unknown";
 }
+const changedIds = new Set<string>(load<string[]>(CHANGED_KEY, []));
+const removedIds = new Set<string>(load<string[]>(REMOVED_KEY, []));
 let rev = 0; // stations' and notes' revision: changes with them
 const audio = new Audio();
 
@@ -208,12 +217,16 @@ export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
         void identify(id, preset);
       }
       notes.unshift(note);
+      changedIds.add(id);
     }
   } else if ("remove" in change) {
     notes = notes.filter(n => n.id !== change.remove);
+    removedIds.add(change.remove);
+    changedIds.delete(change.remove);
   } else if ("edit" in change) {
     const note = notes.find(n => n.id === change.edit);
     if (!note) return null;
+    changedIds.add(note.id);
     if ("title" in change) {
       note.title = String(change.title).trim().slice(0, MAX_TEXT);
       if (note.status === "unknown" && note.title) delete note.status;
@@ -227,11 +240,75 @@ export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
   return fetchNotes();
 }
 
-function saveNotes() {
+/** The notes kept in this browser, the page told; signed in, sent. */
+function saveNotes(send = true) {
   localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+  localStorage.setItem(CHANGED_KEY, JSON.stringify([...changedIds]));
+  localStorage.setItem(REMOVED_KEY, JSON.stringify([...removedIds]));
   state.notes = String(++rev);
   changed();
+  if (send) void sync();
 }
+
+let signedIn = false;
+let syncing = false,
+  again = false;
+
+/** The notes changed and removed here to the user's, and theirs back: every
+ * device's. One at a time; a change meanwhile, again after. Failed (offline),
+ * the changes stay to go with the next. */
+async function sync() {
+  if (!signedIn) return;
+  if (syncing) return void (again = true);
+  syncing = true;
+  const sent = notes.filter(n => changedIds.has(n.id));
+  const sentAs = new Map(sent.map(n => [n.id, JSON.stringify(n)])); // notes are edited in place
+  const gone = [...removedIds];
+  const put = () =>
+    fetch("api/notes", {method: "PUT", body: JSON.stringify({notes: sent, removed: gone} satisfies Book)});
+  try {
+    let response = await put();
+    if (response.status === 401 && (await refreshSession().catch(() => null))) response = await put(); // the token had expired (a phone asleep)
+    if (response.ok) {
+      const book: Book = await response.json();
+      // what was sent is kept there; what changed meanwhile goes next
+      for (const n of notes) if (sentAs.get(n.id) === JSON.stringify(n)) changedIds.delete(n.id);
+      for (const id of gone) removedIds.delete(id);
+      notes = combine(
+        book.notes,
+        notes.filter(n => changedIds.has(n.id)),
+        [...book.removed, ...removedIds],
+      );
+      saveNotes(false);
+    } else console.warn("notes: HTTP", response.status);
+  } catch (error) {
+    console.warn("notes:", error);
+  }
+  syncing = false;
+  if (again) {
+    again = false;
+    void sync();
+  }
+}
+
+// signed in: this browser's notes join the user's; signed out, they stay here
+async function signIn(user: unknown) {
+  if (signedIn === !!user) return;
+  signedIn = !!user;
+  if (!user) return;
+  for (const n of notes) changedIds.add(n.id);
+  await sync();
+}
+onAuthChange((_event, user) => void signIn(user));
+// the link in a new account's email lands here (#confirmation_token=...): signed in
+void handleAuthCallback()
+  .catch(error => console.warn("sign in:", error))
+  .then(getUser)
+  .then(signIn);
+// back on the page: what the other devices noted meanwhile
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") void sync();
+});
 
 /** Identify a note's song: Shazam's title; not found (or failed), the
  * station's title (the program); none either, "unknown", the title for
@@ -256,6 +333,7 @@ async function identify(id: string, preset: number) {
   note.heard = heard;
   if (title && notes.some(n => n !== note && n.station === note.station && [n.title, n.identified].includes(title))) {
     notes = notes.filter(n => n !== note); // a song noted already: once
+    removedIds.add(note.id);
   } else if (title) {
     note.title = title;
     if (heard) note.show = heard;
@@ -264,6 +342,7 @@ async function identify(id: string, preset: number) {
   } else {
     note.status = "unknown";
   }
+  changedIds.add(note.id);
   saveNotes();
 }
 

@@ -1,0 +1,44 @@
+// The browser build's notes for a signed-in user (Netlify Identity), kept in
+// Netlify Blobs under the user's id, the same on every device signed in.
+//
+//   PUT /api/notes   body: {"notes": [the notes changed here], "removed": [ids]}
+//   200 {"notes": [all, newest first], "removed": [every id removed]}
+//   (nothing changed: the notes as kept, for a device to catch up)
+//   401: not signed in
+
+import {getStore} from "@netlify/blobs";
+import {getUser} from "@netlify/identity";
+import {combine, type Book} from "../../src/lib/sync";
+import {MAX_BODY, MAX_NOTES, parse} from "../notes";
+
+export default async (req: Request): Promise<Response> => {
+  if (req.method !== "PUT") return new Response("PUT only", {status: 405});
+  const user = await getUser();
+  if (!user) return new Response("not signed in", {status: 401});
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) return new Response("too long", {status: 413});
+  const text = await req.text();
+  if (text.length > MAX_BODY) return new Response("too long", {status: 413});
+  const sent = parse(text);
+  if (!sent) return new Response("not notes", {status: 400});
+
+  const store = getStore("notes");
+  // read, change, write only if no other device wrote meanwhile: else again
+  for (let tries = 0; tries < 5; tries++) {
+    const kept = await store.getWithMetadata(user.id, {type: "json"});
+    const book: Book = kept?.data ?? {notes: [], removed: []};
+    if (!sent.notes.length && !sent.removed.length)
+      return Response.json(book, {headers: {"Cache-Control": "no-store"}});
+    const removed = [...new Set([...book.removed, ...sent.removed])].slice(-MAX_NOTES);
+    const next: Book = {notes: combine(book.notes, sent.notes, removed).slice(0, MAX_NOTES), removed};
+    const {modified} = await store.setJSON(user.id, next, kept ? {onlyIfMatch: kept.etag} : {onlyIfNew: true});
+    if (modified) return Response.json(next, {headers: {"Cache-Control": "no-store"}});
+  }
+  return new Response("busy, again later", {status: 409});
+};
+
+// a device syncs when a note changes and when the page is shown: 60 a minute
+// a user's address leaves room for a few, not for a script (429 past it)
+export const config = {
+  path: "/api/notes",
+  rateLimit: {windowLimit: 60, windowSize: 60, aggregateBy: ["ip", "domain"]},
+};

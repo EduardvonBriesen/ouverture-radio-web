@@ -12,6 +12,8 @@ const FOUND_MS = 8000; // a song identified: its title on the display
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 // a note's text, or its title (the browser build): beo-radio-web edits only the note
 export const EDIT_TITLES = import.meta.env.MODE !== "pi";
+// signing in, for the notes on every device (the browser build: on the Pi they are already)
+export const ACCOUNTS = import.meta.env.MODE !== "pi";
 // the streaming service the songs noted open in: the one first chosen, kept
 // in the browser; until then, both
 const SERVICE_KEY = "radio-web-service";

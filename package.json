@@ -14,9 +14,15 @@
     "prepare": "vp config"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
+    "@netlify/identity": "^2.0.1",
     "@preact/signals": "^2.12.0",
+    "@tanstack/react-form": "^1.33.6",
     "preact": "^11.3.0",
-    "shazam-api": "0.3.0"
+    "react": "npm:@preact/compat@^18.3.2",
+    "react-dom": "npm:@preact/compat@^18.3.2",
+    "shazam-api": "0.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/core": "^8.1.9",

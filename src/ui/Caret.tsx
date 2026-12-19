@@ -11,7 +11,7 @@ import {useEvent} from "./events";
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
 const isField = (el: EventTarget | null): el is Field =>
-  el instanceof Element && el.matches("input[type=text], input[type=search], textarea");
+  el instanceof Element && el.matches("input[type=text], input[type=search], input[type=password], textarea");
 
 export function Caret() {
   const ref = useRef<HTMLDivElement>(null);

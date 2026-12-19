@@ -687,6 +687,48 @@ textarea.note-text {
   color: var(--dim);
 }
 
+/* under the notes (notes/Account.tsx): signed in, the email and SIGN OUT;
+   else SIGN IN, or the email and password, a line each */
+.notes-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin: 1.5em 0 0;
+  color: var(--dim);
+}
+
+.notes-foot span {
+  display: flex;
+  gap: 2ch;
+}
+
+/* a field, what is wrong with it at its right */
+.notes-field .note-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notes-field .notes-error {
+  flex: none;
+}
+
+.notes-user {
+  overflow-wrap: anywhere;
+}
+
+.notes-message:empty,
+.notes-error:empty {
+  display: none;
+}
+
+/* a field wrong (notes/Account.tsx): it and what is wrong, in the globe's red */
+.note-text[aria-invalid="true"],
+.note-text[aria-invalid="true"]::placeholder,
+.notes-foot .notes-error {
+  color: var(--sel);
+}
+
 /* the GLOBE, INFO and NOTES keys: side by side in the top right corner, the view
    shown lit */
 .views {
