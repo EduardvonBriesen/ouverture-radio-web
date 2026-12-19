@@ -42,9 +42,11 @@ import {hint} from "./ui/hint";
 import {blip, click, maySound, useHoverSound} from "./ui/sound";
 import {StartScreen} from "./ui/StartScreen";
 import {Tabs} from "./ui/Tabs";
+import {followMiddle} from "./ui/layout";
 import {useViewport} from "./ui/viewport";
 
 const TABS = VIEWS.map(id => ({id, text: id.toUpperCase()}));
+const WIDE_TABS = TABS.filter(tab => tab.id !== "globe"); // the globe beside the page
 const RULE = "-".repeat(120); // cut to the page's width (style.css)
 // the browser build plays in the page: POWER first where the browser would not let it sound
 const ASK_POWER = import.meta.env.MODE !== "pi" && !maySound();
@@ -98,6 +100,9 @@ export function App() {
     if (sounding) for (const blink of head.current!.getAnimations({subtree: true})) blink.startTime = 0;
   }, [sounding]);
 
+  // the list's middle: the wide screen's globe level with it (style.css)
+  useEffect(() => followMiddle(document.querySelector<HTMLElement>(".list")!, "--list-mid"), []);
+
   useEffect(() => {
     const watch = watchState(onState, () => showMessage("no connection"));
     const visible = () => {
@@ -111,6 +116,26 @@ export function App() {
       document.removeEventListener("visibilitychange", visible);
     };
   }, []);
+
+  // on a wide screen beside the page (moved there: made anew), else a view below the list
+  const globeView = (
+    <GlobeView
+      ref={globe}
+      {...(page.wide
+        ? {}
+        : {role: "tabpanel", "aria-labelledby": "view-globe", tabindex: page.view === "globe" ? 0 : -1})}
+      stations={page.state?.stations ?? []}
+      active={radio() ? preset() : null}
+      playing={Boolean(page.state?.playing)}
+      chosen={!noneChosen()}
+      hovered={typedPreset() ?? page.hoveredPreset}
+      grid={() => display.current?.grid() ?? null}
+      onExplore={explore}
+      onPoint={point}
+      onChoose={chooseCity}
+      onRelease={release}
+    />
+  );
 
   return (
     <>
@@ -140,30 +165,24 @@ export function App() {
           {RULE}
         </div>
 
-        {/* below the list, the rest: the globe with the station cities, the
-            station's info, or the notes; the tabs in its corner choose */}
+        {/* below the list, the rest: the globe with the station cities (on a
+            wide screen beside the page), the station's info, or the notes;
+            the tabs in its corner choose */}
         <div class="globe-box">
-          <GlobeView
-            ref={globe}
-            role="tabpanel"
-            aria-labelledby="view-globe"
-            tabindex={page.view === "globe" ? 0 : -1}
-            stations={page.state?.stations ?? []}
-            active={radio() ? preset() : null}
-            playing={Boolean(page.state?.playing)}
-            chosen={!noneChosen()}
-            hovered={typedPreset() ?? page.hoveredPreset}
-            grid={() => display.current?.grid() ?? null}
-            onExplore={explore}
-            onPoint={point}
-            onChoose={chooseCity}
-            onRelease={release}
-          />
+          {!page.wide && globeView}
           <Info role="tabpanel" aria-labelledby="view-info" />
           <NoteList role="tabpanel" aria-labelledby="view-notes" />
-          <Tabs class="views" aria-label="View" prefix="view" tabs={TABS} selected={page.view} onSelect={setView} />
+          <Tabs
+            class="views"
+            aria-label="View"
+            prefix="view"
+            tabs={page.wide ? WIDE_TABS : TABS}
+            selected={page.view}
+            onSelect={setView}
+          />
         </div>
       </main>
+      {page.wide && globeView}
     </>
   );
 }

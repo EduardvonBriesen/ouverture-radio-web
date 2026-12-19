@@ -27,10 +27,16 @@ const PREVIEW_MS = 100; // the mouse on a city this long: it plays (not every ci
 export const STANDBY = import.meta.env.MODE === "pi" ? "STANDBY" : "RESET";
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: STANDBY};
 
-// below the list: globe, info or notes; in the address as #globe,
-// #info, #notes (a link or a reload opens the same)
+// a wide screen: two columns, the globe on the right of the page, INFO or
+// NOTES below the list (style.css, index.html: keep in step)
+const WIDE = window.matchMedia?.("(min-width: 1000px)");
+// below the list: globe (not on a wide screen), info or notes; in the address
+// as #info, #notes (a link or a reload opens the same), none for the default:
+// the globe, the info on a wide screen
 export const VIEWS = ["globe", "info", "notes"];
-export const viewFromHash = () => VIEWS.find(v => location.hash === `#${v}`) ?? "globe";
+export const viewFromHash = () =>
+  VIEWS.find(v => v !== "globe" && location.hash === `#${v}`) ?? (WIDE?.matches ? "info" : "globe");
+if (location.hash === "#globe") history.replaceState(null, "", location.pathname + location.search); // an old link
 
 // the list's filters, each on its own, together (the favorites of one
 // continent): a continent ("" for all) and the favorites only; in the
@@ -57,6 +63,7 @@ export const page = store({
   returnTo: null as number | null, // the station before a preview: shown, and START plays it, till another is chosen
   scrollTo: null as {preset: number} | null, // a row to bring into view (StationList): new each time
   view: viewFromHash(),
+  wide: WIDE?.matches ?? false, // the globe beside the page, not a view below the list
   continent:
     CONTINENTS.find(([, label]) => label.toLowerCase() === (params.get("continent") ?? "").toLowerCase())?.[0] ?? "",
   favoritesOnly: params.has("fav"),
@@ -326,8 +333,17 @@ export function startFromAddress() {
 /** Show a view and put it in the address (no history entry: Back leaves the page). */
 export function setView(name: string) {
   page.view = name;
-  if (location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
+  const hash = name === "globe" ? "" : `#${name}`;
+  if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname + location.search);
 }
+
+// narrowed or widened past it: the globe moves, and the default view with it
+WIDE?.addEventListener("change", () =>
+  batch(() => {
+    page.wide = WIDE.matches;
+    page.view = viewFromHash();
+  }),
+);
 
 // --- previews: a station plays as the mouse points at it, none chosen ---------------
 

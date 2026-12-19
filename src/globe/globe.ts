@@ -669,7 +669,7 @@ export class Globe {
       oy = mod(height - (origin.y - box.top) * dpr);
     // as large as fits the canvas; a phone's (narrow): 90% as wide as it (the
     // list), cut off below if too tall; its top at the canvas's either way
-    const phone = width < 600 * dpr;
+    const phone = width < 600 * dpr; // style.css's wide screen counts on it: its canvas as high as this globe
     const radius = phone ? width * PHONE_SIZE : Math.min(width, height) * SIZE;
     const centreY = height - radius; // gl: from the bottom
     this.centreY = centreY;

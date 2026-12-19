@@ -32,7 +32,8 @@
     <link rel="stylesheet" href="/src/style.css" />
     <script>
       // Before the first paint, so that nothing moves or flashes when the app
-      // runs: the view from the address (#globe, #info, #notes), the text's
+      // runs: the view from the address (#info, #notes, else the globe, the
+      // info on a wide screen: radio.ts, style.css), the text's
       // dot, the visible height and the display's height, as ui/layout.ts
       // (fitText, fitHeight) and display/matrix.ts (resize) set them later: keep in step.
       (() => {
@@ -49,7 +50,11 @@
           viewport.content += ", maximum-scale=1";
         }
         const view = location.hash.slice(1);
-        root.dataset.view = ["info", "notes"].includes(view) ? view : "globe";
+        root.dataset.view = ["info", "notes"].includes(view)
+          ? view
+          : matchMedia("(min-width: 1000px)").matches
+            ? "info"
+            : "globe";
         const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
         root.style.setProperty("--dot", `${dot}px`);
         const height = window.visualViewport?.height ?? window.innerHeight;

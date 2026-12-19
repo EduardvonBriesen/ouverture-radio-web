@@ -266,3 +266,39 @@ test("?station= playing already: not tuned again; no such station: out of the ad
   expect(api.sendCommand).not.toHaveBeenCalled();
   expect(location.search).toBe("?fav=1");
 });
+
+// --- the view below the list: #info, #notes, else the default
+
+/** The screen wide or not (jsdom's window is 1024 px: wide); change() as when it is resized past it. */
+function screenWide(matches: boolean) {
+  const media = {matches, change: () => {}, addEventListener: (_: string, f: () => void) => (media.change = f)};
+  vi.stubGlobal("matchMedia", () => media);
+  return media;
+}
+afterEach(() => vi.unstubAllGlobals());
+
+test("the views: the globe the default, no anchor of its own; an old #globe link cleaned", async () => {
+  screenWide(false);
+  history.replaceState(null, "", "/?fav=1#globe");
+  const radio = (loaded = await load());
+  expect(location.hash).toBe("");
+  expect(location.search).toBe("?fav=1");
+  expect(radio.page.view).toBe("globe");
+  radio.setView("notes");
+  expect(location.hash).toBe("#notes");
+  radio.setView("globe");
+  expect(location.href.endsWith("/?fav=1")).toBe(true);
+});
+
+test("a wide screen: the globe beside the page, the info the default, as the screen changes", async () => {
+  const media = screenWide(true);
+  const radio = (loaded = await load());
+  expect(radio.page).toMatchObject({wide: true, view: "info"});
+  media.matches = false;
+  media.change();
+  expect(radio.page).toMatchObject({wide: false, view: "globe"});
+  history.replaceState(null, "", "/#notes");
+  media.matches = true;
+  media.change();
+  expect(radio.page).toMatchObject({wide: true, view: "notes"}); // chosen: kept
+});

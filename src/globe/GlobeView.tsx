@@ -96,5 +96,5 @@ export function GlobeView({
 
   useImperativeHandle(ref, () => ({artwork: preset => globe?.artwork(preset) ?? ""}), [globe]);
 
-  return <canvas id="globe" class="globe" hidden={failed} {...rest} ref={canvas} />;
+  return <canvas class="globe" hidden={failed} {...rest} ref={canvas} />;
 }

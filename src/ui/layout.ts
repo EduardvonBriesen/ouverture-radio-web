@@ -71,6 +71,21 @@ export const onPixels = (el: HTMLElement) => {
   };
 };
 
+/** The element's vertical middle (client CSS px) in a property of the root
+ * (style.css lines something else up with it): now, and again whenever it or
+ * the page moves it (a resize, the font loaded); the cleanup returned. */
+export const followMiddle = (el: HTMLElement, name: string) => {
+  const set = () => {
+    const box = el.getBoundingClientRect();
+    document.documentElement.style.setProperty(name, `${box.top + box.height / 2}px`);
+  };
+  const sizes = new ResizeObserver(set);
+  sizes.observe(el);
+  sizes.observe(document.body);
+  void document.fonts?.ready.then(set);
+  return () => sizes.disconnect();
+};
+
 /** A colour of style.css's :root (--lcd), for a canvas. */
 export const cssColor = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
