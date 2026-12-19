@@ -1,5 +1,5 @@
 // A key's feedback when it is pressed (clicked, or Enter or Space on it):
-// solid a moment, as the Ouverture's keys (button.pressed, style.css).
+// solid a moment, as the Ouverture's keys (button.pressed, styles/global.css).
 
 import {useEffect, useRef, useState} from "preact/hooks";
 

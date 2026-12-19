@@ -1,0 +1,13 @@
+/* START and STOP in the same room: the keys stay put when it changes */
+
+@import "../styles/media.css";
+#playpause {
+  min-width: 6ch;
+}
+
+/* the phone's own buttons set the volume */
+@media (--phone) {
+  .keys [data-cmd^="vol"] {
+    display: none;
+  }
+}

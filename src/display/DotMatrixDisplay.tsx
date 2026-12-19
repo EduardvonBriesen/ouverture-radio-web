@@ -3,6 +3,7 @@
 // for screen readers. Its ref: resize(), and grid(), where its dots are,
 // for the globe's.
 
+import "./DotMatrixDisplay.css";
 import type {Ref} from "preact";
 import {useEffect, useImperativeHandle, useRef, useState} from "preact/hooks";
 import {cssColor, onPixels} from "../ui/layout";

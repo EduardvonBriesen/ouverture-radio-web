@@ -1,0 +1,17 @@
+/* the caret: a block of 5x7 dots in the character cell, blinking over the
+   character as an LCD's cursor does (half a second each), solid at once
+   when typed or moved */
+.caret {
+  position: fixed;
+  z-index: 10;
+  background: var(--lcd);
+  pointer-events: none;
+}
+
+.caret[hidden] {
+  display: none;
+}
+
+.caret.caret-blink {
+  animation: caret-blink 1s step-end infinite;
+}

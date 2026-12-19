@@ -11,6 +11,7 @@ import {store} from "../lib/store";
 import {pad, withStation, withoutStation} from "../lib/text";
 import {maySound} from "../ui/sound";
 import type {Song, State, Station} from "../types";
+import {WIDE_MEDIA} from "../ui/media";
 
 /** The state with its station list (fetched when the state's "stations" changes). */
 type Shown = Omit<State, "stations"> & {stations: Station[]};
@@ -28,8 +29,8 @@ export const STANDBY = import.meta.env.MODE === "pi" ? "STANDBY" : "RESET";
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: STANDBY};
 
 // a wide screen: two columns, the globe on the right of the page, INFO or
-// NOTES below the list (style.css, index.html: keep in step)
-const WIDE = window.matchMedia?.("(min-width: 1000px)");
+// NOTES below the list (App.css, GlobeView.css)
+const WIDE = window.matchMedia?.(WIDE_MEDIA);
 // below the list: globe (not on a wide screen), info, notes or setup; in the address
 // as #info, #notes, #setup (a link or a reload opens the same), none for the default:
 // the globe, the info on a wide screen

@@ -29,11 +29,10 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/dot5x7.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="/src/style.css" />
     <script>
       // Before the first paint, so that nothing moves or flashes when the app
       // runs: the view from the address (#info, #notes, #setup, else the globe, the
-      // info on a wide screen: radio.ts, style.css), the text's
+      // info on a wide screen: radio.ts, App.css), the text's
       // dot, the visible height and the display's height, as ui/layout.ts
       // (fitText, fitHeight) and display/matrix.ts (resize) set them later: keep in step.
       (() => {
@@ -52,7 +51,7 @@
         const view = location.hash.slice(1);
         root.dataset.view = ["info", "notes", "setup"].includes(view)
           ? view
-          : matchMedia("(min-width: 1000px)").matches
+          : matchMedia("(min-width: 1000px)").matches // the wide screen: src/styles/media.css
             ? "info"
             : "globe";
         const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;

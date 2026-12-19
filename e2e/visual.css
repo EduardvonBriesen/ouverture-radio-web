@@ -1,0 +1,5 @@
+/* what moves on its own: the globes turning, the mouse's dot */
+canvas.globe,
+.grid-cursor-dot {
+  visibility: hidden !important;
+}

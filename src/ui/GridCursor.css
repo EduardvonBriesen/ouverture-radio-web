@@ -1,0 +1,10 @@
+/* the mouse as the globe's 2x2 red dot, on the grid of dots */
+.grid-cursor-dot {
+  position: fixed;
+  z-index: 11;
+  pointer-events: none;
+}
+
+.grid-cursor-dot[hidden] {
+  display: none;
+}

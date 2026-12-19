@@ -17,5 +17,5 @@
     "jsxImportSource": "preact",
     "paths": {"@api": ["./src/api/pi.ts"]}
   },
-  "include": ["src", "netlify", "vite.config.ts"]
+  "include": ["src", "netlify", "e2e", "vite.config.ts", "playwright.config.ts"]
 }

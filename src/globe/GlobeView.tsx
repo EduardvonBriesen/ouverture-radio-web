@@ -3,6 +3,7 @@
 // hovered, chosen. Hidden, and the page works on, without WebGL. Its ref:
 // artwork(preset), a station's lock screen picture.
 
+import "./GlobeView.css";
 import type {CanvasHTMLAttributes, Ref} from "preact";
 import {useEffect, useImperativeHandle, useRef, useState} from "preact/hooks";
 import type {Grid} from "../display/DotMatrixDisplay";

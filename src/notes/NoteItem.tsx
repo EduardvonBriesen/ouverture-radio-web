@@ -4,6 +4,7 @@
 // streaming service, and the note. Enter keeps a field, Escape puts it
 // back as it was.
 
+import "./NoteItem.css";
 import {Fragment, type TargetedKeyboardEvent, type TargetedMouseEvent} from "preact";
 import {useLayoutEffect, useRef} from "preact/hooks";
 import {choose, hoverStation, page} from "../radio/radio";
@@ -89,7 +90,7 @@ export function NoteItem({note, hidden}: {note: Note; hidden: boolean}) {
       <p class="note-title">
         <input
           type="text"
-          class="note-name"
+          class="field note-name"
           maxlength={300}
           enterkeyhint="done"
           autocomplete="off"
@@ -156,7 +157,7 @@ export function NoteItem({note, hidden}: {note: Note; hidden: boolean}) {
           ))}
       </p>
       <textarea
-        class="note-text"
+        class="field note-text"
         placeholder="+ note"
         maxlength={300}
         rows={1}

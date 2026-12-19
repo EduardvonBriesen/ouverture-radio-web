@@ -1,0 +1,6 @@
+/* The breakpoints: a phone up to 600px wide, a wide screen from 1000px,
+   the globe beside the page. @import this where they are used (Lightning
+   CSS puts the queries in; it keeps nothing of this file). In JS:
+   ui/media.ts, and index.html's own (it runs before any module). */
+@custom-media --phone (max-width: 600px);
+@custom-media --wide (min-width: 1000px);

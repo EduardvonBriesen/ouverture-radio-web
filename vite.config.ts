@@ -53,7 +53,9 @@ export default defineConfig(({mode}) => ({
       "@api": fileURLToPath(new URL(mode === "pi" ? "src/api/pi.ts" : "src/api/browser.ts", import.meta.url)),
     },
   },
-  build: {target: "es2022", outDir: mode === "pi" ? "dist" : "dist-browser"},
+  // Lightning CSS: the breakpoints (styles/media.css) as @custom-media
+  css: {transformer: "lightningcss", lightningcss: {drafts: {customMedia: true}}},
+  build: {target: "es2022", cssMinify: "lightningcss", outDir: mode === "pi" ? "dist" : "dist-browser"},
   server: {
     // pnpm run dev:pi talks to a Pi: PI=192.168.77.35 pnpm run dev:pi
     proxy: process.env.PI ? {"/api": {target: `http://${process.env.PI}`, ws: true}} : undefined,

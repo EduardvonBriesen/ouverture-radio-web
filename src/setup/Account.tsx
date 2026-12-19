@@ -6,6 +6,7 @@
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
 // wrong lit red, what is wrong under it.
 
+import "./Account.css";
 import {useEffect, useState} from "preact/hooks";
 import {getUser, login, logout, onAuthChange, signup, type User} from "@netlify/identity";
 import {revalidateLogic, useForm, type AnyFieldApi} from "@tanstack/react-form";
@@ -72,7 +73,7 @@ export function Account() {
           <span class="account-field">
             {/* text, not email: an email field tells no caret's place (ui/Caret.tsx) */}
             <input
-              class="note-text"
+              class="field"
               id="account-email"
               type="text"
               inputmode="email"
@@ -96,7 +97,7 @@ export function Account() {
         {field => (
           <span class="account-field">
             <input
-              class="note-text"
+              class="field"
               id="account-password"
               type="password"
               placeholder="password"

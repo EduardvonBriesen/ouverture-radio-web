@@ -1,0 +1,7 @@
+.display {
+  display: block;
+  width: 100%;
+  height: var(--display-h, 58px); /* as display/matrix.ts makes it (index.html sets it first) */
+  margin: calc(3 * var(--pitch)) 0 calc(4 * var(--pitch));
+  background: var(--bg);
+}

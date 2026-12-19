@@ -1,10 +1,11 @@
 // The mouse as the globe's 2x2 red dot, locked to the grid of dots the
 // display and the globe share (grid: the display's): a block drawn over the
 // page, moved a whole dot at a time, the pointer nearest its middle; the
-// system's own is none (style.css). A mouse only (a finger shows none), and
+// system's own is none (styles/global.css). A mouse only (a finger shows none), and
 // not over a text field (the system's I-beam) or a city the globe points at
 // (its own red dot blinks there).
 
+import "./GridCursor.css";
 import {useRef} from "preact/hooks";
 import type {Grid} from "../display/DotMatrixDisplay";
 import {useEvent} from "./events";

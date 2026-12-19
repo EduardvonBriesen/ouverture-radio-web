@@ -1,0 +1,15 @@
+/* the setup (a .panel): a line each, the service chosen lit (styles/global.css); the account
+   (Account.css) below */
+.setup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+.setup-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap);
+  margin: 0 0 var(--line);
+  color: var(--dim);
+}

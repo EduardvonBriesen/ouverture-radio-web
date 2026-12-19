@@ -1,0 +1,40 @@
+/* the notes (a .panel): the search, then the songs noted, newest first */
+.notes-head {
+  color: var(--dim);
+}
+
+/* the search: a field, the whole line up to the view keys; what is typed in
+   capitals, the placeholder as the others: lower case */
+#notes-search {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+}
+
+#notes-search::placeholder {
+  text-transform: none;
+}
+
+#notes-search::-webkit-search-decoration,
+#notes-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* the panel's padding below (a phone's room to scroll the end up) kept */
+.notes-list {
+  margin: 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.notes-list li {
+  margin: 0 0 var(--line);
+}
+
+.notes-list p {
+  margin: 0;
+}
+
+.notes-empty {
+  color: var(--dim);
+}

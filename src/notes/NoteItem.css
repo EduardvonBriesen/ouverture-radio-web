@@ -1,0 +1,69 @@
+/* a song noted: its title (a field) and x to remove it, Shazam's title when
+   it differs, when and where it was noted, then the note, typed in place */
+.note-title {
+  display: flex;
+  align-items: baseline;
+}
+
+.note-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--lcd);
+}
+
+.note-name[readonly] {
+  cursor: none;
+}
+
+.note-del {
+  padding: 0 0 0 var(--gap);
+  color: var(--dim);
+}
+
+/* red when hovered, as the globe's red dot; pressed, solid red */
+.note-del:hover,
+.note-del:focus-visible {
+  color: var(--sel);
+}
+
+.note-del:active,
+.note-del.pressed {
+  background: var(--sel);
+  color: var(--bg);
+}
+
+/* "18 dec 15:15 on FIP": the time in lower case, the station as named */
+.note-meta {
+  color: var(--dim);
+}
+
+/* Shazam's title, when it differs from the station's */
+.note-alt {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+/* the station: plays it, lit when hovered (not for AirPlay); the song in a
+   streaming service, alike */
+:is(a, button).note-station {
+  color: var(--text);
+  text-decoration: none;
+}
+
+:is(a, button).note-station:hover,
+:is(a, button).note-station:focus-visible {
+  color: var(--lcd);
+  outline: none;
+}
+
+/* the note: its whole text, on as many lines as it takes, broken at any
+   character so it stays on the grid of characters (ui/Caret.tsx); grey,
+   typed in as the rest of the text (.field:focus) */
+.note-text {
+  color: var(--dim);
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  white-space: break-spaces;
+  word-break: break-all;
+}

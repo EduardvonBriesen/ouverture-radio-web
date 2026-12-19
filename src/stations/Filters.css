@@ -1,0 +1,4 @@
+/* the continents' row (a .key-row) is there before its keys come with the stations */
+.continents {
+  min-height: calc(var(--line) + 2 * var(--pitch));
+}

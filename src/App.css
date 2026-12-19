@@ -1,0 +1,136 @@
+/* The page (App.tsx): the head, the display, the keys, the list and below
+   it the globe or a view, one column; on a wide screen the globe beside it. */
+
+@import "./styles/media.css";
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--page-max);
+  height: 100%;
+}
+
+/* one grid of characters for all the text: the page whole characters wide
+   (a character is 6 of the font's dots: the rules' dashes end with a whole
+   one), its left edge on a whole dot (screen pixels: sharp), centred as
+   near as that allows; every key, gap and indent within whole or half
+   characters (keys: half a character of padding either side) */
+@supports (width: round(down, 1px, 1px)) {
+  .page {
+    --page-w: round(down, min(100%, var(--page-max)), 1ch);
+    width: var(--page-w);
+    margin-left: round(down, calc((100% - var(--page-w)) / 2), var(--dot, 1px));
+  }
+}
+
+.page > * {
+  flex: none;
+}
+
+.head {
+  color: var(--dim);
+  white-space: pre;
+  overflow: hidden;
+}
+
+/* a red dot before it, as the mouse's: the globe's 2x2 (ui/layout.ts sets
+   --red-dot; before, a red square as large) about the middle of the
+   capitals' 7 rows, moved onto the display's grid of dots (App.tsx), one
+   character cell (6 font dots) with the gap after it; blinking
+   slowly (a second each) while the radio or AirPlay plays (App.tsx marks the
+   head .playing), lit steady when nothing plays */
+.rec {
+  --size: var(--red-dot-size, 0.375em);
+  display: inline-block;
+  width: var(--size);
+  height: var(--size);
+  margin-right: calc(0.75em - var(--size));
+  /* on a whole pixel: moved onto the grid from there, not between two */
+  vertical-align: round(calc(0.4375em - var(--size) / 2), 1px);
+  background: var(--red-dot, var(--sel));
+}
+
+/* lit steady for reduced motion (the globe's and the tab icon's red dot too) */
+.head.playing .rec {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: caret-blink 2s step-end infinite;
+  }
+}
+
+.rule {
+  color: var(--dim);
+  white-space: pre;
+  overflow: hidden;
+}
+
+/* below the list and a rule: the globe, or a view; the height the list leaves */
+.globe-box {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: calc(2 * var(--pitch)); /* as below the rule above the list */
+  margin-bottom: env(safe-area-inset-bottom); /* clear of a phone's home bar */
+}
+
+@media (--phone) {
+  .globe-box {
+    margin-bottom: 0;
+  }
+}
+
+/* the view shown: the root's data-view (index.html sets it from the address
+   before the first paint, radio.ts when a key is pressed) */
+.panel,
+:root:not([data-view="globe"]) .globe-box .globe {
+  display: none;
+}
+
+:root[data-view="info"] #info,
+:root[data-view="notes"] #notes,
+:root[data-view="setup"] #setup {
+  display: flex;
+}
+
+/* the GLOBE, INFO, NOTES and SETUP keys: side by side in the top right
+   corner, as the keys above; the view shown lit (styles/global.css) */
+.views {
+  position: absolute;
+  top: calc(-1 * var(--pitch));
+  right: calc(-1 * var(--pitch));
+  display: flex;
+}
+
+.views button {
+  padding: var(--key-pad);
+}
+
+/* a wide screen: two columns, the globe on the right of the page (GlobeView.css);
+   INFO, NOTES or SETUP below the list (INFO the default), down to the
+   screen's bottom; the globe level with the list */
+@media (--wide) {
+  :root {
+    /* the globe as wide as the page, less where the screen is too low for it */
+    --globe-w: min(var(--page-max), calc((var(--screen-h, 100dvh) - 2 * var(--page-margin)) * 10 / 9));
+  }
+
+  /* its top where 800px of it, centred, would have it (the list a third of
+     the screen), INFO, NOTES or SETUP down to the screen's bottom (the page's
+     margin above and below) */
+  .page {
+    --page-top: max(
+      0px,
+      calc((var(--screen-h, 100dvh) - 2 * var(--page-margin) - round(down, 800px, var(--pitch))) / 2)
+    );
+    margin-top: var(--page-top);
+    height: round(down, calc(100% - var(--page-top)), var(--pitch));
+  }
+
+  @supports (width: round(down, 1px, 1px)) {
+    /* the pair centred; too wide for the screen, the page off its left edge
+       as from the globe, the globe narrower */
+    .page {
+      margin-left: max(4ch, round(down, calc((100% - var(--page-w) - 4ch - var(--globe-w)) / 2), var(--dot, 1px)));
+    }
+  }
+}

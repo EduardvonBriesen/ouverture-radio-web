@@ -3,6 +3,7 @@
 // while none is chosen; the mouse near the list's top or bottom scrolls it.
 // A line when none is shown, and messages over its end.
 
+import "./StationList.css";
 import {useEffect, useRef} from "preact/hooks";
 import {emptyText, page, passes, preview, scrollToStation, typedPreset} from "../radio/radio";
 import {StationRow} from "./StationRow";

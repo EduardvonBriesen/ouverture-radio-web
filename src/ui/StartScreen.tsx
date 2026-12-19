@@ -4,6 +4,7 @@
 // lets a page sound only after a click or key on it; shown only when the
 // browser says it would not (App.tsx). The page behind it is inert till then.
 
+import "./StartScreen.css";
 import {useEvent} from "./events";
 
 export function StartScreen({onStart}: {onStart: () => void}) {

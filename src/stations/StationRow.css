@@ -1,0 +1,63 @@
+/* a row: the station's key (number, name, city), and its star at the end */
+
+@import "../styles/media.css";
+.stations li {
+  display: flex;
+  align-items: baseline;
+}
+
+.stations li[hidden] {
+  display: none;
+} /* filtered out (display: flex would show it) */
+
+.station {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: var(--gap);
+  width: 100%;
+  min-width: 0;
+  padding: var(--pitch) 0;
+}
+
+.station .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.station .city {
+  max-width: 45%;
+  max-width: round(down, 45%, 1ch); /* cut at a whole character */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--dim);
+  text-transform: lowercase;
+}
+
+/* lit, as the display: hovered or focused here, or .lit (StationRow.tsx:
+   playing, typed, hovered as a note's, pointed at or held on the globe);
+   solid when pressed or locked in, as the globe's choice */
+.station:is(:hover, :focus-visible, .lit),
+.station:is(:hover, :focus-visible, .lit) .city {
+  color: var(--lcd);
+}
+
+.station:is(:active, .solid),
+.station:is(:active, .solid) .city {
+  background: var(--lcd);
+  color: var(--bg);
+}
+
+/* ... the whole row: its star too */
+.stations li:has(> .station:is(:active, .solid)) .fav {
+  background: var(--lcd);
+  color: var(--bg);
+}
+
+/* no numbers to type on a phone: the stations' names alone */
+@media (--phone) {
+  .station .num {
+    display: none;
+  }
+}

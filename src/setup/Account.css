@@ -1,0 +1,38 @@
+/* the account: signed in, the email and SIGN OUT; else the email and
+   password, a line each, what is wrong with a field at its right */
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin: 0 0 var(--line);
+  color: var(--dim);
+}
+
+.account span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--gap);
+}
+
+.account-field .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-field .account-error {
+  flex: none;
+}
+
+.account-user {
+  overflow-wrap: anywhere;
+}
+
+.account-message:empty,
+.account-error:empty {
+  display: none;
+}
+
+/* what is wrong, in the globe's red (the field too: .field[aria-invalid]) */
+.account .account-error {
+  color: var(--sel);
+}

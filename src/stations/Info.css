@@ -1,0 +1,30 @@
+/* the station's info (a .panel): its name and star, then its place, its own
+   words and its website, a paragraph each */
+.info p {
+  margin: 0 0 var(--line);
+}
+
+.info-name .fav {
+  padding: 0 0 0 1ch;
+}
+
+.info-place {
+  color: var(--dim);
+  text-transform: lowercase;
+}
+
+.info-text:empty {
+  display: none;
+}
+
+.info-link {
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.info-link:hover,
+.info-link:focus-visible {
+  color: var(--lcd);
+  outline: none;
+}

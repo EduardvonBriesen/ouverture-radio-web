@@ -3,6 +3,7 @@
 // browser build the account (Account.tsx): the notes, favorites and settings
 // on every device signed in.
 
+import "./Setup.css";
 import {Fragment, type HTMLAttributes} from "preact";
 import {Key} from "../ui/Key";
 import {Account} from "./Account";
@@ -14,9 +15,9 @@ const ACCOUNTS = import.meta.env.MODE !== "pi";
 
 export function Setup(props: HTMLAttributes<HTMLElement>) {
   return (
-    <section id="setup" class="setup" {...props}>
-      <p class="setup-head">SETUP</p>
-      <div class="setup-body">
+    <section id="setup" class="panel setup" {...props}>
+      <p class="panel-head">SETUP</p>
+      <div class="panel-body setup-body">
         <p class="setup-line">
           <span>songs open in </span>
           {SERVICES.map((id, i) => (

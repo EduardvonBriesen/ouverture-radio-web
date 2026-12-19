@@ -1,0 +1,39 @@
+/* The page's tokens: its colours, its type and the grid everything is on;
+   the breakpoints in media.css (CSS takes no variable in a media query). */
+
+/* the display's 5x7 dots as a font (tools/make-font.py): a dot is
+   1/8 em, a character 6 dots wide, a line 8 */
+@font-face {
+  font-family: "Dot5x7";
+  src: url("/dot5x7.woff") format("woff");
+  font-display: block;
+}
+
+:root {
+  /* colours */
+  --bg: #000;
+  --text: #b0b0b0;
+  --dim: #6a6a6a;
+  --lcd: #b4e45a; /* lit pixels, like the Ouverture's LCD: display and globe */
+  --lcd-off: #121a09; /* unlit pixels */
+  --sel: #ff2a1a; /* the station hovered or playing, on the globe; what is wrong */
+
+  /* type */
+  --mono: "Dot5x7", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
+  /* the text's dot: whole screen pixels (--dot, set by ui/layout.ts), about 1.5 px */
+  --font-size: calc(var(--dot, 1.5px) * 8);
+
+  /* the grid all of it is on: the display's dot, two of the font's (a
+     character 3, a line 6); every length whole ones of it, so the text, the
+     keys, the display and the globe share the one grid */
+  --pitch: calc(var(--dot, 1.5px) * 2);
+  --line: 1.5em; /* a line of text: 12 of the font's dots */
+  --gap: 2ch; /* between things on a line */
+  /* a key: whole dots of padding, a character in all (two dots before its
+     label, one after, as the font's glyphs end with an empty column: about even) */
+  --key-pad: var(--pitch) var(--pitch) var(--pitch) calc(2 * var(--pitch));
+
+  /* the page */
+  --page-max: 560px;
+  --page-margin: 20px; /* above it, and below it on a wide screen */
+}

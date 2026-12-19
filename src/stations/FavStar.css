@@ -1,0 +1,11 @@
+/* the star: grey as the city, lit for a favorite (styles/global.css) and
+   when hovered, as every key; easy to tap */
+.fav {
+  padding: var(--pitch) 0 var(--pitch) var(--gap);
+  color: var(--dim);
+}
+
+.fav:hover,
+.fav:focus-visible {
+  color: var(--lcd);
+}

@@ -10,7 +10,7 @@ import {screenGrid, textDot} from "../display/matrix";
  * whole characters (the wider gaps first), so each key's text stays on the
  * page's grid of characters (a character: 6 of the font's 8 dots an em). */
 function spread(row: HTMLElement) {
-  const keys = ([...row.children] as HTMLElement[]).filter(k => k.getClientRects().length); // not hidden, nor by style.css
+  const keys = ([...row.children] as HTMLElement[]).filter(k => k.getClientRects().length); // not hidden, nor by CSS
   keys.forEach(k => {
     k.style.marginLeft = "";
   });
@@ -93,7 +93,7 @@ export const onPixels = (el: HTMLElement, place: () => Place = () => onePixel) =
 };
 
 /** A scrolled box's content shown on whole font dots: moved by what the
- * scroll is past one (in --scroll-off: style.css), the scroll itself left
+ * scroll is past one (in --scroll-off: StationList.css, styles/global.css), the scroll itself left
  * free (set, it would fight a trackpad's momentum). */
 export function scrollOnDots(el: HTMLElement, dot = textDot()) {
   const off = el.scrollTop - Math.round(el.scrollTop / dot) * dot;
@@ -101,7 +101,7 @@ export function scrollOnDots(el: HTMLElement, dot = textDot()) {
 }
 
 /** The element's vertical middle (client CSS px) in a property of the root
- * (style.css lines something else up with it): now, and again whenever it or
+ * (CSS lines something else up with it): now, and again whenever it or
  * the page moves it (a resize, the font loaded); the cleanup returned. */
 export const followMiddle = (el: HTMLElement, name: string) => {
   const set = () => {
@@ -115,7 +115,7 @@ export const followMiddle = (el: HTMLElement, name: string) => {
   return () => sizes.disconnect();
 };
 
-/** A colour of style.css's :root (--lcd), for a canvas. */
+/** A colour token (styles/tokens.css: --lcd), for a canvas. */
 export const cssColor = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /** A text field is typed in (a phone's keyboard may be up). */

@@ -1,10 +1,11 @@
 // The text fields' caret as the display's: a block of 5x7 dots in the
 // character cell, blinking over the character as an LCD's cursor does.
-// The browser's own caret is transparent (style.css); this block is drawn
+// The browser's own caret is transparent (.field, styles/global.css); this block is drawn
 // over the field focused, where its caret is: the font is monospaced (a
 // character 6 dots wide, 7 high over the baseline, a line 12 dots with the
 // leading), so the caret's place is its index in the text.
 
+import "./Caret.css";
 import {useEffect, useRef} from "preact/hooks";
 import {useEvent} from "./events";
 
@@ -35,7 +36,7 @@ export function Caret() {
     const at = f.selectionStart ?? 0;
     let x: number, lineTop: number;
     if (f instanceof HTMLTextAreaElement) {
-      // wrapped at any character (style.css): so many to a line of 12 dots
+      // wrapped at any character (NoteItem.css): so many to a line of 12 dots
       const cols = Math.max(1, Math.floor(f.clientWidth / (6 * dot)));
       x = left + (at % cols) * 6 * dot;
       lineTop = box.top + Math.floor(at / cols) * 12 * dot - f.scrollTop;
@@ -45,7 +46,7 @@ export function Caret() {
     }
     const y = lineTop + 2 * dot; // the leading above the 7 rows
     // outside the field (scrolled away in the notes' list): not shown
-    const clip = f.closest(".notes-list, .notes-head, .setup-body")?.getBoundingClientRect() ?? box;
+    const clip = f.closest(".panel-head, .panel-body")?.getBoundingClientRect() ?? box;
     caret.hidden = x < box.left - dot || x > box.right || y < clip.top || y + 7 * dot > clip.bottom;
     Object.assign(caret.style, {
       left: `${x}px`,

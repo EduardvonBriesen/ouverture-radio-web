@@ -3,6 +3,7 @@
 // or the notes (tabs). The state comes from the API (watchState); the
 // components show it and call radio.ts.
 
+import "./App.css";
 import {watchState} from "@api";
 import {useEffect, useRef, useState} from "preact/hooks";
 import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
@@ -48,11 +49,11 @@ import {Tabs} from "./ui/Tabs";
 import {followMiddle, gridDot, onPixels, scrollOnDots} from "./ui/layout";
 import {useViewport} from "./ui/viewport";
 
-const SCROLLED = ".stations, .info-body, .notes-list, .setup-body"; // style.css: their content moved by --scroll-off
+const SCROLLED = ".stations, .panel-body"; // their content moved by --scroll-off (StationList.css, styles/global.css)
 
 const TABS = VIEWS.map(id => ({id, text: id.toUpperCase()}));
 const WIDE_TABS = TABS.filter(tab => tab.id !== "globe"); // the globe beside the page
-const RULE = "-".repeat(120); // cut to the page's width (style.css)
+const RULE = "-".repeat(120); // cut to the page's width (App.css)
 // the browser build plays in the page: POWER first where the browser would not let it sound
 const ASK_POWER = import.meta.env.MODE !== "pi" && !maySound();
 
@@ -121,23 +122,23 @@ export function App() {
   useEffect(() => {
     document.title = lines.title;
   }, [lines.title]);
-  // the view shown: the root's data-view (style.css; index.html sets it first)
+  // the view shown: the root's data-view (App.css; index.html sets it first)
   useEffect(() => {
     document.documentElement.dataset.view = page.view;
   }, [page.view]);
-  // the head's red dot (style.css) blinks on the clock the globe's does
+  // the head's red dot (App.css) blinks on the clock the globe's does
   // (performance.now()): in unison, from when it starts
   useEffect(() => {
     if (sounding) for (const blink of head.current!.getAnimations({subtree: true})) blink.startTime = 0;
   }, [sounding]);
 
   // the page on whole screen pixels (centred, it may fall between two): all
-  // in it on the display's grid, as style.css lays it out in whole dots
+  // in it on the display's grid, as App.css lays it out in whole dots
   useEffect(() => onPixels(pageEl.current!), []);
   // the head's red dot on the display's grid of dots, as the globe's and the mouse's
   useEffect(() => onPixels(rec.current!, () => gridDot(display.current?.grid() ?? null)), []);
 
-  // the list's middle: the wide screen's globe level with it (style.css)
+  // the list's middle: the wide screen's globe level with it (GlobeView.css)
   useEffect(() => followMiddle(document.querySelector<HTMLElement>(".list")!, "--list-mid"), []);
 
   useEffect(() => {

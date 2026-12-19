@@ -2,6 +2,7 @@
 // somewhere in a note: its titles, date, station or note), then the notes
 // that match, newest first; a line when none does.
 
+import "./NoteList.css";
 import type {HTMLAttributes, TargetedKeyboardEvent} from "preact";
 import {useRef} from "preact/hooks";
 import {NoteItem} from "./NoteItem";
@@ -23,12 +24,12 @@ export function NoteList(props: HTMLAttributes<HTMLElement>) {
   const list = useRef<HTMLOListElement>(null);
   const shown = new Set(notes.list.filter(matches).map(n => n.id));
   return (
-    <section id="notes" class="notes" {...props}>
-      <p class="notes-head">
+    <section id="notes" class="panel notes" {...props}>
+      <p class="panel-head notes-head">
         <input
           type="search"
           id="notes-search"
-          class="note-text"
+          class="field"
           placeholder="search"
           autocomplete="off"
           spellcheck={false}
@@ -42,7 +43,7 @@ export function NoteList(props: HTMLAttributes<HTMLElement>) {
           onKeyDown={searchKey}
         />
       </p>
-      <ol class="notes-list" ref={list}>
+      <ol class="panel-body notes-list" ref={list}>
         {notes.list.map(note => (
           <NoteItem key={note.id} note={note} hidden={!shown.has(note.id)} />
         ))}

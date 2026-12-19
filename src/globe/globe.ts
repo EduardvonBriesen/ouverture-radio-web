@@ -50,7 +50,7 @@ const REST_PITCH = 25; // degrees of tilt at the start (kept after: see turn)
 const SPIN = 0.12; // radians a second when no station is shown
 const TURN = 0.02; // left of the way to a station after a second
 const REC_PERIOD = 2,
-  REC_ON = 0.5; // seconds, and the part of it red: the head's (style.css), on the same clock
+  REC_ON = 0.5; // seconds, and the part of it red: the head's (App.css), on the same clock
 const DRAG_TURN = 1; // radians a finger turns it per radius dragged: the land in the middle under it, 1:1 (as a swipe)
 const MAX_STEP = 2; // seconds the globe turns on at most in one go
 const LOCK_MS = 1000; // held steady this long: locked (let go before: nothing chosen)
@@ -116,7 +116,7 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
-// reduced motion: the red dot lit steady, as the head's (style.css)
+// reduced motion: the red dot lit steady, as the head's (App.css)
 export const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
@@ -701,7 +701,7 @@ export class Globe {
       oy = mod(height - (origin.y - box.top) * dpr);
     // as large as fits the canvas; a phone's (narrow): 90% as wide as it (the
     // list), cut off below if too tall; its top at the canvas's either way
-    const phone = width < 600 * dpr; // style.css's wide screen counts on it: its canvas as high as this globe
+    const phone = width < 600 * dpr; // GlobeView.css's wide screen counts on it: its canvas as high as this globe
     const radius = phone ? width * PHONE_SIZE : Math.min(width, height) * SIZE;
     const centreY = height - radius; // gl: from the bottom
     this.centreY = centreY;

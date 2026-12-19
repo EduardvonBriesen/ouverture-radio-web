@@ -1,0 +1,45 @@
+/* the globe: below the list (App.css shows it in the globe's view), or
+   beside the page on a wide screen */
+
+@import "../styles/media.css";
+.globe {
+  display: block;
+  width: 100%;
+  /* below the GLOBE, INFO, NOTES and SETUP keys' line (a line and a dot: their
+     padding, less the dot they rise), its top there (globe.ts); whole dots */
+  height: calc(100% - var(--line) - var(--pitch));
+  height: round(down, calc(100% - var(--line) - var(--pitch)), var(--pitch));
+  margin-top: calc(var(--line) + var(--pitch));
+  touch-action: none; /* turned by hand, not scrolling the page */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.globe[hidden] {
+  display: none;
+}
+
+/* a phone: a line more above it than on a computer, clear of the keys over it */
+@media (--phone) {
+  .globe {
+    height: round(down, calc(100% - 2 * var(--line) - var(--pitch)), var(--pitch));
+    margin-top: calc(2 * var(--line) + var(--pitch));
+  }
+}
+
+/* a wide screen: beside the page, as high as the globe: under 600px wide,
+   globe.ts draws it 90% of the canvas's width, its top at the canvas's top;
+   its middle level with the station list's (--list-mid: App.tsx measures it;
+   the body's padding above) */
+@media (--wide) {
+  body > .globe {
+    flex: 0 1 var(--globe-w);
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 10 / 9;
+    align-self: flex-start;
+    margin: calc(var(--list-mid, 50vh) - var(--page-margin)) 0 0 4ch;
+    transform: translateY(-50%); /* ui/layout.ts snaps it with translate, on top of this */
+  }
+}

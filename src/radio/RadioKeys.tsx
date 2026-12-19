@@ -2,6 +2,7 @@
 // volume, MUTE, STANDBY (RESET in the browser build), and NOTE: the song
 // playing noted, or no longer. A key's name starts with the text it shows.
 
+import "./RadioKeys.css";
 import {notedNote, toggleNote} from "../notes/notes";
 import {Key} from "../ui/Key";
 import {justify} from "../ui/layout";
@@ -11,7 +12,7 @@ export function RadioKeys() {
   const song = currentSong();
   const cmd = playing() ? "pause" : "go"; // one key: pause while playing or tuning, else play
   return (
-    <nav class="keys" aria-label="Radio" ref={justify}>
+    <nav class="key-row keys" aria-label="Radio" ref={justify}>
       <Key id="playpause" data-cmd={cmd} text={cmd === "pause" ? "STOP" : "START"} onClick={() => onKey(cmd)} />
       <Key data-cmd="voldown" text="VOL-" aria-label="VOL-: volume down" onClick={() => onKey("voldown")} />
       <Key data-cmd="volup" text="VOL+" aria-label="VOL+: volume up" onClick={() => onKey("volup")} />

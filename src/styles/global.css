@@ -1,0 +1,226 @@
+/* The Ouverture radio page: plain text on black, an LCD-style dot-matrix
+   display, the keys as words, the station list and a dot-matrix globe in the
+   rest below the list, in square yellow-green pixels. One screen high; only
+   the list and the views below it scroll. Here: the document, and what more
+   than one component is made of (keys, rows of them, text fields, the views
+   below the list); each component's own beside it (Component.css). */
+
+@import "./media.css";
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  height: 100vh;
+  height: 100dvh; /* ui/layout.ts sets the visible height exactly */
+  /* no padding at the sides, but clear of a phone's notch in landscape */
+  padding: max(var(--page-margin), env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  color: var(--text);
+  font: var(--font-size)/1.5 var(--mono); /* lines of 12 dots (--line) */
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  /* the mouse: none of the system's; the page draws the globe's red dot on
+     the grid of dots (ui/GridCursor.tsx), an I-beam over text fields */
+  cursor: none;
+}
+
+/* the page on a grid of characters (App.css): from its left edge */
+@supports (width: round(down, 1px, 1px)) {
+  body {
+    justify-content: flex-start;
+  }
+}
+
+/* a phone: the page past the screen's bottom, under Safari's bars (they
+   show it through) and on below, not only the height they leave: the globe
+   runs on there (the list still a third of the visible height); not
+   scrolled (overflow hidden, no overscroll); !important over the height
+   ui/layout.ts sets */
+@media (--phone) {
+  html,
+  body {
+    height: 100lvh !important;
+    overscroll-behavior: none;
+  }
+  body {
+    padding-top: env(safe-area-inset-top);
+  } /* clear of the notch, no more */
+  /* the globe's view past it (INFO, NOTES and SETUP scroll: their end on the screen) */
+  html[data-view="globe"],
+  html[data-view="globe"] body {
+    height: calc(100lvh + 25vh) !important;
+  }
+}
+
+@media (--wide) {
+  body {
+    padding-bottom: var(--page-margin); /* as at the top: the middle the screen's */
+  }
+}
+
+a[href] {
+  cursor: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* blinking as an LCD's cursor: the caret (ui/Caret.css), the head's red dot (App.css) */
+@keyframes caret-blink {
+  50% {
+    visibility: hidden;
+  }
+}
+
+/* --- keys: buttons of text (ui/Key.tsx, and the station rows) --------------- */
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+  cursor: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* hovered: lit, pressed: solid, as the station list */
+button:hover,
+button:focus-visible {
+  color: var(--lcd);
+  outline: none;
+}
+
+button:active,
+button.pressed {
+  background: var(--lcd);
+  color: var(--bg);
+}
+
+/* on (a favorite, muted, the song noted, the continent, the service, the
+   view shown): lit, till pressed */
+button:is([aria-pressed="true"], [aria-selected="true"]):not(:active, .pressed) {
+  color: var(--lcd);
+}
+
+/* a row of keys (the radio's, the continents): spread over the list's width;
+   the side margins take the keys' padding back, so the first and last line
+   up with the rest. ui/layout.ts (justify) makes every gap whole characters */
+.key-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--pitch)) 0 calc(-2 * var(--pitch));
+}
+
+.key-row button {
+  padding: var(--key-pad);
+}
+
+/* --- text fields: on the grid of characters, the caret the display's -------- */
+
+.field {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  caret-color: transparent; /* the caret is the display's block (ui/Caret.tsx) */
+  /* the mouse: an I-beam of dots, as the font's (5x7, a dot 2 px) */
+  cursor:
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='14' fill='%23b4e45a'><rect x='0' y='0' width='2' height='2'/><rect x='2' y='0' width='2' height='2'/><rect x='6' y='0' width='2' height='2'/><rect x='8' y='0' width='2' height='2'/><rect x='4' y='2' width='2' height='2'/><rect x='4' y='4' width='2' height='2'/><rect x='4' y='6' width='2' height='2'/><rect x='4' y='8' width='2' height='2'/><rect x='4' y='10' width='2' height='2'/><rect x='0' y='12' width='2' height='2'/><rect x='2' y='12' width='2' height='2'/><rect x='6' y='12' width='2' height='2'/><rect x='8' y='12' width='2' height='2'/></svg>")
+      5 7,
+    text;
+}
+
+.field::selection {
+  background: var(--lcd);
+  color: var(--bg);
+}
+
+.field::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+
+.field:focus {
+  color: var(--text);
+}
+
+/* wrong (setup/Account.tsx): it and what is wrong, in the globe's red */
+.field[aria-invalid="true"],
+.field[aria-invalid="true"]::placeholder {
+  color: var(--sel);
+}
+
+/* --- the views below the list (INFO, NOTES, SETUP: App.css shows one) ------- */
+
+/* the first line stays (the station's name; the search; SETUP), on the line
+   of the GLOBE, INFO, NOTES and SETUP keys, clear of them; what is below it
+   scrolls by itself */
+.panel {
+  flex-direction: column;
+  height: 100%;
+}
+
+.panel-head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  margin: 0 0 var(--line);
+  padding-right: 24ch; /* GLOBE INFO NOTES SETUP: a character between */
+  color: var(--lcd);
+}
+
+.panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.panel-body::-webkit-scrollbar {
+  display: none;
+}
+
+/* scrolled, the content still on whole font dots (--scroll-off: App.tsx) */
+.panel-body > * {
+  translate: 0 var(--scroll-off, 0px);
+}
+
+/* a phone: the end under Safari's bars, room after it to scroll it up into
+   view (the bars' height, and the home bar's) */
+@media (--phone) {
+  .panel-body {
+    padding-bottom: calc(100lvh - var(--screen-h, 100dvh) + env(safe-area-inset-bottom) + var(--line));
+  }
+}

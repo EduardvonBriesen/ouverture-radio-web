@@ -1,6 +1,7 @@
 // The station's info, in the globe's place: the one typed, hovered or
 // pointed at, else the one playing; its place, its words, its website.
 
+import "./Info.css";
 import type {HTMLAttributes} from "preact";
 import {useEffect, useRef} from "preact/hooks";
 import {pad} from "../lib/text";
@@ -24,12 +25,12 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
   }, [station?.preset]);
 
   return (
-    <section id="info" class="info" {...props}>
-      <p class="info-name">
+    <section id="info" class="panel info" {...props}>
+      <p class="panel-head info-name">
         <span>{station ? `${pad(station.preset)} ${station.name}` : "NO STATION"}</span>
         <FavStar station={station} />
       </p>
-      <div class="info-body" ref={body}>
+      <div class="panel-body" ref={body}>
         <p class="info-place">{station ? [station.city, station.continent].filter(Boolean).join(" / ") : ""}</p>
         <p class="info-text">{station?.description ?? ""}</p>
         <a class="info-link" target="_blank" rel="noopener" hidden={!website} href={website || "#"}>

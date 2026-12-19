@@ -1,0 +1,57 @@
+/* the station list: a third of the visible height (--screen-h, set by
+   index.html and ui/layout.ts), the globe below it the rest; scrolls by
+   itself, no bar */
+.list {
+  position: relative;
+  flex: 0 1 calc(var(--screen-h, 100dvh) / 3);
+  flex-basis: round(down, calc(var(--screen-h, 100dvh) / 3), var(--pitch));
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.stations {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: calc(2 * var(--pitch)) 0 0;
+  padding: 0 0 calc(2 * var(--pitch)); /* as above the rule */
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.stations::-webkit-scrollbar {
+  display: none;
+}
+
+/* scrolled, the content still on whole font dots (--scroll-off: App.tsx) */
+.stations > * {
+  translate: 0 var(--scroll-off, 0px);
+}
+
+/* no station to show (the filters, or none at all): a line where the first would be */
+.stations-empty {
+  position: absolute;
+  top: calc(2 * var(--pitch));
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: var(--pitch) 0;
+  color: var(--dim);
+}
+
+/* messages (no connection, busy): over the list's end, no room taken */
+.message {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--pitch) 0;
+  background: var(--bg);
+  white-space: pre;
+}
+
+.message:empty {
+  display: none;
+}

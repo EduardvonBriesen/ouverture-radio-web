@@ -3,6 +3,7 @@
 // shown; * for the favorites only. Spread as the keys above. A key's name
 // starts with the text it shows: EU: Europe.
 
+import "./Filters.css";
 import {continentsPresent, page, playRandom, setFilters} from "../radio/radio";
 import {Key} from "../ui/Key";
 import {justify} from "../ui/layout";
@@ -10,7 +11,7 @@ import {justify} from "../ui/layout";
 export function Filters() {
   const keys = continentsPresent();
   return (
-    <nav class="continents" aria-label="Filters" ref={justify}>
+    <nav class="key-row continents" aria-label="Filters" ref={justify}>
       {keys.length >= 2 && (
         <>
           <Key

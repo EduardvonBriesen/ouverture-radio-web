@@ -1,0 +1,9 @@
+/* POWER alone, in the middle, over the page */
+.start {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
