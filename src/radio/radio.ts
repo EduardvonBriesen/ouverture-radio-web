@@ -54,6 +54,7 @@ export const page = store({
   hoveredPreset: null as number | null, // the station hovered or focused in the list
   pointedPreset: null as number | null, // the station the mouse points at on the globe
   previewing: null as number | null, // playing as the mouse points at it, not chosen
+  returnTo: null as number | null, // the station before a preview: shown, and START plays it, till another is chosen
   scrollTo: null as {preset: number} | null, // a row to bring into view (StationList): new each time
   view: viewFromHash(),
   continent:
@@ -69,8 +70,13 @@ let beo4Note: number | null = null; // the state's beo4note.n last seen
 
 // --- what the page shows -------------------------------------------------------------
 
-/** The station playing or asked for. */
-export const preset = () => page.pending?.preset ?? page.state?.preset ?? null;
+/** The station playing or asked for; stopped, the one before a preview (the radio stays on the one previewed). */
+export const preset = () =>
+  page.pending?.preset ??
+  (page.state?.playing ? page.state.preset : null) ??
+  page.returnTo ??
+  page.state?.preset ??
+  null;
 /** The radio on: playing, tuning, or stopped on a station. */
 export const radio = () => Boolean(page.state && (page.state.on || page.state.playing || page.pending));
 /** Playing or tuning: the one key is STOP then. */
@@ -78,6 +84,9 @@ export const playing = () => Boolean(page.state?.playing || page.pending);
 /** The station playing or tuning, or null (stopped on one: none). */
 const tuned = () => page.pending?.preset ?? (page.state?.playing ? page.state.preset : null);
 export const stationOf = (p: number | null | undefined) => page.state?.stations.find(s => s.preset === p);
+/** The station lit as chosen in the list: not one previewed (the one before it, if the radio was on). */
+export const selectedPreset = () =>
+  page.previewing != null ? (previewWasOn ? page.returnTo : null) : radio() ? preset() : null;
 
 /** The station the number typed names, or null. */
 export function typedPreset() {
@@ -204,6 +213,8 @@ async function send(cmd: string) {
 
 /** A key with a command: its feedback on the display, and sent. */
 export function onKey(cmd: string) {
+  // after a preview the radio is on the station previewed: START plays the one chosen
+  if (cmd === "go" && page.returnTo != null && page.returnTo !== page.state?.preset) return choose(page.returnTo);
   if (cmd in FLASH) flashText(FLASH[cmd as keyof typeof FLASH], FLASH_MS, cmd.startsWith("vol"));
   void send(cmd);
 }
@@ -211,12 +222,26 @@ export function onKey(cmd: string) {
 /** A station's key: playing it as previewed, chosen now, not tuned again. */
 export function onStation(p: number) {
   clearTimeout(previewTimer);
-  if (page.previewing === p) page.previewing = null;
-  else choose(p);
+  if (page.previewing === p) {
+    page.previewing = null;
+    select(p);
+  } else choose(p);
 }
 
-/** Tune to a station. */
+/** A station chosen (not previewed): the radio's from now on, in the address (?station=6). */
+function select(p: number) {
+  page.returnTo = null;
+  setParams({station: String(p)});
+}
+
+/** Choose a station: tuned, and in the address. */
 export function choose(p: number) {
+  select(p);
+  tune(p);
+}
+
+/** Tune to a station (a preview too: not chosen). */
+function tune(p: number) {
   page.previewing = null;
   page.pending = {preset: p, until: Date.now() + TUNING_MS};
   page.flash = null;
@@ -257,18 +282,23 @@ export function setFilters(next: {continent?: string; favoritesOnly?: boolean}) 
   if (next.favoritesOnly !== undefined) page.favoritesOnly = next.favoritesOnly;
 }
 
-// the filters and the station chosen in the address, as they change (no
-// history entry, as the view): ?continent=eu, ?fav=1, ?station=6. The
-// station while the radio is on, kept in standby (the browser build starts
-// on it); a preview leaves it as it was.
-effect(() => {
+/** Values in the address's query, none to take one out (no history entry, as the view). */
+function setParams(values: Record<string, string | null | undefined>) {
   const url = new URL(location.href);
-  const set = (key: string, value: string | null | undefined) =>
-    value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
-  set("continent", CONTINENTS.find(([name]) => name === page.continent)?.[1].toLowerCase());
-  set("fav", page.favoritesOnly ? "1" : null);
-  if (radio() && page.previewing == null) set("station", preset()?.toString());
+  for (const [key, value] of Object.entries(values)) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
   if (url.href !== location.href) history.replaceState(null, "", url);
+}
+
+// the filters in the address as they change: ?continent=eu, ?fav=1 (the
+// station chosen too, by select: ?station=6, the browser build starts on it)
+effect(() => {
+  setParams({
+    continent: CONTINENTS.find(([name]) => name === page.continent)?.[1].toLowerCase(),
+    fav: page.favoritesOnly ? "1" : null,
+  });
 });
 
 /** Show a view and put it in the address (no history entry: Back leaves the page). */
@@ -281,6 +311,7 @@ export function setView(name: string) {
 
 let previewTimer: ReturnType<typeof setTimeout> | undefined;
 let previewWasOn = false; // the radio before the preview: back to it after
+let previewEnded: number | null = null; // the station last previewed, till the radio stops it
 
 /** None chosen: nothing plays or tunes, or only a preview. */
 export const noneChosen = () => page.previewing != null || !(page.state?.playing || page.pending);
@@ -294,6 +325,7 @@ export function preview(p: number | null) {
   if (p == null) {
     if (page.previewing == null) return;
     // together: never a moment chosen (the address takes no preview)
+    previewEnded = page.previewing;
     batch(() => {
       page.previewing = null;
       page.pending = null;
@@ -303,9 +335,12 @@ export function preview(p: number | null) {
   }
   previewTimer = setTimeout(() => {
     if (!noneChosen() || page.previewing === p) return;
-    if (page.previewing == null) previewWasOn = Boolean(page.state?.on);
+    if (page.previewing == null) {
+      previewWasOn = Boolean(page.state?.on);
+      page.returnTo = page.state?.preset ?? null;
+    }
     batch(() => {
-      choose(p);
+      tune(p);
       page.previewing = p;
     });
   }, PREVIEW_MS);
@@ -327,6 +362,7 @@ export function chooseOnGlobe(p: number) {
   clearTimeout(previewTimer);
   page.previewing = null;
   if (tuned() !== p) choose(p);
+  else select(p);
 }
 
 // --- the state ---------------------------------------------------------------------
@@ -348,6 +384,10 @@ export async function onState(next: State) {
   }
   if (!stations) return;
   page.state = {...next, stations}; // the same list till it changes: never changed inside
+  // the radio playing another station (its remote, the media keys): that one
+  // is the radio's now; the one just previewed, still playing, is not
+  if (!next.playing) previewEnded = null;
+  else if (page.previewing == null && next.preset !== previewEnded) page.returnTo = null;
   // a continent with no key to undo it (all the stations in one, or none in it): all
   const keys = continentsPresent();
   if (keys.length < 2 || !keys.some(([name]) => name === page.continent)) page.continent = "";

@@ -4,7 +4,7 @@
 // hovered, the display shows the station.
 
 import {pad} from "../lib/text";
-import {onStation, page, passes, preset, radio, typedPreset} from "../radio/radio";
+import {onStation, page, passes, selectedPreset, typedPreset} from "../radio/radio";
 import type {Station} from "../types";
 import {usePress} from "../ui/press";
 import {FavStar} from "./FavStar";
@@ -14,7 +14,7 @@ export function StationRow({station}: {station: Station}) {
   const p = station.preset;
   const explored = page.explore?.preset === p;
   const lit = {
-    selected: radio() && preset() === p,
+    selected: selectedPreset() === p,
     typed: typedPreset() === p,
     pointed: page.pointedPreset === p,
     explored,

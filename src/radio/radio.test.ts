@@ -185,18 +185,52 @@ test("the globe turned by hand off a preview: standby after, not back as it was"
   expect(api.sendCommand).toHaveBeenLastCalledWith("standby");
 });
 
-test("the station chosen in the address: kept in standby, not changed by a preview", async () => {
+test("the address: the station chosen only, not one the radio reports nor one previewed", async () => {
   vi.useFakeTimers();
   const radio = (loaded = await load());
-  await radio.onState(state({on: false, preset: 1}));
-  expect(location.search).toBe(""); // off from the start: none chosen here
-  await radio.onState(state({on: true, playing: true, preset: 6}));
+  await radio.onState(state({on: true, playing: true, preset: 1}));
+  expect(location.search).toBe(""); // playing, not chosen here
+  radio.onStation(6);
   expect(location.search).toBe("?station=6");
-  await radio.onState(state({on: false, preset: 6}));
+  await radio.onState(state({on: true, playing: true, preset: 6}));
+  radio.expire(); // tuned: no longer pending (every RENDER_MS)
+  radio.onKey("pause");
+  await radio.onState(state({on: true, preset: 6}));
   radio.preview(1);
   await vi.advanceTimersByTimeAsync(100);
   expect(radio.page.previewing).toBe(1);
+  await radio.onState(state({on: true, playing: true, preset: 1}));
   expect(location.search).toBe("?station=6");
   radio.setFilters({favoritesOnly: true});
   expect(Object.fromEntries(new URLSearchParams(location.search))).toEqual({fav: "1", station: "6"});
+});
+
+test("a preview: the station chosen stays lit and shown, and START plays it after", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state({on: true, preset: 6})); // stopped on FIP
+  radio.preview(1);
+  await vi.advanceTimersByTimeAsync(100);
+  await radio.onState(state({on: true, playing: true, preset: 1}));
+  expect(radio.selectedPreset()).toBe(6); // the list: FIP, not the one previewed
+  radio.preview(null);
+  await radio.onState(state({on: true, playing: true, preset: 1})); // a state from before the pause
+  await radio.onState(state({on: true, preset: 1})); // paused: the radio on the one previewed
+  expect(radio.describe()).toMatchObject({line1: "06 FIP", line2: "STOP"});
+  expect(radio.selectedPreset()).toBe(6);
+  radio.onKey("go");
+  expect(api.sendCommand).toHaveBeenLastCalledWith("play 6");
+});
+
+test("the radio playing another station on its own (its remote): that one is the radio's", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state({on: true, preset: 6}));
+  radio.preview(1);
+  await vi.advanceTimersByTimeAsync(100);
+  radio.preview(null);
+  await radio.onState(state({on: true, preset: 1}));
+  await radio.onState(state({on: true, playing: true, preset: 1})); // played again on the radio
+  expect(radio.page.returnTo).toBeNull();
+  expect(radio.selectedPreset()).toBe(1);
 });
