@@ -26,6 +26,27 @@ const ATTACK_S = 0.003;
 
 let audio: AudioContext | null = null; // the AudioContext, made on the first click or key
 
+/** Whether the browser lets the page sound before a click or key (its
+ * autoplay policy: a site played often, a setting): Firefox says so
+ * (getAutoplayPolicy); elsewhere an AudioContext starts running only if it
+ * may (kept for the ticks; suspended, the first click resumes it). */
+function autoplayAllowed() {
+  if (navigator.userActivation?.hasBeenActive) return true;
+  const nav = navigator as Navigator & {getAutoplayPolicy?: (type: "mediaelement") => string};
+  if (nav.getAutoplayPolicy) return nav.getAutoplayPolicy("mediaelement") === "allowed";
+  try {
+    audio = new AudioContext();
+  } catch {
+    return false; // no Web Audio: no telling
+  }
+  return audio.state === "running";
+}
+const AUTOPLAY = typeof window !== "undefined" && autoplayAllowed();
+
+/** The page may sound now: the browser allows it from the start, or a click
+ * or key came (where the browser cannot tell, as if it may). */
+export const maySound = () => AUTOPLAY || navigator.userActivation?.hasBeenActive !== false;
+
 /** A sound, unless the page may not sound yet. */
 function beep({wave, from, to, length, volume}: Tone) {
   if (!audio || audio.state !== "running") return;

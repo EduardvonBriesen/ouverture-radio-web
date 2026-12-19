@@ -9,6 +9,7 @@ import type {Explored} from "../globe/globe";
 import {notesChanged} from "../notes/notes";
 import {store} from "../lib/store";
 import {pad, withStation, withoutStation} from "../lib/text";
+import {maySound} from "../ui/sound";
 import type {Song, State, Station} from "../types";
 
 /** The state with its station list (fetched when the state's "stations" changes). */
@@ -289,7 +290,7 @@ export const noneChosen = () => page.previewing != null || !(page.state?.playing
  * browsers play nothing before. */
 export function preview(p: number | null) {
   clearTimeout(previewTimer);
-  if (!noneChosen() || navigator.userActivation?.hasBeenActive === false) return;
+  if (!noneChosen() || !maySound()) return;
   if (p == null) {
     if (page.previewing == null) return;
     // together: never a moment chosen (the address takes no preview)

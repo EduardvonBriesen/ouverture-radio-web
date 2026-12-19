@@ -6,6 +6,7 @@ import {act, cleanup, fireEvent, render, screen} from "@testing-library/preact";
 import {afterEach, expect, test, vi} from "vite-plus/test";
 import {hint} from "./hint";
 import {Key} from "./Key";
+import {StartScreen} from "./StartScreen";
 import {Tabs} from "./Tabs";
 
 afterEach(cleanup);
@@ -60,4 +61,16 @@ test("Tabs: one tab stop, the arrows move round, a press selects", async () => {
   expect(onselect).not.toHaveBeenCalled(); // focus alone selects nothing
   fireEvent.click(notes);
   expect(onselect).toHaveBeenCalledWith("notes");
+});
+
+test("StartScreen: POWER alone, not lit till hovered or focused; a click on it or anywhere starts, once", () => {
+  const onstart = vi.fn();
+  render(<StartScreen onStart={onstart} />);
+  const power = screen.getByRole("button", {name: "Power: the radio with its sound"});
+  expect(screen.getAllByRole("button")).toHaveLength(1);
+  expect(document.activeElement).not.toBe(power);
+  fireEvent.click(power);
+  expect(onstart).toHaveBeenCalledOnce();
+  fireEvent.click(document.body);
+  expect(onstart).toHaveBeenCalledTimes(2);
 });

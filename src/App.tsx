@@ -4,7 +4,7 @@
 // components show it and call radio.ts.
 
 import {watchState} from "@api";
-import {useEffect, useRef} from "preact/hooks";
+import {useEffect, useRef, useState} from "preact/hooks";
 import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
 import {NoteList} from "./notes/NoteList";
@@ -38,12 +38,15 @@ import {StationList} from "./stations/StationList";
 import {Caret} from "./ui/Caret";
 import {useEvent} from "./ui/events";
 import {hint} from "./ui/hint";
-import {blip, click, useHoverSound} from "./ui/sound";
+import {blip, click, maySound, useHoverSound} from "./ui/sound";
+import {StartScreen} from "./ui/StartScreen";
 import {Tabs} from "./ui/Tabs";
 import {useViewport} from "./ui/viewport";
 
 const TABS = VIEWS.map(id => ({id, text: id.toUpperCase()}));
 const RULE = "-".repeat(120); // cut to the page's width (style.css)
+// the browser build plays in the page: POWER first where the browser would not let it sound
+const ASK_POWER = import.meta.env.MODE !== "pi" && !maySound();
 
 // the mouse on the globe points at a station: shown as hovered (lit in the
 // list, brought into view there, in the info); the globe turns on. Played
@@ -66,6 +69,7 @@ export function App() {
   const display = useRef<DisplayHandle>(null);
   const globe = useRef<GlobeHandle>(null);
   const head = useRef<HTMLElement>(null);
+  const [powered, setPowered] = useState(!ASK_POWER);
   const lines = describe();
   const sounding = Boolean(page.state?.playing || page.state?.airplay);
 
@@ -110,7 +114,8 @@ export function App() {
   return (
     <>
       <Caret />
-      <main class="page">
+      {!powered && <StartScreen onStart={() => setPowered(true)} />}
+      <main class="page" inert={!powered}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
           OUVERTURE/N.RADIO
