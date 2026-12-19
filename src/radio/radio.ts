@@ -293,13 +293,31 @@ function setParams(values: Record<string, string | null | undefined>) {
 }
 
 // the filters in the address as they change: ?continent=eu, ?fav=1 (the
-// station chosen too, by select: ?station=6, the browser build starts on it)
+// station chosen too, by select: ?station=6, played when the page loads)
 effect(() => {
   setParams({
     continent: CONTINENTS.find(([name]) => name === page.continent)?.[1].toLowerCase(),
     fav: page.favoritesOnly ? "1" : null,
   });
 });
+
+// the station in the address when the page loaded: chosen and played once
+// the page may (the Pi plays it itself; the browser after a click, POWER,
+// where it allows no sound before)
+let fromAddress: number | null = params.has("station") ? Number(params.get("station")) : null;
+const mayStart = () => import.meta.env.MODE === "pi" || maySound();
+
+/** The address's station played, once: when the stations are there (POWER's
+ * click calls it too, to play in the click). One playing already: chosen, not
+ * tuned again; one there is no such station: out of the address. */
+export function startFromAddress() {
+  if (fromAddress == null || !page.state) return;
+  const p = fromAddress;
+  fromAddress = null;
+  if (!stationOf(p)) setParams({station: null});
+  else if (tuned() === p) select(p);
+  else choose(p);
+}
 
 /** Show a view and put it in the address (no history entry: Back leaves the page). */
 export function setView(name: string) {
@@ -391,6 +409,7 @@ export async function onState(next: State) {
   // a continent with no key to undo it (all the stations in one, or none in it): all
   const keys = continentsPresent();
   if (keys.length < 2 || !keys.some(([name]) => name === page.continent)) page.continent = "";
+  if (mayStart()) startFromAddress();
   notesChanged(next.notes);
   // the Beo4's note key (GREEN): its outcome on the display, not one from before the page
   const beo4 = next.beo4note?.n ?? 0;

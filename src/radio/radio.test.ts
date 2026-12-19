@@ -234,3 +234,27 @@ test("the radio playing another station on its own (its remote): that one is the
   expect(radio.page.returnTo).toBeNull();
   expect(radio.selectedPreset()).toBe(1);
 });
+
+test("the page loaded with ?station=6: chosen and played, once", async () => {
+  history.replaceState(null, "", "/?station=6");
+  const radio = (loaded = await load());
+  await radio.onState(state());
+  expect(api.sendCommand.mock.calls).toEqual([["play 6"]]);
+  expect(radio.describe()).toMatchObject({line1: "06 FIP", line2: "TUNING..."});
+  await radio.onState(state({on: true, playing: true, preset: 6}));
+  expect(api.sendCommand).toHaveBeenCalledOnce();
+});
+
+test("?station= playing already: not tuned again; no such station: out of the address", async () => {
+  history.replaceState(null, "", "/?station=6");
+  let radio = (loaded = await load());
+  await radio.onState(state({on: true, playing: true, preset: 6}));
+  expect(api.sendCommand).not.toHaveBeenCalled();
+  expect(location.search).toBe("?station=6");
+  document.removeEventListener("keydown", radio.onKeydown);
+  history.replaceState(null, "", "/?station=42&fav=1");
+  radio = loaded = await load();
+  await radio.onState(state());
+  expect(api.sendCommand).not.toHaveBeenCalled();
+  expect(location.search).toBe("?fav=1");
+});
