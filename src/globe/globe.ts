@@ -29,9 +29,9 @@
 //
 // On a computer, two fingers on the trackpad (wheel events) swipe it round
 // as a canvas is moved about: the land follows the fingers (and the
-// trackpad's own momentum after them). As soon as the swiping stops it
-// turns on from there as before (slowly round, or back to the station),
-// easing into it over EASE_IN_MS. Turning slowly round it keeps the tilt
+// trackpad's own momentum after them). When the swiping stops it turns on
+// from there as before, easing into it: slowly round over EASE_IN_MS, back
+// to the station over SWIPE_RETURN_MS (very slowly at first: time to look around). Turning slowly round it keeps the tilt
 // it has (swiped to, or a station's): it spins about its own axis. A pinch (ctrlKey) is left to the browser.
 //
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
@@ -56,6 +56,7 @@ const LOCK_MS = 500; // held steady this long: locked
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
 const MAX_TILT = 80; // degrees, turning by hand
 const EASE_IN_MS = 600; // after a swipe: back to full motion in this long
+const SWIPE_RETURN_MS = 4000; // after a swipe: back to the station at full speed in this long
 const POINT_PX = 8; // CSS pixels: the mouse this near a city points at it
 const EXPLORE_PX = 16; // CSS pixels: a city this near the centre, held, is explored
 const EXPLORE_CHOSEN_PX = 8; // the same, held when a station is chosen: turned off it sooner
@@ -250,7 +251,7 @@ export class Globe {
     this.centreY = 0; // its centre, device px from the canvas's bottom
     this.aimTilt = 0; // the aim's angle above the globe's centre (below: negative)
     this.drag = null; // {id, x, y, yaw, tilt}: held at the pointer
-    this.swiped = 0; // when last swiped with the trackpad (performance.now())
+    this.swiped = -Infinity; // when last swiped with the trackpad (performance.now()): never yet
     this.explored = -1; // index in stations: nearest the centre while held
     this.steady = null; // {x, y, since}: where and since when held still
     this.told = ""; // what onExplore was told last
@@ -611,10 +612,12 @@ export class Globe {
     this.last = Math.max(this.last, now);
     // held: turned by hand only; the mouse on a city: still, the
     // city stays under it
-    // after a swipe, from still to full motion (smoothstep): no jolt
-    const k = Math.min(1, Math.max(0, (now - this.swiped) / EASE_IN_MS));
+    // after a swipe, from still to full motion (smoothstep): no jolt; back
+    // to a station the slower
+    const target = this.target();
+    const k = Math.min(1, Math.max(0, (now - this.swiped) / (target >= 0 ? SWIPE_RETURN_MS : EASE_IN_MS)));
     const motion = k * k * (3 - 2 * k);
-    if (!this.drag && this.pointed < 0 && motion > 0) this.turn(dt * motion, this.target());
+    if (!this.drag && this.pointed < 0 && motion > 0) this.turn(dt * motion, target);
   }
 
   /** Is land at a point (radians)? As the shader looks it up. */
