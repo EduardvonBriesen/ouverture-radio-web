@@ -8,6 +8,7 @@ import {hint} from "./hint";
 import {Key} from "./Key";
 import {GridCursor} from "./GridCursor";
 import {gridDot, redDot, scrollOnDots} from "./layout";
+import {haptic} from "./sound";
 import {StartScreen} from "./StartScreen";
 import {Tabs} from "./Tabs";
 
@@ -128,4 +129,22 @@ test("scrollOnDots: the content moved by what the scroll is past a whole dot", (
   box.scrollTop = 7.25; // a 2 px dot: shown at 8, 0.75 px down
   scrollOnDots(box, 2);
   expect(box.style.getPropertyValue("--scroll-off")).toBe("-0.75px");
+});
+
+test("haptic: vibrate where there is one; else a switch toggled (iOS), its click no key's", () => {
+  const vibrate = vi.fn();
+  vi.stubGlobal("navigator", Object.assign(Object.create(navigator), {vibrate}));
+  haptic(15);
+  expect(vibrate).toHaveBeenCalledWith(15);
+  vi.unstubAllGlobals();
+
+  const clicks = vi.fn();
+  document.addEventListener("click", clicks);
+  haptic();
+  const toggle = document.querySelector<HTMLInputElement>("input[switch]")!;
+  expect(toggle.checked).toBe(true);
+  haptic();
+  expect(toggle.checked).toBe(false);
+  expect(clicks).not.toHaveBeenCalled();
+  document.removeEventListener("click", clicks);
 });

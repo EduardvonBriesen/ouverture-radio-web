@@ -67,6 +67,31 @@ function beep({wave, from, to, length, volume}: Tone) {
 export const blip = () => beep(HOVER);
 export const click = () => beep(CLICK);
 
+let haptics: HTMLLabelElement | null = null; // iOS: a switch, toggled for its tick
+
+/** A tick felt (a finger on the globe): vibrate where the browser can
+ * (Android); iOS (18 on) has no vibrate, but ticks when a switch is
+ * toggled, only from a touch's own event (a finger let go), else nothing. */
+export function haptic(ms = 10) {
+  if ("vibrate" in navigator) {
+    navigator.vibrate(ms);
+    return;
+  }
+  if (!haptics) {
+    haptics = document.createElement("label");
+    haptics.className = "visually-hidden";
+    haptics.ariaHidden = "true";
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.tabIndex = -1;
+    toggle.setAttribute("switch", "");
+    haptics.append(toggle);
+    haptics.addEventListener("click", event => event.stopPropagation()); // not a key's click (its sound)
+    document.body.append(haptics);
+  }
+  haptics.click();
+}
+
 /** Let the page sound: on the first click or key (browsers allow it only after one). */
 export function unlock() {
   audio ??= new AudioContext();

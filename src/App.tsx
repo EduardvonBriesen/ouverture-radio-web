@@ -7,6 +7,7 @@ import {watchState} from "@api";
 import {useEffect, useRef, useState} from "preact/hooks";
 import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
+import type {Explored} from "./globe/globe";
 import {NoteList} from "./notes/NoteList";
 import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
@@ -40,7 +41,7 @@ import {Caret} from "./ui/Caret";
 import {GridCursor} from "./ui/GridCursor";
 import {useEvent} from "./ui/events";
 import {hint} from "./ui/hint";
-import {blip, click, maySound, useHoverSound} from "./ui/sound";
+import {blip, click, haptic, maySound, useHoverSound} from "./ui/sound";
 import {StartScreen} from "./ui/StartScreen";
 import {Tabs} from "./ui/Tabs";
 import {followMiddle, gridDot, onPixels, scrollOnDots} from "./ui/layout";
@@ -67,8 +68,24 @@ function chooseCity(p: number) {
   click();
   chooseOnGlobe(p);
 }
+// a finger on the globe: a city reached ticks (heard, felt where the phone
+// can), locked in clicks; let go on it, felt (iOS only then: a touch's own event)
+function exploreCity(e: Explored | null, held: boolean) {
+  if (e && e.preset !== page.explore?.preset) {
+    blip();
+    haptic(5);
+  }
+  if (e?.locked && !(page.explore?.preset === e.preset && page.explore.locked)) {
+    click();
+    haptic(15);
+  }
+  explore(e, held);
+}
 const release = (p: number, locked: boolean) => {
-  if (p === page.previewing || locked) chooseCity(p);
+  if (p !== page.previewing && !locked) return;
+  haptic(15);
+  if (locked) chooseOnGlobe(p); // clicked when it locked
+  else chooseCity(p);
 };
 
 export function App() {
@@ -150,7 +167,7 @@ export function App() {
       chosen={!noneChosen()}
       hovered={typedPreset() ?? page.hoveredPreset}
       grid={() => display.current?.grid() ?? null}
-      onExplore={explore}
+      onExplore={exploreCity}
       onPoint={point}
       onChoose={chooseCity}
       onRelease={release}
