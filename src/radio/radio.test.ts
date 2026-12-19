@@ -184,3 +184,19 @@ test("the globe turned by hand off a preview: standby after, not back as it was"
   radio.explore(null, false);
   expect(api.sendCommand).toHaveBeenLastCalledWith("standby");
 });
+
+test("the station chosen in the address: kept in standby, not changed by a preview", async () => {
+  vi.useFakeTimers();
+  const radio = (loaded = await load());
+  await radio.onState(state({on: false, preset: 1}));
+  expect(location.search).toBe(""); // off from the start: none chosen here
+  await radio.onState(state({on: true, playing: true, preset: 6}));
+  expect(location.search).toBe("?station=6");
+  await radio.onState(state({on: false, preset: 6}));
+  radio.preview(1);
+  await vi.advanceTimersByTimeAsync(100);
+  expect(radio.page.previewing).toBe(1);
+  expect(location.search).toBe("?station=6");
+  radio.setFilters({favoritesOnly: true});
+  expect(Object.fromEntries(new URLSearchParams(location.search))).toEqual({fav: "1", station: "6"});
+});

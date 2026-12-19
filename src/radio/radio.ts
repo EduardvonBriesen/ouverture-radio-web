@@ -4,6 +4,7 @@
 // keyboard's keys are in keyboard.ts.
 
 import {sendCommand, fetchStations} from "@api";
+import {batch, effect} from "@preact/signals";
 import type {Explored} from "../globe/globe";
 import {notesChanged} from "../notes/notes";
 import {store} from "../lib/store";
@@ -249,18 +250,25 @@ export function toggleFavorite(p: number) {
   void send(`${favorite ? "favorite" : "unfavorite"} ${p}`);
 }
 
-/** Change the filters, and put them in the address (no history entry, as the view). */
+/** Change the filters (the address follows). */
 export function setFilters(next: {continent?: string; favoritesOnly?: boolean}) {
   if (next.continent !== undefined) page.continent = next.continent;
   if (next.favoritesOnly !== undefined) page.favoritesOnly = next.favoritesOnly;
-  const url = new URL(location.href);
-  const label = CONTINENTS.find(([name]) => name === page.continent)?.[1].toLowerCase();
-  if (label) url.searchParams.set("continent", label);
-  else url.searchParams.delete("continent");
-  if (page.favoritesOnly) url.searchParams.set("fav", "1");
-  else url.searchParams.delete("fav");
-  if (url.href !== location.href) history.replaceState(null, "", url);
 }
+
+// the filters and the station chosen in the address, as they change (no
+// history entry, as the view): ?continent=eu, ?fav=1, ?station=6. The
+// station while the radio is on, kept in standby (the browser build starts
+// on it); a preview leaves it as it was.
+effect(() => {
+  const url = new URL(location.href);
+  const set = (key: string, value: string | null | undefined) =>
+    value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
+  set("continent", CONTINENTS.find(([name]) => name === page.continent)?.[1].toLowerCase());
+  set("fav", page.favoritesOnly ? "1" : null);
+  if (radio() && page.previewing == null) set("station", preset()?.toString());
+  if (url.href !== location.href) history.replaceState(null, "", url);
+});
 
 /** Show a view and put it in the address (no history entry: Back leaves the page). */
 export function setView(name: string) {
@@ -284,16 +292,21 @@ export function preview(p: number | null) {
   if (!noneChosen() || navigator.userActivation?.hasBeenActive === false) return;
   if (p == null) {
     if (page.previewing == null) return;
-    page.previewing = null;
-    page.pending = null;
+    // together: never a moment chosen (the address takes no preview)
+    batch(() => {
+      page.previewing = null;
+      page.pending = null;
+    });
     void send(previewWasOn ? "pause" : "standby");
     return;
   }
   previewTimer = setTimeout(() => {
     if (!noneChosen() || page.previewing === p) return;
     if (page.previewing == null) previewWasOn = Boolean(page.state?.on);
-    choose(p);
-    page.previewing = p;
+    batch(() => {
+      choose(p);
+      page.previewing = p;
+    });
   }, PREVIEW_MS);
 }
 

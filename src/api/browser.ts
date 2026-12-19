@@ -51,9 +51,11 @@ for (const n of notes) {
 let rev = 0; // stations' and notes' revision: changes with them
 const audio = new Audio();
 
+// the station the page was left on (?station=6, radio.ts keeps it there), else the first
+const fromAddress = Number(new URLSearchParams(location.search).get("station"));
 const state: State = {
   source: "SAT",
-  preset: presets[0] ?? null,
+  preset: presets.includes(fromAddress) ? fromAddress : (presets[0] ?? null),
   on: false,
   playing: false,
   airplay: false,
