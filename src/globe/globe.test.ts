@@ -37,3 +37,18 @@ test("the red dot blinks only on the city playing: steady on another pointed at"
   globe.playing = false;
   expect(globe.playingAt(0)).toBe(false);
 });
+
+test("let go: the station explored chosen only once held steady LOCK_MS (1 s), not before", () => {
+  const globe = Object.assign(Object.create(Globe.prototype) as Globe, {
+    presets: [[3]],
+    active: null,
+    favorites: new Set(),
+    explored: 0,
+    steady: {x: 0, y: 0, since: 1000},
+  });
+  expect(globe.releasedPreset(1500)).toBeNull(); // played as explored, maybe: not chosen
+  expect(globe.releasedPreset(1999)).toBeNull();
+  expect(globe.releasedPreset(2000)).toBe(3);
+  globe.explored = -1; // none near
+  expect(globe.releasedPreset(5000)).toBeNull();
+});

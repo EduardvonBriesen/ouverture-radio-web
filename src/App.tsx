@@ -81,11 +81,10 @@ function exploreCity(e: Explored | null, held: boolean) {
   }
   explore(e, held);
 }
-const release = (p: number, locked: boolean) => {
-  if (p !== page.previewing && !locked) return;
+// let go on a city locked in: chosen (clicked when it locked)
+const release = (p: number) => {
   haptic(15);
-  if (locked) chooseOnGlobe(p); // clicked when it locked
-  else chooseCity(p);
+  chooseOnGlobe(p);
 };
 
 export function App() {

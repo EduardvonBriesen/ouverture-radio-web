@@ -30,7 +30,7 @@ type Props = Omit<CanvasHTMLAttributes<HTMLCanvasElement>, "hidden" | "ref"> & {
   onExplore: (e: Explored | null, held: boolean) => void;
   onPoint: (preset: number | null) => void;
   onChoose: (preset: number) => void;
-  onRelease: (preset: number, locked: boolean) => void;
+  onRelease: (preset: number) => void;
   ref?: Ref<GlobeHandle>;
 };
 
@@ -72,7 +72,7 @@ export function GlobeView({
     g.onExplore = (e, held) => props.current.onExplore(e, held);
     g.onPoint = preset => props.current.onPoint(preset);
     g.onChoose = preset => props.current.onChoose(preset);
-    g.onRelease = (preset, locked) => props.current.onRelease(preset, locked);
+    g.onRelease = preset => props.current.onRelease(preset);
     setGlobe(g);
     return () => g.destroy();
   }, []);

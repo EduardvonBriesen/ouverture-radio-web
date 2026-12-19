@@ -22,9 +22,9 @@
 // EXPLORE_CHOSEN_PX if one was chosen when it was touched)
 // is explored, the red dot on it as the mouse's (none near: on the aim,
 // the aim; the page plays it while none
-// is chosen, and let go, chooses it); held steady (within STEADY_PX) for
+// is chosen); held steady (within STEADY_PX) for
 // LOCK_MS, it is locked; moved, and the wait starts again. Let go when
-// locked, and that station is chosen (onRelease); before,
+// locked, and that station is chosen (onRelease); before (played or not),
 // and nothing is (the globe turns back to the station playing, as after a
 // swipe: very slowly at first). The land in the middle follows the finger 1:1.
 //
@@ -53,7 +53,7 @@ const REC_PERIOD = 2,
   REC_ON = 0.5; // seconds, and the part of it red: the head's (style.css), on the same clock
 const DRAG_TURN = 1; // radians a finger turns it per radius dragged: the land in the middle under it, 1:1 (as a swipe)
 const MAX_STEP = 2; // seconds the globe turns on at most in one go
-const LOCK_MS = 500; // held steady this long: locked
+const LOCK_MS = 1000; // held steady this long: locked (let go before: nothing chosen)
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
 const MAX_TILT = 80; // degrees, turning by hand
 const EASE_IN_MS = 600; // after a swipe: back to full motion in this long
@@ -199,7 +199,7 @@ export class Globe {
   told: string;
   onExplore: ((e: Explored | null, held: boolean) => void) | null;
   onChoose: ((preset: number) => void) | null;
-  onRelease: ((preset: number, locked: boolean) => void) | null;
+  onRelease: ((preset: number) => void) | null;
   pointer: {x: number; y: number} | null;
   pointed: number;
   toldPoint: number | null;
@@ -259,7 +259,7 @@ export class Globe {
     this.told = ""; // what onExplore was told last
     this.onExplore = null; // the station explored (or null), and whether still held
     this.onChoose = null; // a click on a city
-    this.onRelease = null; // let go on a station explored: locked or not
+    this.onRelease = null; // let go on a station locked
     this.pointer = null; // {x, y}: the mouse over the canvas, CSS px
     this.pointed = -1; // index in stations: the city the mouse points at
     this.toldPoint = null; // what onPoint was told last
@@ -414,14 +414,13 @@ export class Globe {
     });
     const letGo = (chosen: boolean) => (event: PointerEvent) => {
       if (!this.drag || event.pointerId !== this.drag.id) return;
-      const preset = chosen ? this.exploredPreset() : null;
-      const locked = this.locked(performance.now());
+      const preset = chosen ? this.releasedPreset(performance.now()) : null;
       this.drag = null;
       this.swiped = performance.now(); // as after a swipe: back very slowly at first, not sprung back
       this.explored = -1;
       this.steady = null;
       // before onExplore(null): a station playing as explored is chosen, not stopped
-      if (preset != null) this.onRelease?.(preset, locked);
+      if (preset != null) this.onRelease?.(preset);
       this.tell(null);
     };
     canvas.addEventListener("pointerup", letGo(true));
@@ -514,6 +513,11 @@ export class Globe {
   /** The explored city's preset: the one playing if it is there, else its first. */
   exploredPreset() {
     return this.cityPreset(this.explored);
+  }
+
+  /** Let go now: the station chosen, the one explored if locked; else none. */
+  releasedPreset(now: number) {
+    return this.locked(now) ? this.exploredPreset() : null;
   }
 
   /** Tell onExplore, when what it would be told changes. */
