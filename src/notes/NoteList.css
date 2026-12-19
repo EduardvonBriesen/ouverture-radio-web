@@ -3,16 +3,12 @@
   color: var(--dim);
 }
 
-/* the search: a field, the whole line up to the view keys; what is typed in
-   capitals, the placeholder as the others: lower case */
+/* the search: a field, the whole line up to the view keys; in capitals,
+   what is typed and the placeholder */
 #notes-search {
   flex: 1;
   min-width: 0;
   text-transform: uppercase;
-}
-
-#notes-search::placeholder {
-  text-transform: none;
 }
 
 #notes-search::-webkit-search-decoration,
