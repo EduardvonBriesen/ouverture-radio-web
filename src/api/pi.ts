@@ -1,6 +1,6 @@
 // The radio's HTTP API (beo-radio-web), on the server that serves the page.
 
-import type {CommandResult, Note, NotesChange, State, Station} from "./types";
+import type {CommandResult, Note, NotesChange, State, Station} from "../types";
 
 /**
  * The current state:

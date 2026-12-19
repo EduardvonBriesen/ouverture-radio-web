@@ -1,6 +1,6 @@
 // The page's text rules, without the page: a station's title with or
 // without its name, a title that names a song, the note of the song playing.
-// Shared by main.ts, notes.ts and api-browser.ts; tested in text.test.ts.
+// Shared by main.ts, notes.ts and api/browser.ts; tested in text.test.ts.
 
 import type {Note, Song} from "./types";
 

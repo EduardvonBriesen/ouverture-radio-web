@@ -10,7 +10,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "paths": {"@api": ["./src/api.ts"]}
+    "paths": {"@api": ["./src/api/pi.ts"]}
   },
   "include": ["src", "netlify", "vite.config.ts"]
 }

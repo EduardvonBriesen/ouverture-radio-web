@@ -10,8 +10,8 @@ Two builds from the same code:
 
 | Build | Command | Output | API |
 |---|---|---|---|
-| **Browser** (default) | `pnpm run build` | `dist-browser/` | `src/api-browser.ts`: the stations play in the browser (no song titles; the ones that cannot, http:// and HLS streams, are left out); favorites and notes kept in the browser; a song noted is identified with Shazam through the relay (below), and its title can be edited. The Pi's API is not in this bundle. Netlify builds it (`netlify.toml`) |
-| **Pi** | `pnpm run build:pi` | `dist/` (committed) | `src/api.ts`, on the server that serves the page: `beo-radio-web` on the Pi, `http://<the Pi>/` on the local network |
+| **Browser** (default) | `pnpm run build` | `dist-browser/` | `src/api/browser.ts`: the stations play in the browser (no song titles; the ones that cannot, http:// and HLS streams, are left out); favorites and notes kept in the browser; a song noted is identified with Shazam through the relay (below), and its title can be edited. The Pi's API is not in this bundle. Netlify builds it (`netlify.toml`) |
+| **Pi** | `pnpm run build:pi` | `dist/` (committed) | `src/api/pi.ts`, on the server that serves the page: `beo-radio-web` on the Pi, `http://<the Pi>/` on the local network |
 
 The two never talk to each other: the Pi serves its own copy, and the
 browser build never connects to a Pi. The build mode (`--mode pi`, in
@@ -41,16 +41,18 @@ and install as its README says (`ouverture/radio-web/dist` goes to
 | Path | What |
 |---|---|
 | `index.html` | the page; sets the view, the text's dot and the heights before the first paint |
-| `src/main.ts` | wiring: the state, the display, the list, the keys, notes, favorites |
-| `src/api.ts`, `src/api-browser.ts`, `src/types.ts` | the API (`@api` is one or the other, by build mode) and its shapes |
+| `src/main.ts` | wiring: the state, the display, the list, the keys, favorites |
+| `src/notes.ts` | the songs noted: the list, its search, editing, the NOTE key |
+| `src/text.ts` | the title rules (a station's name in or out of its title, a song or a show, the note of a song), tested in `src/text.test.ts` |
+| `src/api/pi.ts`, `src/api/browser.ts`, `src/types.ts` | the API (`@api` is one or the other, by build mode) and its shapes |
 | `netlify/functions/identify.mts` | the browser build's relay, `POST /api/identify`: a clip of the stream (16 kHz mono PCM, decoded by the page) to Shazam with `shazam-api`, an unofficial client (it can stop working whenever Shazam changes something; GPL, so it runs only here, never in the page), and the station's own title (ICY), the program when the song is not found. Only the stations' streams. `pnpm run dev` serves it too (`vite.config.ts`) |
-| `src/matrix.ts`, `src/font.ts` | the dot-matrix display and its 5x7 font |
-| `src/globe.ts`, `src/favicon.ts` | the WebGL globe, and the live tab icon drawn from it |
-| `src/caret.ts`, `src/sound.ts` | the fields' LCD caret; the hover and click ticks |
-| `src/stations.json` | the browser build's stations: mdtv2-tools' `beo-sat-radio.toml.example`, as the Pi's `/api/stations` gives it, with the stream urls, less those a browser cannot play |
+| `src/display/` | `matrix.ts`, `font.ts`, `caret.ts`: the dot-matrix display, its 5x7 font, the fields' LCD caret |
+| `src/globe/` | `globe.ts`, `favicon.ts`: the WebGL globe, and the live tab icon drawn from it |
+| `src/sound.ts` | the hover and click ticks |
+| `src/api/stations.json` | the browser build's stations: mdtv2-tools' `beo-sat-radio.toml.example`, as the Pi's `/api/stations` gives it, with the stream urls, less those a browser cannot play |
 | `public/` | `land.bin`, `dot5x7.woff`, `favicon.svg`, `apple-touch-icon.png`, `og-image.png` (the link preview's picture) |
-| `tools/make-stations.py` | makes `src/stations.json` from mdtv2-tools' stations (run it from the submodule, or give the path) |
-| `tools/make-radio-web-font.py` | makes `public/dot5x7.woff` from `src/font.ts` (needs fontTools) |
+| `tools/make-stations.py` | makes `src/api/stations.json` from mdtv2-tools' stations (run it from the submodule, or give the path) |
+| `tools/make-radio-web-font.py` | makes `public/dot5x7.woff` from `src/display/font.ts` (needs fontTools) |
 | `tools/make-radio-web-assets.py` | makes `public/land.bin` and the icons from Natural Earth's 110m land GeoJSON |
 
 ## License

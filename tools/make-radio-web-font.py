@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the radio page's text font from the display's 5x7 dot font:
 
-  public/dot5x7.woff  the glyphs of src/font.ts as square dots,
+  public/dot5x7.woff  the glyphs of src/display/font.ts as square dots,
                          ASCII 32-126; accented letters (Latin-1, Latin
                          Extended-A) drawn as their plain letter, as the
                          display shows them; and the page's key icons,
@@ -30,7 +30,7 @@ ADVANCE = 6 * DOT
 NAME = "Dot5x7"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT_JS = os.path.join(HERE, "..", "src", "font.ts")
+FONT_JS = os.path.join(HERE, "..", "src", "display", "font.ts")
 OUT = os.path.join(HERE, "..", "public", "dot5x7.woff")
 
 # letters that do not decompose to a plain one, as toDisplayText maps them

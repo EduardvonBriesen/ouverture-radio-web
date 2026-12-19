@@ -41,7 +41,7 @@ ICON_CENTRE = (48.14, 11.58)                 # latitude, longitude facing us: Mu
 # than the tab icon: 20x20 dots, 5-pixel squares, 2-pixel gaps
 TOUCH_SIZE, TOUCH_DOTS, TOUCH_PITCH, TOUCH_SIDE = 180, 20, 7, 5
 # the link preview's picture (og:image): square, as the lock screen's
-# (src/favicon.ts, artwork): 1024x1024, 16-pixel pitch, 11-pixel squares,
+# (src/globe/favicon.ts, artwork): 1024x1024, 16-pixel pitch, 11-pixel squares,
 # the globe 56 dots across (of 64), a margin round it
 OG_W, OG_H, OG_DOTS, OG_PITCH, OG_SIDE = 1024, 1024, 56, 16, 11
 

@@ -6,9 +6,9 @@
 // decoded here, to Shazam through the relay (netlify/functions/identify.mts),
 // which also reads the station's title, the program when nothing is found.
 
-import type * as Real from "./api";
-import type {CommandResult, Note, NotesChange, State, Station} from "./types";
-import {looksLikeSong} from "./text";
+import type * as Real from "./pi";
+import type {CommandResult, Note, NotesChange, State, Station} from "../types";
+import {looksLikeSong} from "../text";
 import STATIONS from "./stations.json";
 
 // the volume: 0 (silent) to VOLUME_MAX (full), VOLUME_DB a step, as the ear

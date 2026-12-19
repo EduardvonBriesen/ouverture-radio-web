@@ -11,7 +11,7 @@
 //   200 {"title": "Artist - Title" | null, "heard": "the station's title" | ""}
 
 import {Shazam, s16LEToSamplesArray} from "shazam-api";
-import STATIONS from "../../src/stations.json" with {type: "json"};
+import STATIONS from "../../src/api/stations.json" with {type: "json"};
 import {clean, streamTitle} from "../icy";
 
 const MAX_CLIP = 16000 * 2 * 15;    // bytes: 15 s, at most

@@ -36,7 +36,7 @@
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-radio-web-assets.py).
 
-import { screenGrid } from "./matrix";
+import { screenGrid } from "../display/matrix";
 import { GlobeIcon } from "./favicon";
 
 const MAX_STATIONS = 64; // cities (uniform array size): fits phone GPUs too

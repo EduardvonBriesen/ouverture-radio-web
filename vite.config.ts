@@ -31,7 +31,7 @@ export default defineConfig(({mode}) => ({
   plugins: mode === "pi" ? [] : [relay],
   resolve: {
     alias: {
-      "@api": fileURLToPath(new URL(mode === "pi" ? "src/api.ts" : "src/api-browser.ts", import.meta.url)),
+      "@api": fileURLToPath(new URL(mode === "pi" ? "src/api/pi.ts" : "src/api/browser.ts", import.meta.url)),
     },
   },
   build: {target: "es2022", outDir: mode === "pi" ? "dist" : "dist-browser"},

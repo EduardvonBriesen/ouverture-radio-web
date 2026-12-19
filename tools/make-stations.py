@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make src/stations.json, the browser build's stations: mdtv2-tools'
+"""Make src/api/stations.json, the browser build's stations: mdtv2-tools'
 beo-sat-radio.toml.example as the Pi's /api/stations gives it, with each
 station's stream url (the browser plays them) and titles: false where the
 station's titles are noise (the relay, netlify/functions/identify.mts, reads them).
@@ -46,7 +46,7 @@ assert stations and all(s["url"] for s in stations), "no stations, or one withou
 # the browser build is https (Netlify): http:// streams are blocked there, and HLS plays only in Safari
 stations = [s for s in stations if s["url"].startswith("https://") and ".m3u8" not in s["url"]
             and s["name"] not in DOWN]
-with open(os.path.join(HERE, "..", "src", "stations.json"), "w") as f:
+with open(os.path.join(HERE, "..", "src", "api", "stations.json"), "w") as f:
     json.dump(stations, f, ensure_ascii=False, indent=1)
     f.write("\n")
 print(f"{len(stations)} stations")

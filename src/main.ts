@@ -2,9 +2,9 @@
 // display, the station list, the tab title and the globe; sends the keys.
 
 import {watchState, sendCommand, fetchStations} from "@api";
-import {DotMatrix, textDot} from "./matrix";
-import {Globe, type Explored} from "./globe";
-import {installCaret} from "./caret";
+import {DotMatrix, textDot} from "./display/matrix";
+import {Globe, type Explored} from "./globe/globe";
+import {installCaret} from "./display/caret";
 import {installHoverSound, blip, click} from "./sound";
 import {installNotes, notesChanged, notedNote, toggleNote, fitNotes} from "./notes";
 import {pad, withStation, withoutStation} from "./text";
