@@ -30,6 +30,7 @@ const NOTES_KEY = "radio-web-demo-notes";
 
 const stations = STATIONS as (Station & {url: string; titles?: boolean})[];
 const presets = stations.map(s => s.preset);
+const byPreset = (preset: number | null) => stations.find(s => s.preset === preset);
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -86,7 +87,7 @@ audio.addEventListener("playing", () => {
  * title only. Not while the page is hidden (a call each time). */
 async function pollTitle() {
   const preset = state.preset;
-  if (!state.playing || document.hidden || stations.find(s => s.preset === preset)?.titles === false) return;
+  if (!state.playing || document.hidden || byPreset(preset)?.titles === false) return;
   let heard = "";
   try {
     const response = await fetch(`api/identify?preset=${preset}`, {method: "POST"});
@@ -128,7 +129,7 @@ function stop() {
 // keeps its player (the pause the switch fires is ignored: not playing yet)
 function tune(preset: number) {
   Object.assign(state, {preset, on: true, playing: false, title: ""});
-  audio.src = stations.find(s => s.preset === preset)!.url;
+  audio.src = byPreset(preset)!.url;
   audio.play().catch(() => {}); // a failure comes as the error event
 }
 
@@ -167,7 +168,7 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
     setVolume(state.volume);
     localStorage.setItem(VOLUME_KEY, JSON.stringify(state.volume));
   } else if (favorite) {
-    const station = stations.find(s => s.preset === Number(favorite[2]));
+    const station = byPreset(Number(favorite[2]));
     if (!station) return "failed";
     if (favorite[1]) favorites.delete(station.name);
     else favorites.add(station.name);
@@ -236,7 +237,7 @@ function saveNotes() {
 async function identify(id: string, preset: number) {
   let found: {title: string | null; heard: string} = {title: null, heard: ""};
   try {
-    const clip = await recordClip(stations.find(s => s.preset === preset)!.url).catch(error => {
+    const clip = await recordClip(byPreset(preset)!.url).catch(error => {
       console.warn("clip:", error); // no CORS, down: the station's title only
       return new Uint8Array(new ArrayBuffer(0));
     });

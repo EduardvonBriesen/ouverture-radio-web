@@ -103,11 +103,13 @@ export const noteText = (n: Note, key: "title" | "note") =>
   (key === "title" ? n.title : (n.note ?? (n.show && withoutStation(n.show, n.station)))) || "";
 
 /** "18 dec 15:15", the year too when it is not this one. */
-export function noteTime(iso: string) {
+export const noteTime = (iso: string) => dateText(iso, new Date(iso).getFullYear() !== new Date().getFullYear());
+
+/** "18 dec 15:15", "18 dec 2026 15:15" with the year; "" for no date. */
+function dateText(iso: string, year: boolean) {
   const t = new Date(iso);
   if (isNaN(t.getTime())) return "";
-  const year = t.getFullYear() !== new Date().getFullYear() ? ` ${t.getFullYear()}` : "";
-  return `${t.getDate()} ${MONTHS[t.getMonth()]}${year} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  return `${t.getDate()} ${MONTHS[t.getMonth()]}${year ? ` ${t.getFullYear()}` : ""} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
 }
 
 // --- the search, in the notes' first line ------------------------------------------
@@ -116,10 +118,7 @@ export function noteTime(iso: string) {
 // and accents do not count.
 
 function noteSearchText(n: Note) {
-  const t = new Date(n.time);
-  const date = isNaN(t.getTime())
-    ? ""
-    : `${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  const date = dateText(n.time, true);
   return fold(
     [n.title, n.heard, n.identified, n.show, n.station, n.note, date, (n.time || "").slice(0, 10)].join("\n"),
   );

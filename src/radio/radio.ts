@@ -46,7 +46,7 @@ const params = new URLSearchParams(location.search);
 export const page = store({
   state: null as Shown | null, // the last state, with the stations (/api/stations)
   pending: null as {preset: number; until: number} | null, // a station asked for
-  flash: null as {text: string; until: number; volume?: boolean} | null, // a key's feedback
+  flash: null as {text: string; until: number; volume: boolean} | null, // a key's feedback
   explore: null as Explored | null, // the globe held on a station
   entry: null as {digits: string; until: number} | null, // a preset number being typed
   hoveredPreset: null as number | null, // the station hovered or focused in the list
@@ -189,8 +189,9 @@ export function showMessage(text: string) {
   }, MESSAGE_MS);
 }
 
-export function flashText(text: string, ms = FLASH_MS) {
-  page.flash = {text, until: Date.now() + ms};
+/** A word on the display's second line for a while; volume: the level shown where it is known. */
+export function flashText(text: string, ms = FLASH_MS, volume = false) {
+  page.flash = {text, until: Date.now() + ms, volume};
 }
 
 async function send(cmd: string) {
@@ -201,8 +202,7 @@ async function send(cmd: string) {
 
 /** A key with a command: its feedback on the display, and sent. */
 export function onKey(cmd: string) {
-  if (cmd in FLASH)
-    page.flash = {text: FLASH[cmd as keyof typeof FLASH], until: Date.now() + FLASH_MS, volume: cmd.startsWith("vol")};
+  if (cmd in FLASH) flashText(FLASH[cmd as keyof typeof FLASH], FLASH_MS, cmd.startsWith("vol"));
   void send(cmd);
 }
 
