@@ -56,6 +56,7 @@ const LOCK_MS = 500; // held steady this long: locked
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
 const MAX_TILT = 80; // degrees, turning by hand
 const EASE_IN_MS = 600; // after a swipe: back to full motion in this long
+const BIG_DOT_CELLS = 80; // the globe's radius this many dots or more: the red dot 2x2, else lost among them
 const SWIPE_RETURN_MS = 4000; // after a swipe: back to the station at full speed in this long
 const POINT_PX = 8; // CSS pixels: the mouse this near a city points at it
 const EXPLORE_PX = 16; // CSS pixels: a city this near the centre, held, is explored
@@ -75,7 +76,7 @@ uniform sampler2D uLand;
 uniform vec3 uStations[${MAX_STATIONS}];
 uniform int uCount, uSelected;
 uniform vec3 uLed, uLedOff, uRed;
-uniform vec3 uRedDot;             // cell x, cell y, shown (1) or not (0)
+uniform vec3 uRedDot;             // its first cell (bottom left) x, y; its side in cells (1, 2), 0 not shown
 uniform vec3 uPlayDot;            // the same: the city playing, blinking, while another is pointed at or explored
 const float PI = 3.14159265;
 
@@ -103,9 +104,10 @@ void main() {
     if (v.z > 0.0 && floor((uCentre + v.xy * uRadius - uOffset) / uPitch) == cell)
       color = bright;
   }
-  if (uPlayDot.z > 0.5 && cell == uPlayDot.xy)
+  vec2 play = cell - uPlayDot.xy, red = cell - uRedDot.xy;
+  if (min(play.x, play.y) >= 0.0 && max(play.x, play.y) < uPlayDot.z)
     color = uRed;
-  if (uRedDot.z > 0.5 && cell == uRedDot.xy)     // exactly one dot, blinking like REC
+  if (min(red.x, red.y) >= 0.0 && max(red.x, red.y) < uRedDot.z)   // one dot (2x2 on a fine globe), blinking like REC
     color = uRed;
 
   vec2 inCell = floor(gl_FragCoord.xy) - uOffset - cell * uPitch;   // screen pixels into the cell
@@ -307,7 +309,14 @@ export class Globe {
   }
 
   /** Station cities: [{preset, lat, lon}] in degrees. */
-  setStations(list: {preset: number; lat: number | null; lon: number | null; favorite?: boolean}[]) {
+  setStations(
+    list: {
+      preset: number;
+      lat: number | null;
+      lon: number | null;
+      favorite?: boolean;
+    }[],
+  ) {
     const signature = JSON.stringify(list.map(s => [s.preset, s.lat, s.lon, Boolean(s.favorite)]));
     if (signature === this.signature) return;
     this.signature = signature;
@@ -734,35 +743,29 @@ export class Globe {
     // the red dot: the one cell the station falls in (world -> view: m
     // transposed), [x, y, on the side seen]; held with none near, the
     // centre's, the aim
+    // a fine globe: 2x2, the point nearest its middle
+    const dotCells = radius / pitch >= BIG_DOT_CELLS ? 2 : 1;
+    const first = (px: number) => Math.floor(px / pitch - (dotCells - 1) / 2);
     const cellOf = (index: number) => {
       const v = this.stations[index].vector;
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
       const z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];
-      return [
-        Math.floor((width / 2 + x * radius - ox) / pitch),
-        Math.floor((centreY + y * radius - oy) / pitch),
-        z > 0,
-      ] as const;
+      return [first(width / 2 + x * radius - ox), first(centreY + y * radius - oy), z > 0] as const;
     };
     // another city pointed at or explored: the one playing blinks on in its place
     const playingCity = this.playing && this.active != null ? (this.index.get(this.active) ?? -1) : -1;
     if (playingCity >= 0 && playingCity !== selected) {
       const [x, y, seen] = cellOf(playingCity);
-      gl.uniform3f(u.uPlayDot, x, y, seen && blinkOn ? 1 : 0);
+      gl.uniform3f(u.uPlayDot, x, y, seen && blinkOn ? dotCells : 0);
     } else {
       gl.uniform3f(u.uPlayDot, 0, 0, 0);
     }
     if (selected >= 0) {
       const [x, y, seen] = cellOf(selected);
-      gl.uniform3f(u.uRedDot, x, y, seen && recOn ? 1 : 0);
+      gl.uniform3f(u.uRedDot, x, y, seen && recOn ? dotCells : 0);
     } else if (this.drag) {
-      gl.uniform3f(
-        u.uRedDot,
-        Math.floor((aim.x * dpr - ox) / pitch),
-        Math.floor((height - aim.y * dpr - oy) / pitch),
-        1,
-      );
+      gl.uniform3f(u.uRedDot, first(aim.x * dpr - ox), first(height - aim.y * dpr - oy), dotCells);
     } else {
       gl.uniform3f(u.uRedDot, 0, 0, 0);
     }
