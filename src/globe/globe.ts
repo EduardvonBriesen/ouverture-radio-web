@@ -7,7 +7,8 @@
 // (or else the one playing) is turned into view and shown as one red dot
 // blinking like a recording light (red, then the city's own dot). A city is
 // one whole dot, white (seen on the land, around the
-// station playing too); with no station the globe turns slowly.
+// station playing too); with no station the globe turns slowly. A city
+// pointed at or chosen: its station playing, else its favorite, else its first.
 //
 // The mouse over it points at a station city (the nearest within POINT_PX):
 // that one is shown as hovered (the red dot; the page lights it in the list
@@ -169,6 +170,7 @@ export class Globe {
   stations: City[];
   index: Map<number, number>;
   presets: number[][];
+  favorites = new Set<number>(); // the favorites' presets
   signature: string;
   hovered: number | null;
   active: number | null;
@@ -300,13 +302,14 @@ export class Globe {
   }
 
   /** Station cities: [{preset, lat, lon}] in degrees. */
-  setStations(list: {preset: number; lat: number | null; lon: number | null}[]) {
-    const signature = JSON.stringify(list.map(s => [s.preset, s.lat, s.lon]));
+  setStations(list: {preset: number; lat: number | null; lon: number | null; favorite?: boolean}[]) {
+    const signature = JSON.stringify(list.map(s => [s.preset, s.lat, s.lon, Boolean(s.favorite)]));
     if (signature === this.signature) return;
     this.signature = signature;
     this.stations = [];
     this.presets = [];
     this.index.clear();
+    this.favorites.clear();
     const cities = new Map<string, number>(); // "lat,lon" -> index: one dot per city
     for (const s of list) {
       if (s.lat == null || s.lon == null) continue;
@@ -327,6 +330,7 @@ export class Globe {
         const at = cities.get(key)!;
         this.index.set(s.preset, at);
         this.presets[at].push(s.preset);
+        if (s.favorite) this.favorites.add(s.preset);
       }
     }
     if (!this.gl) return;
@@ -464,10 +468,11 @@ export class Globe {
     return nearest;
   }
 
-  /** A city's preset: the one playing if it is there, else its first. */
+  /** A city's preset: the one playing if it is there, else its favorite, else its first. */
   cityPreset(index: number): number | null {
     const presets = this.presets[index] || [];
-    return this.active != null && presets.includes(this.active) ? this.active : (presets[0] ?? null);
+    if (this.active != null && presets.includes(this.active)) return this.active;
+    return presets.find(p => this.favorites.has(p)) ?? presets[0] ?? null;
   }
 
   /** Tell onPoint, when the station pointed at changes. */
