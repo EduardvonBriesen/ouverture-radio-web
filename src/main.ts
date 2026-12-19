@@ -487,7 +487,10 @@ function render() {
   playpause.setAttribute("aria-label", playing ? "Stop" : "Start");
 
   // the head's red dot blinks while something plays: the radio or AirPlay
-  document.querySelector(".head")!.classList.toggle("playing", Boolean(state.playing || state.airplay));
+  const head = document.querySelector(".head")!;
+  head.classList.toggle("playing", Boolean(state.playing || state.airplay));
+  // on the clock the globe's red dot blinks by (performance.now()), in unison
+  for (const blink of head.getAnimations({subtree: true})) blink.startTime = 0;
 
   // a station typed is shown as one hovered: lit in the list, on the globe, in the info
   const typed = typedPreset();
