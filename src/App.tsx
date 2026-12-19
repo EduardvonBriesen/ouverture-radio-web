@@ -43,8 +43,10 @@ import {hint} from "./ui/hint";
 import {blip, click, maySound, useHoverSound} from "./ui/sound";
 import {StartScreen} from "./ui/StartScreen";
 import {Tabs} from "./ui/Tabs";
-import {followMiddle, gridDot, onPixels} from "./ui/layout";
+import {followMiddle, gridDot, onPixels, scrollOnDots} from "./ui/layout";
 import {useViewport} from "./ui/viewport";
+
+const SCROLLED = ".stations, .info-body, .notes-list"; // style.css: their content moved by --scroll-off
 
 const TABS = VIEWS.map(id => ({id, text: id.toUpperCase()}));
 const WIDE_TABS = TABS.filter(tab => tab.id !== "globe"); // the globe beside the page
@@ -88,6 +90,15 @@ export function App() {
     p => globe.current?.artwork(p) ?? "",
   );
   useEvent(document, "keydown", onKeydown);
+  // the station list, INFO and NOTES scrolled: their text still on the grid of dots
+  useEvent(
+    document,
+    "scroll",
+    event => {
+      if (event.target instanceof HTMLElement && event.target.matches(SCROLLED)) scrollOnDots(event.target);
+    },
+    true,
+  );
   useEvent(window, "hashchange", () => setView(viewFromHash()));
 
   useEffect(() => {

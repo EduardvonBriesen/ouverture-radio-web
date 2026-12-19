@@ -7,7 +7,7 @@ import {afterEach, expect, test, vi} from "vite-plus/test";
 import {hint} from "./hint";
 import {Key} from "./Key";
 import {GridCursor} from "./GridCursor";
-import {gridDot, redDot} from "./layout";
+import {gridDot, redDot, scrollOnDots} from "./layout";
 import {StartScreen} from "./StartScreen";
 import {Tabs} from "./Tabs";
 
@@ -121,4 +121,11 @@ test("gridDot: the nearest dot of the display's grid, as the globe steps it", ()
   const place = gridDot({pitch: 3.2, x: 10, y: 20}, 2);
   expect(place(14.4, 18)).toEqual([13, 17]);
   expect(place(14.6, 18.6)).toEqual([16, 20]);
+});
+
+test("scrollOnDots: the content moved by what the scroll is past a whole dot", () => {
+  const box = document.createElement("div");
+  box.scrollTop = 7.25; // a 2 px dot: shown at 8, 0.75 px down
+  scrollOnDots(box, 2);
+  expect(box.style.getPropertyValue("--scroll-off")).toBe("-0.75px");
 });

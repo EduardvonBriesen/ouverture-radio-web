@@ -92,6 +92,14 @@ export const onPixels = (el: HTMLElement, place: () => Place = () => onePixel) =
   };
 };
 
+/** A scrolled box's content shown on whole font dots: moved by what the
+ * scroll is past one (in --scroll-off: style.css), the scroll itself left
+ * free (set, it would fight a trackpad's momentum). */
+export function scrollOnDots(el: HTMLElement, dot = textDot()) {
+  const off = el.scrollTop - Math.round(el.scrollTop / dot) * dot;
+  el.style.setProperty("--scroll-off", `${off}px`);
+}
+
 /** The element's vertical middle (client CSS px) in a property of the root
  * (style.css lines something else up with it): now, and again whenever it or
  * the page moves it (a resize, the font loaded); the cleanup returned. */

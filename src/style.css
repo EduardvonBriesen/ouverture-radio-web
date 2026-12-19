@@ -456,6 +456,13 @@ button.pressed {
   scrollbar-width: none;
 }
 
+/* scrolled, the content still on whole font dots (--scroll-off: App.tsx) */
+.stations > *,
+.info-body > *,
+.notes-list > * {
+  translate: 0 var(--scroll-off, 0px);
+}
+
 .info-body::-webkit-scrollbar,
 .notes-list::-webkit-scrollbar {
   display: none;
