@@ -66,6 +66,9 @@ export const onPixels = (el: HTMLElement) => {
   };
 };
 
+/** A colour of style.css's :root (--lcd), for a canvas. */
+export const cssColor = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 /** A text field is typed in (a phone's keyboard may be up). */
 export const typing = () => document.activeElement?.matches("input, textarea") ?? false;
 

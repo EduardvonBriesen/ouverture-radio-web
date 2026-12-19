@@ -5,7 +5,7 @@
 // (artwork); nothing when the radio is off. Its keys: the page's play and
 // stop, the next and the previous station (not seeking: live).
 
-import {useEffect, useRef, useState} from "preact/hooks";
+import {useEffect, useRef} from "preact/hooks";
 import {pad, withStation} from "../lib/text";
 import type {Station} from "../types";
 import {onKey} from "./radio";
@@ -21,31 +21,32 @@ const ACTIONS: [MediaSessionAction, string][] = [
  * (PNG data url), "" until there is one. */
 export function useMediaSession(station: Station | undefined, playing: boolean, show: string,
                                 artwork: (preset: number) => string) {
-  const [tries, setTries] = useState(0);   // asked again for the picture till there is one
-  const shown = useRef({preset: null as number | null, show: "", art: false});
+  const latest = useRef({station, artwork});
+  latest.current = {station, artwork};
+  const preset = station?.preset ?? null;
 
   useEffect(() => {
-    if (MEDIA) navigator.mediaSession.playbackState = station ? (playing ? "playing" : "paused") : "none";
-  }, [station, playing]);
+    if (MEDIA) navigator.mediaSession.playbackState = preset != null ? (playing ? "playing" : "paused") : "none";
+  }, [preset, playing]);
 
+  // a new state brings new station objects: set again only when what is shown changes
   useEffect(() => {
     if (!MEDIA) return;
-    const preset = station?.preset ?? null;
-    const was = shown.current;
-    if (preset === was.preset && show === was.show && (was.art || !station)) return;
-    const src = station ? artwork(station.preset) : "";
-    shown.current = {preset, show, art: Boolean(src)};
-    const name = station ? `${pad(station.preset)} ${station.name}${station.city ? ` / ${station.city}` : ""}` : "";
-    navigator.mediaSession.metadata = station ? new MediaMetadata({
-      title: show ? withStation(show, station.name) : name,
-      artist: show ? name : "OUVERTURE / N.RADIO",
-      artwork: src ? [{src, sizes: "1024x1024", type: "image/png"}] : [],
-    }) : null;
-    if (station && !src) {
-      const timer = setTimeout(() => setTries(n => n + 1), RETRY_MS);
-      return () => clearTimeout(timer);
-    }
-  }, [station, show, tries]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const set = () => {
+      const {station, artwork} = latest.current;
+      const src = station ? artwork(station.preset) : "";
+      const name = station ? `${pad(station.preset)} ${station.name}${station.city ? ` / ${station.city}` : ""}` : "";
+      navigator.mediaSession.metadata = station ? new MediaMetadata({
+        title: show ? withStation(show, station.name) : name,
+        artist: show ? name : "OUVERTURE / N.RADIO",
+        artwork: src ? [{src, sizes: "1024x1024", type: "image/png"}] : [],
+      }) : null;
+      if (station && !src) timer = setTimeout(set, RETRY_MS);
+    };
+    set();
+    return () => clearTimeout(timer);
+  }, [preset, station?.name, station?.city, show]);
 
   useEffect(() => {
     if (!MEDIA) return;

@@ -5,7 +5,7 @@
 
 import type {Ref} from "preact";
 import {useEffect, useImperativeHandle, useRef, useState} from "preact/hooks";
-import {onPixels} from "../ui/layout";
+import {cssColor, onPixels} from "../ui/layout";
 import {DotMatrix} from "./matrix";
 
 export type Grid = {pitch: number; x: number; y: number};
@@ -26,9 +26,7 @@ export function DotMatrixDisplay({line1, line2, corner = "", ref}: {
   const [matrix, setMatrix] = useState<DotMatrix | null>(null);
 
   useEffect(() => {
-    const css = getComputedStyle(document.documentElement);
-    const color = (name: string) => css.getPropertyValue(name).trim();
-    const m = new DotMatrix(canvas.current!, {on: color("--lcd"), off: color("--lcd-off")});
+    const m = new DotMatrix(canvas.current!, {on: cssColor("--lcd"), off: cssColor("--lcd-off")});
     setMatrix(m);
     return () => m.destroy();
   }, []);

@@ -7,7 +7,7 @@ import type {CanvasHTMLAttributes, Ref} from "preact";
 import {useEffect, useImperativeHandle, useRef, useState} from "preact/hooks";
 import type {Grid} from "../display/DotMatrixDisplay";
 import type {Station} from "../types";
-import {onPixels} from "../ui/layout";
+import {cssColor, onPixels} from "../ui/layout";
 import {Globe, type Explored} from "./globe";
 
 export type GlobeHandle = {
@@ -43,12 +43,10 @@ export function GlobeView({stations, active, playing, chosen, hovered, grid, onE
   props.current = {grid, onExplore, onPoint, onChoose, onRelease};
 
   useEffect(() => {
-    const css = getComputedStyle(document.documentElement);
-    const color = (name: string) => css.getPropertyValue(name).trim();
     let g: Globe;
     try {
       g = new Globe(canvas.current!, {
-        colors: {on: color("--lcd"), off: color("--lcd-off"), selected: color("--sel")},
+        colors: {on: cssColor("--lcd"), off: cssColor("--lcd-off"), selected: cssColor("--sel")},
         pitch: () => props.current.grid()?.pitch ?? 4,
         origin: () => props.current.grid() ?? {x: 0, y: 0},
       });

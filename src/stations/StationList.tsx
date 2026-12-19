@@ -4,7 +4,7 @@
 // A line when none is shown, and messages over its end.
 
 import {useEffect, useRef} from "preact/hooks";
-import {emptyText, page, passes, preset, preview, radio, typedPreset} from "../radio/radio";
+import {emptyText, page, passes, preset, preview, radio, scrollToStation, typedPreset} from "../radio/radio";
 import {StationRow} from "./StationRow";
 
 const EDGE_PX = 40;                 // the mouse this near the list's top or bottom scrolls it
@@ -20,7 +20,7 @@ export function StationList() {
 
   // a station typed is shown as one hovered: brought into view
   useEffect(() => {
-    if (typed != null) list.current!.querySelector(`.station[data-preset="${typed}"]`)?.scrollIntoView({block: "nearest"});
+    if (typed != null) scrollToStation(typed);
   }, [typed]);
   // the filters changed: from the top
   useEffect(() => { list.current!.scrollTop = 0; }, [page.continent, page.favoritesOnly]);

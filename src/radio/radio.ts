@@ -65,6 +65,8 @@ export const preset = () => page.pending?.preset ?? page.state?.preset ?? null;
 export const radio = () => Boolean(page.state && (page.state.on || page.state.playing || page.pending));
 /** Playing or tuning: the one key is STOP then. */
 export const playing = () => Boolean(page.state?.playing || page.pending);
+/** The station playing or tuning, or null (stopped on one: none). */
+const tuned = () => page.pending?.preset ?? (page.state?.playing ? page.state.preset : null);
 export const stationOf = (p: number | null | undefined) => page.state?.stations.find(s => s.preset === p);
 
 /** The station the number typed names, or null. */
@@ -199,9 +201,8 @@ export function scrollToStation(p: number) {
 /** Tune to a random station of those the list shows (the filters let
  * through), not the one playing or tuning, unless it is the only one. */
 export function playRandom() {
-  const current = page.pending?.preset ?? (page.state?.playing ? page.state.preset : null);
   const shown = (page.state?.stations ?? []).filter(passes).map(s => s.preset);
-  const others = shown.filter(p => p !== current);
+  const others = shown.filter(p => p !== tuned());
   const pool = others.length ? others : shown;
   if (!pool.length) return showMessage(emptyText());
   const p = pool[Math.floor(Math.random() * pool.length)];
@@ -212,12 +213,11 @@ export function playRandom() {
 /** Make a station a favorite, or no longer; shown at once, kept on the Pi. */
 export function toggleFavorite(p: number) {
   const station = stationOf(p);
-  if (!station) return;
+  if (!station || !stations) return;
   const favorite = !station.favorite;
-  page.state = {...page.state!, stations: page.state!.stations.map(s => s.preset === p ? {...s, favorite} : s)};
-  // the list the next states are shown with, till it is fetched again
-  const kept = stations?.find(s => s.preset === p);
-  if (kept) kept.favorite = favorite;
+  // the list the next states are shown with too, till it is fetched again
+  stations = stations.map(s => s.preset === p ? {...s, favorite} : s);
+  page.state = {...page.state!, stations};
   void send(`${favorite ? "favorite" : "unfavorite"} ${p}`);
 }
 
@@ -284,7 +284,7 @@ export function explore(e: Explored | null, held: boolean) {
 export function chooseOnGlobe(p: number) {
   clearTimeout(previewTimer);
   page.previewing = null;
-  if ((page.pending?.preset ?? (page.state?.playing ? page.state.preset : null)) !== p) choose(p);
+  if (tuned() !== p) choose(p);
 }
 
 // --- the state ---------------------------------------------------------------------
@@ -303,7 +303,7 @@ export async function onState(next: State) {
     if (latest !== next) return;    // a newer state came meanwhile
   }
   if (!stations) return;
-  page.state = {...next, stations: stations.map(s => ({...s}))};
+  page.state = {...next, stations};   // the same list till it changes: never changed inside
   // a continent with no key to undo it (all the stations in one, or none in it): all
   const keys = continentsPresent();
   if (keys.length < 2 || !keys.some(([name]) => name === page.continent)) page.continent = "";

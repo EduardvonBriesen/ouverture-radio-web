@@ -90,3 +90,15 @@ test("the stations failed: asked again, shown once they come", async () => {
   await vi.advanceTimersByTimeAsync(2000);
   expect(radio.page.state?.stations).toHaveLength(2);
 });
+
+test("a favorite: shown at once, sent, kept through the next state (same list)", async () => {
+  const radio = loaded = await load();
+  await radio.onState(state());
+  const before = radio.page.state!.stations;
+  radio.toggleFavorite(6);
+  expect(api.sendCommand).toHaveBeenCalledWith("favorite 6");
+  expect(before.find(s => s.preset === 6)?.favorite).toBeUndefined();   // a new list, the old one as it was
+  await radio.onState(state({playing: true}));
+  expect(radio.page.state!.stations.find(s => s.preset === 6)?.favorite).toBe(true);
+  expect(api.fetchStations).toHaveBeenCalledOnce();
+});
