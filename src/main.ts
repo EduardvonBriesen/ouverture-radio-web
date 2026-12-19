@@ -17,6 +17,7 @@ const FLASH_MS = 1500;              // VOLUME +/-, STANDBY, NOTED on the display
 const MESSAGE_MS = 3000;
 const FOUND_MS = 8000;              // a song identified: its title on the display
 const PRESS_MS = 120;
+const STATIONS_RETRY_MS = 2000;     // /api/stations failed: asked again this soon
 // the browser's build has no radio to put in standby: the key is RESET there
 const STANDBY = import.meta.env.MODE === "pi" ? "STANDBY" : "RESET";
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: STANDBY};
@@ -527,7 +528,9 @@ async function onState(next: State) {
       stations = await fetchStations();
       stationsRev = next.stations;
     } catch {
-      if (!stations) return showMessage("no connection");   // again with the next state
+      // again soon: the Pi sends no state till something changes (unless a newer one came)
+      setTimeout(() => { if (latest === next) void onState(next); }, STATIONS_RETRY_MS);
+      if (!stations) return showMessage("no connection");
     }
     if (latest !== next) return;    // a newer state came meanwhile
   }

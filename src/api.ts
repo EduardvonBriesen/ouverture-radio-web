@@ -19,8 +19,9 @@ const RECONNECT_MS = [500, 1000, 2000, 5000];   // then every 5 s
 /**
  * Watch the state (as fetchState) over a WebSocket: onState(state) when
  * the page connects and whenever it changes; onLost() when the connection
- * drops (it connects again on its own). Returns {reconnect()}: connect now
- * if not connected (the page shown again after a phone slept).
+ * drops (it connects again on its own). Returns {reconnect()}: connect anew
+ * now (the page shown again after a phone slept: its socket may still say
+ * open with the network under it gone, and would never hear another state).
  */
 export function watchState(onState: (state: State) => void, onLost: () => void): {reconnect(): void} {
   let socket: WebSocket | null = null;
@@ -47,7 +48,10 @@ export function watchState(onState: (state: State) => void, onLost: () => void):
   connect();
   return {
     reconnect() {
-      if (socket) return;
+      if (socket) {                 // dropped quietly: no onLost, no retry timer of its own
+        socket.onclose = socket.onmessage = null;
+        socket.close();
+      }
       tries = 0;
       connect();
     },
