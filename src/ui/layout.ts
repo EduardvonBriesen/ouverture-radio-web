@@ -3,7 +3,6 @@
 // the text's dot on whole screen pixels. index.html sets the first values
 // before the first paint: keep in step.
 
-import type {Attachment} from "svelte/attachments";
 import {textDot} from "../display/matrix";
 
 /** A row's keys spread over it as justified monospaced text: every gap
@@ -23,8 +22,10 @@ function spread(row: HTMLElement) {
 }
 
 /** A row of keys spread (spread), again whenever it or a key changes size
- * (the window, the font loaded, a label) or keys come and go. */
-export const justify: Attachment<HTMLElement> = row => {
+ * (the window, the font loaded, a label) or keys come and go. A ref callback
+ * (ref={justify}: applied once, the cleanup when the row goes). */
+export const justify = (row: HTMLElement | null) => {
+  if (!row) return;
   const sizes = new ResizeObserver(() => spread(row));   // a margin changes no size: no loop
   const observe = () => {
     sizes.disconnect();
@@ -52,8 +53,9 @@ function snapToPixels(el: HTMLElement) {
 
 const SNAP_MS = 500;                // the layout above may move it (a message, the font)
 
-/** An element kept on whole screen pixels: now, on a resize, and every SNAP_MS. */
-export const onPixels: Attachment<HTMLElement> = el => {
+/** An element kept on whole screen pixels: now, on a resize, and every
+ * SNAP_MS; the cleanup returned (for an effect). */
+export const onPixels = (el: HTMLElement) => {
   const snap = () => snapToPixels(el);
   snap();
   const timer = setInterval(snap, SNAP_MS);

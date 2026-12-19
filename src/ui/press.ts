@@ -1,20 +1,19 @@
 // A key's feedback when it is pressed (clicked, or Enter or Space on it):
 // solid a moment, as the Ouverture's keys (button.pressed, style.css).
 
-import type {Attachment} from "svelte/attachments";
+import {useEffect, useRef, useState} from "preact/hooks";
 
 const PRESS_MS = 120;
 
-export const pressable: Attachment<HTMLElement> = node => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+/** [pressed, press]: press() from the key's click; pressed, PRESS_MS after. */
+export function usePress(): [boolean, () => void] {
+  const [pressed, setPressed] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const press = () => {
-    node.classList.add("pressed");
-    clearTimeout(timer);
-    timer = setTimeout(() => node.classList.remove("pressed"), PRESS_MS);
+    setPressed(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setPressed(false), PRESS_MS);
   };
-  node.addEventListener("click", press);
-  return () => {
-    node.removeEventListener("click", press);
-    clearTimeout(timer);
-  };
-};
+  return [pressed, press];
+}

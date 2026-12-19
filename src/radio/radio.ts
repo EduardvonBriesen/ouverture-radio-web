@@ -4,7 +4,8 @@
 
 import {sendCommand, fetchStations} from "@api";
 import type {Explored} from "../globe/globe";
-import {notesChanged} from "../notes/notes.svelte";
+import {notesChanged} from "../notes/notes";
+import {store} from "../lib/store";
 import {pad, withStation, withoutStation} from "../lib/text";
 import type {Song, State, Station} from "../types";
 
@@ -35,7 +36,7 @@ const CONTINENTS: [string, string][] = [["Europe", "EU"], ["North America", "NA"
                     ["Africa", "AF"], ["Asia", "AS"], ["Oceania", "OC"]];
 const params = new URLSearchParams(location.search);
 
-export const page = $state({
+export const page = store({
   state: null as Shown | null,      // the last state, with the stations (/api/stations)
   pending: null as {preset: number; until: number} | null,   // a station asked for
   flash: null as {text: string; until: number; volume?: boolean} | null,   // a key's feedback
@@ -212,11 +213,12 @@ export function playRandom() {
 export function toggleFavorite(p: number) {
   const station = stationOf(p);
   if (!station) return;
-  station.favorite = !station.favorite;
+  const favorite = !station.favorite;
+  page.state = {...page.state!, stations: page.state!.stations.map(s => s.preset === p ? {...s, favorite} : s)};
   // the list the next states are shown with, till it is fetched again
   const kept = stations?.find(s => s.preset === p);
-  if (kept) kept.favorite = station.favorite;
-  void send(`${station.favorite ? "favorite" : "unfavorite"} ${p}`);
+  if (kept) kept.favorite = favorite;
+  void send(`${favorite ? "favorite" : "unfavorite"} ${p}`);
 }
 
 /** Change the filters, and put them in the address (no history entry, as the view). */

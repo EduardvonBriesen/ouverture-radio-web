@@ -1,9 +1,10 @@
 // The songs noted: fetched when the state's "notes" changes, added and
-// removed by the NOTE key, edited in the notes' view (Notes.svelte), a song
+// removed by the NOTE key, edited in the notes' view (NoteList.tsx), a song
 // opened in a streaming service.
 
 import {fetchNotes, changeNotes} from "@api";
-import {flashText, showMessage} from "../radio/radio.svelte";
+import {flashText, showMessage} from "../radio/radio";
+import {store} from "../lib/store";
 import {findNoted, fold, looksLikeSong, pad, withoutStation} from "../lib/text";
 import type {Note, Song} from "../types";
 
@@ -15,7 +16,7 @@ export const EDIT_TITLES = import.meta.env.MODE !== "pi";
 // in the browser; until then, both
 const SERVICE_KEY = "radio-web-service";
 
-export const notes = $state({
+export const notes = store({
   list: [] as Note[],               // the songs noted, newest first (/api/notes)
   service: localStorage.getItem(SERVICE_KEY),
   search: "",

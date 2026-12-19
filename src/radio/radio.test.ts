@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The page's state (radio.svelte.ts), with the API faked: what the display
+// The page's state (radio.ts), with the API faked: what the display
 // says, a preset typed, a random station, the stations asked again.
 
 import {afterEach, beforeEach, expect, test, vi} from "vite-plus/test";
@@ -21,14 +21,14 @@ const state = (more: Partial<State> = {}): State => ({
   notes: "0", beo4note: null, stations: "1", ...more,
 });
 
-/** radio.svelte.ts anew: its state from the start. */
+/** radio.ts anew: its state from the start. */
 async function load() {
   vi.resetModules();
-  const radio = await import("./radio.svelte");
+  const radio = await import("./radio");
   document.addEventListener("keydown", radio.onKeydown);
   return radio;
 }
-let loaded: Awaited<ReturnType<typeof load>> | null = null;
+let loaded: typeof import("./radio") | null = null;
 
 beforeEach(() => {
   api.fetchStations.mockResolvedValue(STATIONS);

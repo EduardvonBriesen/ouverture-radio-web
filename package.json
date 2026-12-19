@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vp dev",
     "dev:pi": "vp dev --mode pi",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
+    "typecheck": "vp check",
     "test": "vp test run",
     "build": "pnpm run typecheck && vp test run && vp build",
     "build:pi": "pnpm run typecheck && vp test run && vp build --mode pi",
@@ -18,18 +18,18 @@
     "prepare": "vp config"
   },
   "devDependencies": {
-    "@sveltejs/ts-content-mapper": "^0.2.1",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
-    "@testing-library/svelte": "^5.4.2",
+    "@babel/core": "^8.1.9",
+    "@preact/preset-vite": "^2.10.6",
+    "@testing-library/preact": "^3.2.6",
     "@types/node": "^26.6.12",
     "jsdom": "^31.3.0",
-    "svelte": "^5.61.1",
-    "svelte-check": "^4.8.1",
     "typescript": "^7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "dependencies": {
+    "@preact/signals": "^2.12.0",
+    "preact": "^11.3.0",
     "shazam-api": "0.3.0"
   }
 }

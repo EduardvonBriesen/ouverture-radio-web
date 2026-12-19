@@ -1,10 +1,15 @@
 // A short tick when the mouse comes onto an
 // element that lights under it (a key, a station, a link, a text field) and
-// on a station city on the globe (App.svelte calls blip); the same a little lower
+// on a station city on the globe (App.tsx calls blip); the same a little lower
 // when such an element is clicked (or pressed with Enter or Space) and a city
-// chosen on the globe (App.svelte calls click). Made with Web Audio: no file.
+// chosen on the globe (App.tsx calls click). Made with Web Audio: no file.
 // A browser lets a page sound only after a click or a key on it, so the
 // sounds start after the first one.
+
+import {useRef} from "preact/hooks";
+import {useEvent} from "./events";
+
+const HOVERED = "button, a[href], input";   // what lights under the mouse
 
 // each a soft wave falling in pitch, faded in and out (no click at either
 // end): the hover a light tick, the click the same a little lower and longer
@@ -39,4 +44,26 @@ export const click = () => beep(CLICK);
 export function unlock() {
   audio ??= new AudioContext();
   if (audio.state !== "running") void audio.resume();
+}
+
+/** The ticks: once for each element that lights under the mouse as it comes
+ * onto it (not for its children, not for a finger: a tap sends a pointerover
+ * too), and lower when one is clicked (or pressed with Enter or Space). The
+ * page may sound from the first click or key on (unlocked first: capture, so
+ * the first click sounds too). */
+export function useHoverSound() {
+  const current = useRef<Element | null>(null);
+  const lit = (event: Event) => {
+    const element = (event.target as Element).closest(HOVERED);
+    return element && !(element as HTMLButtonElement).disabled ? element : null;
+  };
+  useEvent(document, "pointerdown", unlock, true);
+  useEvent(document, "keydown", unlock, true);
+  useEvent<PointerEvent>(document, "pointerover", event => {
+    if (event.pointerType !== "mouse") return;
+    const element = lit(event);
+    if (element && element !== current.current) blip();
+    current.current = (event.target as Element).closest(HOVERED);
+  });
+  useEvent(document, "click", event => { if (lit(event)) click(); });
 }

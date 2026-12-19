@@ -1,7 +1,6 @@
 import {defineConfig, lazyPlugins, type Plugin} from "vite-plus";
 import {fileURLToPath} from "node:url";
-import {svelte} from "@sveltejs/vite-plugin-svelte";
-import {svelteTesting} from "@testing-library/svelte/vite";
+import preact from "@preact/preset-vite";
 
 // Two builds: the browser's (the default, Netlify's: the stations play in the
 // browser, no Pi) into dist-browser/, and the Pi's (--mode pi: the API on the
@@ -40,8 +39,7 @@ export default defineConfig(({mode}) => ({
     rules: {"vite-plus/prefer-vite-plus-imports": "error"},
     options: {typeAware: true, typeCheck: true},
   },
-  // the tests: Svelte's browser build, its components unmounted after each test (svelteTesting)
-  plugins: lazyPlugins(() => [svelte(), ...(process.env.VITEST ? [svelteTesting()] : []), ...(mode === "pi" ? [] : [relay])]),
+  plugins: lazyPlugins(() => [preact(), ...(mode === "pi" ? [] : [relay])]),
   resolve: {
     alias: {
       "@api": fileURLToPath(new URL(mode === "pi" ? "src/api/pi.ts" : "src/api/browser.ts", import.meta.url)),

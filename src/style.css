@@ -87,7 +87,7 @@ a[href] { cursor: var(--cursor); }
 /* a red dot before it, as the mouse's: 3x3 of the font's dots (1/8 em) in
    the middle of the capitals' 7 rows, one character cell with the gap after
    it; blinking slowly (a second each) while the radio or AirPlay plays
-   (App.svelte marks the head .playing), lit steady when nothing plays */
+   (App.tsx marks the head .playing), lit steady when nothing plays */
 .head::before {
   content: "";
   display: inline-block;
@@ -312,7 +312,7 @@ button.pressed { background: var(--lcd); color: var(--bg); }
 }
 
 /* the view shown below the list: the root's data-view (index.html sets
-   it from the address before the first paint, radio.svelte.ts when a key is pressed) */
+   it from the address before the first paint, radio.ts when a key is pressed) */
 .info,
 .notes,
 :root:not([data-view="globe"]) .globe { display: none; }
