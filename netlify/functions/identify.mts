@@ -12,10 +12,9 @@
 
 import {Shazam, s16LEToSamplesArray} from "shazam-api";
 import STATIONS from "../../src/stations.json" with {type: "json"};
+import {clean, streamTitle} from "../icy";
 
 const MAX_CLIP = 16000 * 2 * 15;    // bytes: 15 s, at most
-const ICY_MS = 5000;                // the station's title, this long at most
-const MAX_TEXT = 300;               // as the notes' texts
 
 const stations = STATIONS as {preset: number; url: string; titles?: boolean}[];
 
@@ -36,7 +35,7 @@ export default async (req: Request): Promise<Response> => {
   return Response.json({title, heard}, {headers: {"Cache-Control": "no-store"}});
 };
 
-// a listener asks twice a minute (the title) and a clip now and then: 30 a
+// a listener asks once a minute (the title) and a clip now and then: 30 a
 // minute an address leaves room for a few tabs, not for a script (429 past it)
 export const config = {
   path: "/api/identify",
@@ -55,43 +54,3 @@ async function recognize(clip: Uint8Array): Promise<string | null> {
     return null;
   }
 }
-
-/** The station's title now (ICY StreamTitle), or "": the first metadata
- * block, after icy-metaint bytes of audio. */
-async function streamTitle(url: string): Promise<string> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), ICY_MS);
-  try {
-    const response = await fetch(url, {headers: {"Icy-MetaData": "1"}, signal: abort.signal});
-    const metaint = Number(response.headers.get("icy-metaint"));
-    if (!response.ok || !response.body || !(metaint > 0)) return "";
-    const reader = response.body.getReader();
-    let data = new Uint8Array(0);
-    // the audio, the length byte (x16 bytes), the block
-    while (data.length <= metaint || data.length < metaint + 1 + data[metaint] * 16) {
-      const {done, value} = await reader.read();
-      if (done) return "";
-      data = concat(data, value);
-    }
-    const block = new TextDecoder().decode(data.subarray(metaint + 1, metaint + 1 + data[metaint] * 16));
-    return clean(/StreamTitle='(.*?)';/s.exec(block)?.[1] ?? "");
-  } catch {
-    return "";                      // down, too slow, no metadata: no title
-  } finally {
-    clearTimeout(timer);
-    abort.abort();                  // a live stream: stop reading it
-  }
-}
-
-const concat = (a: Uint8Array, b: Uint8Array) => {
-  const out = new Uint8Array(a.length + b.length);
-  out.set(a);
-  out.set(b, a.length);
-  return out;
-};
-
-/** One line, not too long; a station's " - " (no title) is none. */
-const clean = (text: string) => {
-  const line = text.split(/\s+/).filter(Boolean).join(" ").slice(0, MAX_TEXT);
-  return /^[-\s]*$/.test(line) ? "" : line;
-};

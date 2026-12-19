@@ -8,14 +8,16 @@
     "dev": "vite",
     "dev:pi": "vite --mode pi",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
-    "build:pi": "tsc --noEmit && vite build --mode pi",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vitest run && vite build",
+    "build:pi": "tsc --noEmit && vitest run && vite build --mode pi",
     "release": "pnpm run build:pi && git add -A dist && git commit -m 'dist: build' -- dist"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "shazam-api": "0.3.0"

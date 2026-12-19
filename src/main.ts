@@ -1,12 +1,14 @@
 // The Ouverture radio page: watches the state (a WebSocket), shows it on the dot-matrix
 // display, the station list, the tab title and the globe; sends the keys.
 
-import {watchState, sendCommand, fetchStations, fetchNotes, changeNotes} from "@api";
+import {watchState, sendCommand, fetchStations} from "@api";
 import {DotMatrix, textDot} from "./matrix";
 import {Globe, type Explored} from "./globe";
 import {installCaret} from "./caret";
 import {installHoverSound, blip, click} from "./sound";
-import type {Note, Song, State, Station} from "./types";
+import {installNotes, notesChanged, notedNote, toggleNote, fitNotes} from "./notes";
+import {pad, withStation, withoutStation} from "./text";
+import type {Song, State, Station} from "./types";
 
 /** The state with its station list (fetched when the state's "stations" changes). */
 type Shown = Omit<State, "stations"> & {stations: Station[]};
@@ -15,7 +17,6 @@ const RENDER_MS = 500;              // pending and messages expire on their own
 const TUNING_MS = 10000;            // "tuning" until the station plays, at most
 const FLASH_MS = 1500;              // VOLUME +/-, STANDBY, NOTED on the display
 const MESSAGE_MS = 3000;
-const FOUND_MS = 8000;              // a song identified: its title on the display
 const PRESS_MS = 120;
 const STATIONS_RETRY_MS = 2000;     // /api/stations failed: asked again this soon
 // the browser's build has no radio to put in standby: the key is RESET there
@@ -28,8 +29,6 @@ const EDGE_SPEED = 500;             // px a second at the very edge
 
 // the page's elements, all in index.html
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const input = (id: string) => $<HTMLInputElement>(id);
-const pad = (n: number) => String(n).padStart(2, "0");
 
 const css = getComputedStyle(document.documentElement);
 const color = (name: string) => css.getPropertyValue(name).trim();
@@ -54,12 +53,6 @@ let previewing: number | null = null;      // playing as the mouse points at it 
 const VIEWS = ["globe", "info", "notes"];
 const viewFromHash = () => VIEWS.find(v => location.hash === `#${v}`) ?? "globe";
 let view = viewFromHash();
-let notes: Note[] = [];             // the songs noted, newest first (/api/notes)
-// the streaming service the songs noted open in: the one first chosen, kept
-// in the browser; until then, both
-const SERVICE_KEY = "radio-web-service";
-let service = localStorage.getItem(SERVICE_KEY);
-let notesRev: string | null = null;                // the state's "notes" when they were fetched
 
 // the list's filters, each on its own, together (the favorites of one
 // continent): a continent ("" for all) and the favorites only; in the
@@ -346,43 +339,6 @@ function describe(preset: number | null, station: Station | undefined, radio: bo
   return {line1, line2, title};
 }
 
-/** The station's title (the show, the song) with its name: as it is when
- * it names the station; else after it, "FIP - Club Jazzafip", the title's
- * own symbol the separator when it starts with one ("FIP: news"), named
- * in it or not. */
-function withStation(show: string, name: string) {
-  show = show.trim();
-  if (/^[\p{P}\p{S}]/u.test(show)) return `${name} ${show}`;   // the name always before a separator
-  // the name as words of its own ("Jazzafip" is not FIP)
-  if (new RegExp(`(^|[^\\p{L}\\p{N}])${asWords(name)}($|[^\\p{L}\\p{N}])`, "u").test(fold(show))) return show;
-  return `${name} - ${show}`;
-}
-
-/** The station's title on the display, under its name: without the name
- * or the separators it starts with ("NTS 1 - Deep Medi": "Deep Medi"). */
-function withoutStation(show: string, name: string) {
-  const lead = new RegExp(`^(?:[\\p{P}\\p{S}\\s]+|${escapeRegExp(name)}(?![\\p{L}\\p{N}]))+`, "iu");
-  return show.replace(lead, "").trim();
-}
-
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-/** A station's name, folded (no case, no accents), for a pattern. */
-function asWords(name: string) {
-  return escapeRegExp(fold(name));
-}
-console.assert(withStation("NTS 1 - Deep Medi", "NTS 1") === "NTS 1 - Deep Medi"
-  && withStation("Club Jazzafip", "FIP") === "FIP - Club Jazzafip"
-  && withStation("| news", "FM4") === "FM4 | news"
-  && withStation("- FM4 Morgen", "FM4") === "FM4 - FM4 Morgen", "withStation");
-console.assert(withoutStation("NTS 1 - DEEP MEDI - 2026 Wrap", "NTS 1") === "DEEP MEDI - 2026 Wrap"
-  && withoutStation("| news", "FM4") === "news"
-  && withoutStation("- FM4 Morgen", "FM4") === "Morgen"
-  && withoutStation("Club Jazzafip", "FIP") === "Club Jazzafip"
-  && withoutStation("FIPSTER", "FIP") === "FIPSTER"
-  && withoutStation("radio raheem: Ève", "Radio Raheem") === "Ève", "withoutStation");
-
 /** The display's lines while a preset number is typed: the station it
  * names (on top, as every station), and the digits. */
 function describeEntry({digits}: {digits: string}) {
@@ -536,7 +492,7 @@ async function onState(next: State) {
   }
   if (!stations) return;
   state = {...next, stations};
-  if (state.notes !== notesRev) loadNotes(state.notes);
+  notesChanged(state.notes);
   // the Beo4's note key (GREEN): its outcome on the display, not one from before the page
   const beo4 = state.beo4note?.n ?? 0;
   if (beo4Note !== null && beo4 !== beo4Note && state.beo4note?.text)
@@ -722,296 +678,9 @@ function currentSong(): Song | null {
   return null;
 }
 
-/** A station's title that names a song ("Artist - Title"), not a show: as
- * looks_like_song in beo-radio-web. */
-const looksLikeSong = (title: string | undefined) => /\S \s*[-\u2013\u2014] \s*\S/.test(title || "");
-
-/** The note of the song playing, or undefined, as find_noted in
- * beo-radio-web: a song's title, a note heard with it or found as it; a
- * show's title or none, only the note being identified there (the next
- * song in the show is a song of its own). */
-const notedNote = (song: Song) => notes.find(n => {
-  if (n.station !== song.station) return false;
-  const heard = n.heard ?? n.title ?? "";
-  if (!looksLikeSong(song.title)) return n.status === "identifying" && heard === song.title;
-  return [heard, n.title, n.identified].includes(song.title);
-});
-
-function flashText(text: string) {
-  flash = {text, until: Date.now() + FLASH_MS};
-  render();
-}
-
-/** Note the song playing (its title, station and time), or, noted
- * already, no longer. */
-async function toggleNote() {
-  const song = currentSong();
-  if (!song) return showMessage("nothing playing to note");
-  const noted = notedNote(song);
-  flashText(noted ? "NOTE REMOVED" : looksLikeSong(song.title) ? "NOTED" : "IDENTIFYING...");
-  if (noted) removeNote(noted.id);
-  else setNotes(await changeNotes({add: song}));
-}
-
 $("note").addEventListener("click", event => {
   press(event.currentTarget as HTMLElement);
-  toggleNote();
-});
-
-// --- notes: the songs noted, in the globe's place ------------------------------------
-
-async function loadNotes(rev: string | null) {
-  notesRev = rev;
-  try {
-    setNotes(await fetchNotes());
-  } catch {
-    notesRev = null;                // again with the next state
-  }
-}
-
-/** The notes from the Pi (null: the change failed). */
-function setNotes(list: Note[] | null) {
-  if (!list) return showMessage("notes not saved");
-  // a song identified since, Shazam's title not the station's: on the
-  // display for a while
-  const found = list.find(n => !n.status && notes.some(o => o.id === n.id && o.status === "identifying")
-                               && (n.identified || n.title !== n.heard));
-  if (found) flash = {text: found.identified || found.title, until: Date.now() + FOUND_MS};
-  notes = list.filter(n => !removing.has(n.id));   // a list from before a removal
-  renderNotes();
-  render();
-}
-
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-function noteTime(iso: string) {
-  const t = new Date(iso);
-  if (isNaN(t.getTime())) return "";
-  const year = t.getFullYear() !== new Date().getFullYear() ? ` ${t.getFullYear()}` : "";
-  return `${t.getDate()} ${MONTHS[t.getMonth()]}${year} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
-}
-
-let notesSignature = "";
-function renderNotes() {
-  const list = $("notes-list");
-  // not while a note is typed: the list again when it is left (focusout)
-  if (list.contains(document.activeElement) && document.activeElement!.matches("input, textarea")) return;
-  const signature = service + JSON.stringify(notes);
-  if (signature === notesSignature) return;
-  notesSignature = signature;
-  const template = $<HTMLTemplateElement>("note-template");
-  list.replaceChildren(...notes.map(n => {
-    const item = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-    item.dataset.id = n.id;
-    item.dataset.search = noteSearchText(n);
-    const name = item.querySelector<HTMLInputElement>(".note-name")!;
-    name.value = n.title;
-    name.placeholder = n.status === "identifying" ? "identifying..." : "not recognised";
-    name.readOnly = !EDIT_TITLES || n.status === "identifying";
-    // Shazam's title, when it differs from the station's song title
-    if (n.identified) {
-      const alt = document.createElement("p");
-      alt.className = "note-alt";
-      alt.textContent = `shazam: ${n.identified}`;
-      item.querySelector(".note-meta")!.before(alt);
-    }
-    // "18 dec 15:15 on FIP": the station plays when clicked, unless it is
-    // no longer in the list or was AirPlay
-    const meta = item.querySelector(".note-meta")!;
-    meta.append(noteTime(n.time));
-    if (n.station) {
-      const preset = state?.stations.find(s => s.name === n.station)?.preset;
-      const station = document.createElement(preset != null ? "a" : "span");
-      station.className = "note-station";
-      station.textContent = n.station;
-      if (preset != null && station instanceof HTMLAnchorElement) {
-        station.href = "#notes";
-        station.dataset.play = String(preset);
-        station.title = `Play ${n.station}`;
-      }
-      meta.append(" on ", station);
-    }
-    // still identifying
-    if (n.status === "identifying" && n.title) meta.append(" / identifying...");
-    // the song in the streaming service, to add there (Shazam's title
-    // matches best); Spotify searches only with a login: its search
-    const song = !n.status && (n.identified || n.title);
-    if (song) {
-      const term = encodeURIComponent(song.replace(" - ", " "));
-      for (const [id, name, href] of [
-        ["apple", "apple music", `https://music.apple.com/search?term=${term}`],
-        ["spotify", "spotify", `https://open.spotify.com/search/${term}`],
-      ]) {
-        if (service && service !== id) continue;
-        const music = document.createElement("a");
-        music.className = "note-station";
-        music.target = "_blank";
-        music.rel = "noopener";
-        music.textContent = name;
-        music.href = href;
-        music.title = `${song} in ${name === "spotify" ? "Spotify" : "Apple Music"}`;
-        music.dataset.service = id;
-        if (id === "apple") music.dataset.music = song;
-        meta.append(" / ", music);
-      }
-    }
-    const text = item.querySelector<HTMLTextAreaElement>(".note-text")!;
-    text.value = noteText(n, "note");
-    return item;
-  }));
-  const empty = document.createElement("li");
-  empty.className = "notes-empty";
-  empty.textContent = notes.length ? "No note matches." : "Press NOTE while a song plays to keep it here.";
-  list.append(empty);
-  filterNotes();
-  fitNotes();
-}
-
-/** The song's own page in Apple Music (iTunes Search API, no key), else
- * Apple Music's search for it. The window opened at once: after the
- * lookup it would be a blocked popup. */
-async function openSong(song: string, search: string) {
-  const tab = window.open("", "_blank");
-  if (tab) tab.opener = null;       // Apple's page gets no hold on this one
-  let url = search;
-  try {
-    const query = new URLSearchParams({term: song.replace(" - ", " "), entity: "song", limit: "1"});
-    const response = await fetch(`https://itunes.apple.com/search?${query}`);
-    if (response.ok) url = (await response.json()).results?.[0]?.trackViewUrl || search;
-  } catch {
-    // offline, rate limited: the search
-  }
-  if (tab) tab.location.href = url;
-  else location.href = url;
-}
-
-// --- the search, in the notes' first line ------------------------------------------
-// Words typed, each somewhere in a note: its titles (the station's, Shazam's,
-// the show), date ("18 dec", "2026-12-18", "15:15"), station or note. Case
-// and accents do not count.
-
-function fold(text: string | undefined) {   // hoisted: withStation's check runs before here
-  return (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
-
-function noteSearchText(n: Note) {
-  const t = new Date(n.time);
-  const date = isNaN(t.getTime()) ? "" : `${t.getDate()} ${MONTHS[t.getMonth()]} ${t.getFullYear()} ${pad(t.getHours())}:${pad(t.getMinutes())}`;
-  return fold([n.title, n.heard, n.identified, n.show, n.station, n.note, date, (n.time || "").slice(0, 10)].join("\n"));
-}
-
-/** Show the notes that match the search; a line when none does. */
-function filterNotes() {
-  const words = fold(input("notes-search").value).split(/\s+/).filter(Boolean);
-  let shown = 0;
-  for (const item of $("notes-list").children as HTMLCollectionOf<HTMLElement>) {
-    if (item.classList.contains("notes-empty")) continue;
-    item.hidden = !words.every(w => item.dataset.search!.includes(w));
-    if (!item.hidden) shown++;
-  }
-  const empty = $("notes-list").querySelector<HTMLElement>(".notes-empty");
-  if (empty) empty.hidden = shown > 0;
-}
-
-$("notes-search").addEventListener("input", () => {
-  filterNotes();
-  $("notes-list").scrollTop = 0;
-});
-input("notes-search").addEventListener("keydown", event => {
-  const field = event.target as HTMLInputElement;
-  if (event.key === "Escape" && field.value) {   // clear, then leave
-    field.value = "";
-    filterNotes();
-    event.preventDefault();
-  } else if (event.key === "Enter" || event.key === "Escape") {
-    field.blur();
-  }
-});
-
-// the station of a note: plays it; its song: in the streaming service,
-// the first one chosen from now on
-$("notes-list").addEventListener("click", event => {
-  const chosen = (event.target as Element).closest<HTMLElement>("a[data-service]");
-  if (chosen && !service) {
-    service = chosen.dataset.service!;
-    localStorage.setItem(SERVICE_KEY, service);
-    setTimeout(renderNotes);        // after the click: the link opens first
-  }
-  const music = (event.target as Element).closest<HTMLAnchorElement>("a[data-music]");
-  if (music) {
-    event.preventDefault();
-    openSong(music.dataset.music!, music.href);
-    return;
-  }
-  const link = (event.target as Element).closest<HTMLElement>("a[data-play]");
-  if (!link) return;
-  event.preventDefault();
-  choose(Number(link.dataset.play));
-  render();
-});
-
-// remove: at once on the page, then on the Pi; back if the Pi failed
-const removing = new Set<string>();         // ids removed here, the Pi not done yet
-async function removeNote(id: string) {
-  removing.add(id);
-  setNotes(notes);                  // without it (setNotes leaves out removing)
-  const list = await changeNotes({remove: id});
-  removing.delete(id);
-  if (list) setNotes(list);
-  else {
-    showMessage("not removed");
-    loadNotes(null);
-  }
-}
-
-$("notes-list").addEventListener("click", event => {
-  const button = (event.target as Element).closest<HTMLElement>(".note-del");
-  const id = button?.closest("li")?.dataset.id;
-  if (!button || !id) return;
-  press(button);
-  removeNote(id);
-});
-
-// a note's text, or its title (the browser build): kept when left or on Enter
-const EDIT_TITLES = import.meta.env.MODE !== "pi";   // beo-radio-web edits only the note
-const fieldOf = (field: HTMLInputElement) => field.classList.contains("note-name") ? "title" : "note";
-// a note's text, never typed: the show (when the station's title was its
-// name), as on the display (no station's name before it); emptied, it stays empty
-const noteText = (n: Note, key: "title" | "note") =>
-  (key === "title" ? n.title : n.note ?? (n.show && withoutStation(n.show, n.station))) || "";
-$("notes-list").addEventListener("change", event => {
-  const field = event.target as HTMLInputElement;
-  const id = field.closest("li")?.dataset.id;
-  const note = notes.find(n => n.id === id);
-  const key = fieldOf(field);
-  const value = field.value.replace(/\s*\n\s*/g, " ");   // a note is one line, wrapped (pasted lines joined)
-  if (!id || !note || value.trim() === noteText(note, key)) return;
-  changeNotes(key === "title" ? {edit: id, title: value} : {edit: id, note: value}).then(setNotes);
-});
-$("notes-list").addEventListener("keydown", event => {
-  const field = event.target as HTMLInputElement;
-  if (event.key === "Enter" || event.key === "Escape") {
-    event.preventDefault();         // no new line in a note
-    if (event.key === "Escape") {
-      const note = notes.find(n => n.id === field.closest("li")?.dataset.id);
-      field.value = note ? noteText(note, fieldOf(field)) : "";
-    }
-    field.blur();
-  }
-});
-$("notes-list").addEventListener("focusout", () => setTimeout(renderNotes));
-
-/** The notes' fields as high as their text, where the browser does not
- * size them itself (field-sizing); only while shown (no height hidden). */
-const SIZED = CSS.supports("field-sizing", "content");
-function fitNotes(field?: HTMLTextAreaElement) {
-  if (SIZED) return;
-  for (const t of field ? [field] : $("notes-list").querySelectorAll<HTMLTextAreaElement>("textarea")) {
-    t.style.height = "auto";
-    t.style.height = `${t.scrollHeight}px`;
-  }
-}
-$("notes-list").addEventListener("input", event => {
-  if (event.target instanceof HTMLTextAreaElement) fitNotes(event.target);
+  void toggleNote(currentSong());
 });
 
 // --- favorites: the star on a row, and the FAVORITE key in the info ---------------
@@ -1138,6 +807,14 @@ const standbyKey = document.querySelector<HTMLElement>('[data-cmd="standby"]')!;
 standbyKey.textContent = STANDBY;
 standbyKey.ariaLabel = STANDBY[0] + STANDBY.slice(1).toLowerCase();
 installCaret();
+installNotes({
+  stations: () => state?.stations ?? [],
+  flash(text, ms) { flash = {text, until: Date.now() + ms}; render(); },
+  message: showMessage,
+  press,
+  choose,
+  render,
+});
 installHoverSound();
 fitHeight();
 fitText();

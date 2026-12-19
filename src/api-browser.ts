@@ -8,6 +8,7 @@
 
 import type * as Real from "./api";
 import type {CommandResult, Note, NotesChange, State, Station} from "./types";
+import {looksLikeSong} from "./text";
 import STATIONS from "./stations.json";
 
 // the volume: 0 (silent) to VOLUME_MAX (full), VOLUME_DB a step, as the ear
@@ -20,7 +21,7 @@ const CLIP_MS = 10000;              // the stream read this long for a clip
 const CLIP_S = 12;                  // seconds sent to Shazam, at most
 const CLIP_BYTES = 4 << 20;         // the stream read this far, at most
 const RATE = 16000;                 // the clip: 16 kHz mono s16le, as Shazam takes it
-const TITLE_MS = 30000;             // the station's title asked of the relay this often, playing
+const TITLE_MS = 60000;             // the station's title asked of the relay this often, playing (a call each)
 // the demo's names still: favorites and notes kept from before
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
@@ -183,7 +184,7 @@ export async function changeNotes(change: NotesChange): Promise<Note[] | null> {
     const preset = stations.find(s => s.name === station)?.preset;
     // noted already: a song's title, or the note being identified there (a
     // show's title names no song: the next one in it is noted again)
-    const song = /\S \s*[-\u2013\u2014] \s*\S/.test(title);   // as looksLikeSong in main.ts
+    const song = looksLikeSong(title);
     const noted = notes.some(n => n.station === station && (song ? n.title === title : n.status === "identifying"));
     if (!noted) {
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
