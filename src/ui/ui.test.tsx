@@ -131,7 +131,7 @@ test("scrollOnDots: the content moved by what the scroll is past a whole dot", (
   expect(box.style.getPropertyValue("--scroll-off")).toBe("-0.75px");
 });
 
-test("haptic: vibrate where there is one; else a switch toggled (iOS), its click no key's", () => {
+test("haptic: vibrate where there is one; else a switch toggled (iOS) in a touch's event, its click no key's", () => {
   const vibrate = vi.fn();
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), {vibrate}));
   haptic(15);
@@ -140,10 +140,16 @@ test("haptic: vibrate where there is one; else a switch toggled (iOS), its click
 
   const clicks = vi.fn();
   document.addEventListener("click", clicks);
-  haptic();
+  haptic(); // outside an event (the globe's frame): on the finger's next
   const toggle = document.querySelector<HTMLInputElement>("input[switch]")!;
+  expect(toggle.checked).toBe(false);
+  fireEvent.touchMove(document.body);
   expect(toggle.checked).toBe(true);
-  haptic();
+  fireEvent.touchMove(document.body); // once
+  expect(toggle.checked).toBe(true);
+  // in a touch's event (let go): at once
+  document.body.addEventListener("touchend", () => haptic(), {once: true});
+  fireEvent.touchEnd(document.body);
   expect(toggle.checked).toBe(false);
   expect(clicks).not.toHaveBeenCalled();
   document.removeEventListener("click", clicks);
