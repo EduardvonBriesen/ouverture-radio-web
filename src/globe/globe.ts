@@ -25,7 +25,8 @@
 // is chosen, and let go, chooses it); held steady (within STEADY_PX) for
 // LOCK_MS, it is locked; moved, and the wait starts again. Let go when
 // locked, and that station is chosen (onRelease); before,
-// and nothing is (the globe turns back to the station playing).
+// and nothing is (the globe turns back to the station playing, as after a
+// swipe: very slowly at first). The land in the middle follows the finger 1:1.
 //
 // On a computer, two fingers on the trackpad (wheel events) swipe it round
 // as a canvas is moved about: the land follows the fingers (and the
@@ -50,7 +51,7 @@ const SPIN = 0.12; // radians a second when no station is shown
 const TURN = 0.02; // left of the way to a station after a second
 const REC_PERIOD = 2,
   REC_ON = 0.5; // seconds, and the part of it red: the head's (style.css), on the same clock
-const DRAG_TURN = Math.PI; // radians a finger turns it per radius dragged: from the middle to the edge, the far side
+const DRAG_TURN = 1; // radians a finger turns it per radius dragged: the land in the middle under it, 1:1 (as a swipe)
 const MAX_STEP = 2; // seconds the globe turns on at most in one go
 const LOCK_MS = 500; // held steady this long: locked
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
@@ -417,6 +418,7 @@ export class Globe {
       const preset = chosen ? this.exploredPreset() : null;
       const locked = this.locked(performance.now());
       this.drag = null;
+      this.swiped = performance.now(); // as after a swipe: back very slowly at first, not sprung back
       this.explored = -1;
       this.steady = null;
       // before onExplore(null): a station playing as explored is chosen, not stopped
