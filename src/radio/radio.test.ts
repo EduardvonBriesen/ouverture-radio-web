@@ -158,6 +158,15 @@ test("a preview: back to pause when the radio was on, stopped", async () => {
   expect(api.sendCommand).toHaveBeenLastCalledWith("pause");
 });
 
+test("RESET: the station chosen out of the address, the filters kept", async () => {
+  const radio = (loaded = await load());
+  await radio.onState(state());
+  history.replaceState(null, "", "/?fav=1&station=6");
+  radio.onKey("standby");
+  expect(location.search).toBe("?fav=1");
+  expect(api.sendCommand).toHaveBeenCalledWith("standby");
+});
+
 test("a preview pressed: chosen, not tuned again, kept when the mouse leaves", async () => {
   vi.useFakeTimers();
   const radio = (loaded = await load());

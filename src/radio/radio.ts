@@ -227,6 +227,8 @@ export function onKey(cmd: string) {
   // after a preview the radio is on the station previewed: START plays the one chosen
   if (cmd === "go" && page.returnTo != null && page.returnTo !== page.state?.preset) return choose(page.returnTo);
   if (cmd in FLASH) flashText(FLASH[cmd as keyof typeof FLASH], FLASH_MS, cmd.startsWith("vol"));
+  // RESET (the browser's): no station chosen any more (the Pi's STANDBY keeps it)
+  if (cmd === "standby" && STANDBY === "RESET") setParams({station: null});
   void send(cmd);
 }
 
