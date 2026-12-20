@@ -16,10 +16,13 @@
   text-transform: lowercase;
 }
 
-/* the others listening there */
+/* the others listening there: their handles lit */
 .info-here {
-  color: var(--lcd);
   overflow-wrap: anywhere;
+}
+
+.info-handle {
+  color: var(--lcd);
 }
 
 .info-text:empty {

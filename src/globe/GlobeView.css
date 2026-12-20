@@ -20,6 +20,26 @@
   display: none;
 }
 
+/* the handles of those listening to the station hovered, beside its city
+   (placed each frame: GlobeView.tsx), white on black, the line's middle
+   level with the dot's; over the page, never in the way */
+.globe-label {
+  position: fixed;
+  top: 0;
+  left: 0;
+  margin: calc(-0.5 * var(--line)) 0 0 var(--pitch);
+  padding: 0 var(--pitch); /* black behind it: legible on the land */
+  line-height: var(--line);
+  background: var(--bg);
+  color: #fff;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.globe-label:empty {
+  display: none;
+}
+
 /* a phone: a line more above it than on a computer, clear of the keys over it */
 @media (--phone) {
   .globe {

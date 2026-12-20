@@ -165,6 +165,15 @@ export function App() {
     };
   }, []);
 
+  // who listens to which station, by preset (api/listeners.ts)
+  const listening = () => {
+    const by: Record<number, string[]> = {};
+    for (const o of others()) {
+      const s = page.state?.stations.find(s => s.name === o.station);
+      if (s) (by[s.preset] ??= []).push(o.handle);
+    }
+    return by;
+  };
   // on a wide screen beside the page (moved there: made anew), else a view below the list
   const globeView = (
     <GlobeView
@@ -177,7 +186,8 @@ export function App() {
       playing={Boolean(page.state?.playing)}
       chosen={!noneChosen()}
       hovered={typedPreset() ?? page.hoveredPreset}
-      heard={(page.state?.stations ?? []).filter(s => others().some(o => o.station === s.name)).map(s => s.preset)}
+      listening={listening()}
+      labelled={typedPreset() ?? page.hoveredPreset ?? page.pointedPreset}
       grid={() => display.current?.grid() ?? null}
       onExplore={exploreCity}
       onPoint={point}

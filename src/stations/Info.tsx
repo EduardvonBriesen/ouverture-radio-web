@@ -46,7 +46,16 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
           <span>{station ? [station.city, station.continent].filter(Boolean).join(" / ") : ""}</span>
           <span>{station ? `${playTime(station.played ?? playedMs(station.name))}` : ""}</span>
         </p>
-        {here.length > 0 && <p class="info-here">{`listening: ${here.map(o => `@${o.handle}`).join(" ")}`}</p>}
+        {here.length > 0 && (
+          <p class="info-here">
+            listening with{" "}
+            {here.map((o, i) => (
+              <span key={o.id} class="info-handle">
+                {i > 0 && " "}@{o.handle}
+              </span>
+            ))}
+          </p>
+        )}
         <p class="info-text">{station?.description ?? ""}</p>
         {(instagram || website) && (
           <p class="info-links">

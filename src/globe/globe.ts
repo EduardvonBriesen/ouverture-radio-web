@@ -8,7 +8,8 @@
 // blinking like a recording light (red, then the city's own dot). A city is
 // one whole dot, white (seen on the land, around the
 // station playing too); with no station the globe turns slowly. A city
-// where others listen (setHeard): a white dot as large as the red one. A city
+// where others listen (setHeard): its dot blinking red with the REC dot, its place on the
+// screen told (onPlaces) for their names beside it. A city
 // pointed at or chosen: its station playing, else its favorite, else its first.
 //
 // The mouse over it points at a station city (the nearest within POINT_PX):
@@ -81,7 +82,8 @@ uniform vec2 uOffset;             // the grid's first line, device pixels: on th
 uniform mat3 uRotation;           // view -> world
 uniform sampler2D uLand;
 uniform vec3 uStations[${MAX_STATIONS}];
-uniform float uHeard[${MAX_STATIONS}];    // 1: others listen there (a 2x2 dot), else 0
+uniform float uHeard[${MAX_STATIONS}];    // 1: others listen there (its dot blinking red), else 0
+uniform float uHeardOn;           // 1: the blink's red now
 uniform int uCount, uSelected;
 uniform vec3 uLed, uLedOff, uRed;
 uniform vec3 uRedDot;             // its first cell (bottom left) x, y; its side in cells (1, 2), 0 not shown
@@ -109,11 +111,8 @@ void main() {
     if (i == uSelected) continue;                // the red dot instead
     vec3 s = uStations[i];                       // world -> view: uRotation transposed
     vec3 v = vec3(dot(uRotation[0], s), dot(uRotation[1], s), dot(uRotation[2], s));
-    vec2 at = (uCentre + v.xy * uRadius - uOffset) / uPitch;
-    float side = uHeard[i] > 0.5 ? 2.0 : 1.0;     // 2x2: the point nearest its middle, as the red dot's
-    vec2 d = cell - floor(at - (side - 1.0) / 2.0);
-    if (v.z > 0.0 && min(d.x, d.y) >= 0.0 && max(d.x, d.y) < side)
-      color = bright;
+    if (v.z > 0.0 && floor((uCentre + v.xy * uRadius - uOffset) / uPitch) == cell)
+      color = uHeard[i] * uHeardOn > 0.5 ? uRed : bright;
   }
   vec2 play = cell - uPlayDot.xy, red = cell - uRedDot.xy;
   if (min(play.x, play.y) >= 0.0 && max(play.x, play.y) < uPlayDot.z)
@@ -177,6 +176,7 @@ type Uniform =
   | "uLand"
   | "uStations"
   | "uHeard"
+  | "uHeardOn"
   | "uCount"
   | "uSelected"
   | "uLed"
@@ -184,6 +184,12 @@ type Uniform =
   | "uRed"
   | "uRedDot"
   | "uPlayDot";
+
+export interface Place {
+  presets: number[]; // the city's stations
+  x: number;
+  y: number;
+}
 
 export class Globe {
   canvas: HTMLCanvasElement;
@@ -220,6 +226,9 @@ export class Globe {
   pointed: number;
   toldPoint: number | null;
   onPoint: ((preset: number | null) => void) | null;
+  /** Each frame: where the cities others listen to are (client CSS px, right
+   * of the dot, level with its middle), those on the side seen. */
+  onPlaces: ((places: Place[]) => void) | null = null;
   raf = 0; // the next frame asked for
   // only with WebGL: without it the constructor returns before these
   gl!: WebGLRenderingContext;
@@ -592,6 +601,7 @@ export class Globe {
       "uLand",
       "uStations",
       "uHeard",
+      "uHeardOn",
       "uCount",
       "uSelected",
       "uLed",
@@ -708,6 +718,7 @@ export class Globe {
       this.pointed = -1;
       canvas.classList.remove("pointing");
       this.tellPoint(null);
+      this.onPlaces?.([]);
       this.raf = requestAnimationFrame(t => this.frame(t));
       return;
     }
@@ -806,6 +817,22 @@ export class Globe {
       gl.uniform3f(u.uRedDot, first(aim.x * dpr - ox), first(height - aim.y * dpr - oy), dotCells);
     } else {
       gl.uniform3f(u.uRedDot, 0, 0, 0);
+    }
+
+    gl.uniform1f(u.uHeardOn, blinkOn ? 1 : 0); // in step with the red dot's and the head's
+    if (this.onPlaces) {
+      const places: Place[] = [];
+      for (const p of new Set(this.heard.map(p => this.index.get(p) ?? -1))) {
+        if (p < 0) continue;
+        const [x, y, seen] = cellOf(p);
+        if (!seen) continue;
+        // the red dot's first cell (gl: from the bottom left; hovered, it is the red dot's
+        // 2x2) -> the client's, past its right, its middle
+        const left = size.left + ((x + dotCells) * pitch + ox) / dpr;
+        const top = size.top + (height - ((y + 1) * pitch + oy)) / dpr;
+        places.push({presets: this.presets[p], x: left, y: top});
+      }
+      this.onPlaces(places);
     }
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

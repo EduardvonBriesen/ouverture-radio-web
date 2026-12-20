@@ -1,6 +1,8 @@
 // The dot-matrix globe (globe.ts) on its canvas, on the display's grid of
 // dots (grid), with the station cities; told the station playing,
-// hovered, chosen, and those others listen to. Hidden, and the page works on, without WebGL. Its ref:
+// hovered, chosen, and those others listen to: their cities blinking red; the
+// station hovered (here or in the list), its listeners' handles beside its
+// city, following it as the globe turns (over the page: fixed, placed each frame). Hidden, and the page works on, without WebGL. Its ref:
 // artwork(preset), a station's lock screen picture.
 
 import "./GlobeView.css";
@@ -26,8 +28,10 @@ type Props = Omit<CanvasHTMLAttributes<HTMLCanvasElement>, "hidden" | "ref"> & {
   chosen: boolean;
   /** the station hovered or typed in the list, or null: turned to */
   hovered: number | null;
-  /** the stations others listen to: their cities' dots larger */
-  heard: number[];
+  /** who listens to which station (preset: handles): their cities blink */
+  listening: Record<number, string[]>;
+  /** the station hovered, typed or pointed at: its listeners' handles beside its city */
+  labelled: number | null;
   /** the display's dots, for the globe's on the same grid */
   grid: () => Grid | null;
   onExplore: (e: Explored | null, held: boolean) => void;
@@ -43,7 +47,8 @@ export function GlobeView({
   playing,
   chosen,
   hovered,
-  heard,
+  listening,
+  labelled,
   grid,
   onExplore,
   onPoint,
@@ -56,8 +61,9 @@ export function GlobeView({
   const [globe, setGlobe] = useState<Globe | null>(null);
   const [failed, setFailed] = useState(false);
   // the props as they are when the globe calls back
-  const props = useRef({grid, onExplore, onPoint, onChoose, onRelease});
-  props.current = {grid, onExplore, onPoint, onChoose, onRelease};
+  const props = useRef({grid, onExplore, onPoint, onChoose, onRelease, listening, labelled});
+  props.current = {grid, onExplore, onPoint, onChoose, onRelease, listening, labelled};
+  const labels = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     let g: Globe;
@@ -77,6 +83,14 @@ export function GlobeView({
     g.onPoint = preset => props.current.onPoint(preset);
     g.onChoose = preset => props.current.onChoose(preset);
     g.onRelease = preset => props.current.onRelease(preset);
+    g.onPlaces = places => {
+      const label = labels.current!;
+      const {labelled: preset, listening} = props.current;
+      const place = places.find(p => preset != null && p.presets.includes(preset));
+      const text = place ? (listening[preset!] ?? []).map(h => `@${h}`).join(" ") : "";
+      if (label.textContent !== text) label.textContent = text;
+      if (place) label.style.translate = `${place.x}px ${place.y}px`;
+    };
     setGlobe(g);
     return () => g.destroy();
   }, []);
@@ -97,11 +111,17 @@ export function GlobeView({
   useEffect(() => {
     globe?.hover(hovered);
   }, [globe, hovered]);
+  const heard = Object.keys(listening).map(Number);
   useEffect(() => {
     globe?.setHeard(heard);
   }, [globe, heard.join()]);
 
   useImperativeHandle(ref, () => ({artwork: preset => globe?.artwork(preset) ?? ""}), [globe]);
 
-  return <canvas class="globe" hidden={failed} {...rest} ref={canvas} />;
+  return (
+    <>
+      <canvas class="globe" hidden={failed} {...rest} ref={canvas} />
+      <span class="globe-label" aria-hidden="true" ref={labels} />
+    </>
+  );
 }

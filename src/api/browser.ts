@@ -369,6 +369,8 @@ async function identify(id: string, preset: number) {
 // pnpm run dev with ?devices: mock devices on a channel in the page (no account
 // in dev), to try the head's devices; not in a build
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("devices")) void import("./mockDevices");
+// ... with ?listeners: others on the map (mockListeners.ts)
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("listeners")) void import("./mockListeners");
 
 // the same functions as the real API, or this does not compile
 ({watchState, sendCommand, fetchStations, fetchNotes, changeNotes, fetchSettings, changeSettings}) satisfies Pick<
