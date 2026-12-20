@@ -19,7 +19,7 @@ export function StationRow({station}: {station: Station}) {
   const solid = pressed || (explored && Boolean(page.explore?.locked));
   const classes = ["station", lit && "lit", solid && "solid"].filter(Boolean);
   return (
-    <li hidden={!passes(station)}>
+    <li hidden={!passes(station)} class={selectedPreset() === p ? "active" : undefined}>
       <button
         type="button"
         class={classes.join(" ")}

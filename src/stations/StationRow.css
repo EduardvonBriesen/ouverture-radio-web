@@ -10,6 +10,17 @@
   display: none;
 } /* filtered out (display: flex would show it) */
 
+/* the station playing: kept in view, held at the list's top or bottom when scrolled past */
+.stations li.active {
+  position: sticky;
+  /* less the --scroll-off its translate adds, and past the list's bottom
+     padding (StationList.css), so it meets the edge: no gap */
+  top: calc(-1 * var(--scroll-off, 0px));
+  bottom: calc(var(--scroll-off, 0px) - 2 * var(--pitch));
+  z-index: 1;
+  background: var(--bg);
+}
+
 .station {
   position: relative;
   display: flex;
