@@ -2,7 +2,9 @@
 // browsers and the Ouverture's Pi, on one Ably channel (account:<user id>, its
 // token from netlify/functions/live.mts). Each says what it plays (device: on
 // start, on each change, every minute), answers a newcomer's hello, and acts on
-// the commands sent to it (cmd). The page controls one of them, `live.target`:
+// the commands sent to it (cmd); a device that sent its notes, favorites or
+// settings to the account says so (notes), and the others fetch them at once
+// (account.ts). The page controls one of them, `live.target`:
 // itself, or another, whose state it shows and whose keys it presses
 // (browser.ts). Listened to with the browser's EventSource (Ably's SSE),
 // sent with fetch: no SDK.
@@ -33,6 +35,7 @@ export type Message =
   | {type: "device"; from: string; name: string; state: Shared}
   | {type: "hello"; from: string}
   | {type: "bye"; from: string}
+  | {type: "notes"; from: string}
   | {type: "cmd"; from: string; to: string; cmd: string};
 
 /** "This device", as a target: this page plays itself. */
@@ -55,8 +58,10 @@ export function selfId() {
 export const live = store({devices: [] as Device[], target: load<string>(TARGET_KEY, SELF), on: false});
 
 /** What browser.ts gives: this browser's state, a command run here, the page
- * shown again (a device changed), the playback moved (Devices.tsx). */
+ * shown again (a device changed), the playback moved (Devices.tsx); and
+ * account.ts: the account fetched again (another device changed it). */
 export const hooks = {
+  notes: () => {},
   share: (): Shared | null => null,
   run: (_cmd: string) => {},
   shown: () => {},
@@ -107,6 +112,8 @@ export function receive(m: Message, now = Date.now()) {
     if (live.target === m.from) hooks.shown();
   } else if (m.type === "hello") {
     announce(true);
+  } else if (m.type === "notes") {
+    hooks.notes();
   } else if (m.type === "bye") {
     drop(d => d.id === m.from);
   } else if (m.type === "cmd" && m.to === selfId() && typeof m.cmd === "string") {
@@ -241,6 +248,11 @@ export function announce(always = false) {
   if (!always && now === sent) return;
   sent = now;
   void publish({type: "device", from: selfId(), name: deviceName(), state});
+}
+
+/** The account changed from here (notes, favorites, settings sent): the others fetch it. */
+export function accountChanged() {
+  void publish({type: "notes", from: selfId()});
 }
 
 /** A command to another device. */

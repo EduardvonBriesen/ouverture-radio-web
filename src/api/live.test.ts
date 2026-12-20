@@ -40,6 +40,12 @@ test("the device controlled, changed: shown again; gone silent: this one control
   expect(live.target).toBe(SELF);
 });
 
+test("another device changed the account: fetched again", () => {
+  hooks.notes = vi.fn();
+  receive({type: "notes", from: "pi"});
+  expect(hooks.notes).toHaveBeenCalledTimes(1);
+});
+
 test("a bye: gone at once", () => {
   receive({type: "device", from: "pi", name: "Ouverture", state});
   receive({type: "bye", from: "pi"});

@@ -7,7 +7,7 @@
 
 import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
 import {invite} from "./invite";
-import {startLive, stopLive} from "./live";
+import {accountChanged, hooks, startLive, stopLive} from "./live";
 import {combine, starred, type Changes, type Book} from "../lib/sync";
 import {load} from "../lib/stored";
 import type {Note, Settings} from "../types";
@@ -73,6 +73,7 @@ export async function sync() {
       for (const [key, value] of Object.entries(chosen) as [keyof Settings, string][])
         if (unsent.settings[key] === value) delete unsent.settings[key];
       keepUnsent();
+      if (sent.length || gone.length || Object.keys(stars).length || Object.keys(chosen).length) accountChanged();
       take({
         notes: combine(
           book.notes,
@@ -113,6 +114,7 @@ async function signIn(user: unknown) {
 export function startAccount(get: () => Local, put: (kept: Local) => void) {
   local = get;
   take = put;
+  hooks.notes = () => void sync(); // another device changed the account: now, not when shown again
   onAuthChange((_event, user) => void signIn(user));
   // the invitation's link (#invite_token=...): CONFIG, to choose a password. In
   // the address now, before radio.ts (it imports this) reads the view from it
