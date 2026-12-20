@@ -307,6 +307,7 @@ function setParams(values: Record<string, string | null | undefined>) {
     if (value) url.searchParams.set(key, value);
     else url.searchParams.delete(key);
   }
+  url.search = url.searchParams.toString().replace(/=(?=&|$)/g, ""); // a flag as it came: ?devices, not ?devices=
   if (url.href !== location.href) history.replaceState(null, "", url);
 }
 

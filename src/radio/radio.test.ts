@@ -167,6 +167,14 @@ test("RESET: the station chosen out of the address, the filters kept", async () 
   expect(api.sendCommand).toHaveBeenCalledWith("standby");
 });
 
+test("a flag in the address kept as it came: ?devices, not ?devices=", async () => {
+  const radio = (loaded = await load());
+  await radio.onState(state());
+  history.replaceState(null, "", "/?devices&fav=1&station=6");
+  radio.onKey("standby");
+  expect(location.search).toBe("?devices&fav=1");
+});
+
 test("a preview pressed: chosen, not tuned again, kept when the mouse leaves", async () => {
   vi.useFakeTimers();
   const radio = (loaded = await load());

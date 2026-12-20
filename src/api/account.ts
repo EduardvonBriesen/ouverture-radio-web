@@ -116,8 +116,9 @@ export function startAccount(get: () => Local, put: (kept: Local) => void) {
   take = put;
   hooks.notes = () => void sync(); // another device changed the account: now, not when shown again
   onAuthChange((_event, user) => void signIn(user));
-  // the invitation's link (#invite_token=...): CONFIG, to choose a password. In
-  // the address now, before radio.ts (it imports this) reads the view from it
+  // the invitation's link (#invite_token=...): a password chosen
+  // (config/Account.tsx Join). Out of the address now, before radio.ts (it
+  // imports this) reads the view from it
   const token = new URLSearchParams(location.hash.slice(1)).get("invite_token");
   if (token) {
     invite.value = token;

@@ -38,6 +38,17 @@
   display: none;
 }
 
+/* invited (Join): the form alone in the middle of a page of its own, as
+   POWER (ui/StartScreen.css), over it; as wide as the page's text at most */
+.join {
+  z-index: 11;
+}
+
+.join .account {
+  width: min(100% - 2 * var(--gap), 36em);
+  margin: 0;
+}
+
 /* what is wrong, in the globe's red (the field too: .field[aria-invalid]) */
 .account .account-error {
   color: var(--sel);

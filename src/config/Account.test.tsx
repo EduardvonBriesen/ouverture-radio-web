@@ -4,7 +4,7 @@
 
 import {afterEach, expect, test, vi} from "vite-plus/test";
 import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/preact";
-import {Account} from "./Account";
+import {Account, Join} from "./Account";
 import {invite} from "../api/invite";
 
 const login = vi.fn(async () => ({}));
@@ -40,17 +40,23 @@ test("wrong fields lit with their error, nothing sent; right, signed in", async 
   await waitFor(() => expect(login).toHaveBeenCalledWith("me@example.com", "secret"));
 });
 
-test("invited: a password of 8 characters at least, the invitation accepted with it", async () => {
+test("invited: a password of 8 characters at least, typed the same twice, the invitation accepted with it", async () => {
   invite.value = "the-token";
-  render(<Account />);
-  expect(screen.queryByPlaceholderText("email")).toBeNull();
-  const password = screen.getByPlaceholderText("password");
+  render(<Join />);
+  const password = screen.getByPlaceholderText("PASSWORD");
+  const confirm = screen.getByPlaceholderText("CONFIRM PASSWORD");
   fireEvent.input(password, {target: {value: "short"}});
   fireEvent.click(screen.getByText("JOIN"));
   await waitFor(() => expect(screen.getByText("8 characters at least")).toBeTruthy());
   expect(acceptInvite).not.toHaveBeenCalled();
 
   fireEvent.input(password, {target: {value: "long enough"}});
+  fireEvent.input(confirm, {target: {value: "long enougj"}});
+  fireEvent.click(screen.getByText("JOIN"));
+  await waitFor(() => expect(screen.getByText("not the same")).toBeTruthy());
+  expect(acceptInvite).not.toHaveBeenCalled();
+
+  fireEvent.input(confirm, {target: {value: "long enough"}});
   fireEvent.click(screen.getByText("JOIN"));
   await waitFor(() => expect(acceptInvite).toHaveBeenCalledWith("the-token", "long enough"));
   await waitFor(() => expect(invite.value).toBeNull());

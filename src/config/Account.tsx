@@ -3,11 +3,12 @@
 // (api/account.ts sends them); the email and LOG OUT. Signed out, a line
 // saying so, its "log in" showing the email and password to log in with.
 // Accounts are by invitation only (ask ED): its link
-// (public/email/invitation.html) opens CONFIG for a password, to JOIN with.
+// (Netlify's invitation email) opens a page of its own for a password, to JOIN with (Join).
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
 // wrong lit red, what is wrong at its right.
 
 import "./Account.css";
+import "../ui/StartScreen.css"; // Join: a page of its own, as POWER's
 import {useEffect, useState} from "preact/hooks";
 import type {InputHTMLAttributes} from "preact";
 import {acceptInvite, getUser, login, logout, onAuthChange, type User} from "@netlify/identity";
@@ -75,21 +76,6 @@ export function Account() {
       await login(value.email, value.password).catch(error => setMessage(failure(error)));
     },
   });
-  // invited: a password, and signed in with it (onAuthChange)
-  const join = useForm({
-    defaultValues: {password: ""},
-    validationLogic: revalidateLogic(),
-    validators: {onDynamic: z.object({password: newPassword()})},
-    onSubmit: async ({value}) => {
-      setMessage({text: "", error: false});
-      try {
-        await acceptInvite(invite.value!, value.password);
-        invite.value = null;
-      } catch (error) {
-        setMessage(failure(error));
-      }
-    },
-  });
 
   if (user)
     return (
@@ -103,26 +89,6 @@ export function Account() {
       {message.text}
     </span>
   );
-  if (invite.value)
-    return (
-      <form
-        class="account"
-        noValidate
-        onSubmit={e => {
-          e.preventDefault();
-          void join.handleSubmit();
-        }}
-      >
-        <span>invited: a password for your account</span>
-        <join.Field name="password">
-          {field => <Field field={field} type="password" placeholder="password" autocomplete="new-password" />}
-        </join.Field>
-        <span>
-          <Key type="submit" text="JOIN" />
-        </span>
-        {status}
-      </form>
-    );
   return (
     <form
       class="account"
@@ -162,5 +128,57 @@ export function Account() {
       )}
       {status}
     </form>
+  );
+}
+
+/** Invited (the invitation's link: api/account.ts): a page of its own, over
+ * the rest as POWER's (ui/StartScreen.tsx), a password for the account and
+ * JOIN; accepted, signed in (onAuthChange) and gone. App.tsx shows it. */
+export function Join() {
+  const [message, setMessage] = useState({text: "", error: false});
+  const join = useForm({
+    defaultValues: {password: "", confirm: ""},
+    validationLogic: revalidateLogic(),
+    validators: {
+      // the same twice: no typing mistake in a password nobody has seen
+      onDynamic: z
+        .object({password: newPassword(), confirm: z.string()})
+        .check(z.refine(({password, confirm}) => password === confirm, {error: "not the same", path: ["confirm"]})),
+    },
+    onSubmit: async ({value}) => {
+      setMessage({text: "", error: false});
+      try {
+        await acceptInvite(invite.value!, value.password);
+        invite.value = null;
+      } catch (error) {
+        setMessage(failure(error));
+      }
+    },
+  });
+  useEffect(() => document.getElementById("account-password")?.focus(), []);
+  return (
+    <div class="start join">
+      <form
+        class="account"
+        noValidate
+        onSubmit={e => {
+          e.preventDefault();
+          void join.handleSubmit();
+        }}
+      >
+        <join.Field name="password">
+          {field => <Field field={field} type="password" placeholder="PASSWORD" autocomplete="new-password" />}
+        </join.Field>
+        <join.Field name="confirm">
+          {field => <Field field={field} type="password" placeholder="CONFIRM PASSWORD" autocomplete="new-password" />}
+        </join.Field>
+        <span>
+          <Key type="submit" text="JOIN" />
+        </span>
+        <span class={message.error ? "account-message account-error" : "account-message"} role="status">
+          {message.text}
+        </span>
+      </form>
+    </div>
   );
 }

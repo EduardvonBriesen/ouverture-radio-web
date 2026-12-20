@@ -13,6 +13,8 @@ import type {Explored} from "./globe/globe";
 import {NoteList} from "./notes/NoteList";
 import {Devices, TITLE, controlledName} from "./config/Devices";
 import {Config} from "./config/Config";
+import {Join} from "./config/Account";
+import {invite} from "./api/invite";
 import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
 import {RadioKeys} from "./radio/RadioKeys";
@@ -187,6 +189,8 @@ export function App() {
       <Caret />
       <GridCursor grid={() => display.current?.grid() ?? null} />
       {!powered && <StartScreen onStart={() => setPowered(true)} />}
+      {/* invited: a password, on a page of its own over POWER's (its click powers on too) */}
+      {DEVICES && invite.value && <Join />}
       <main class="page" inert={!powered} ref={pageEl}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>

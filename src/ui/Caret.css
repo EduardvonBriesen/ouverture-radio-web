@@ -3,7 +3,7 @@
    when typed or moved */
 .caret {
   position: fixed;
-  z-index: 10;
+  z-index: 12; /* over everything, the invitation's page too (config/Account.css) */
   background: var(--lcd);
   pointer-events: none;
 }
