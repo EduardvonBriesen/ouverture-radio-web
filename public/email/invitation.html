@@ -2,22 +2,39 @@
 <!-- Netlify Identity's invitation email (Project configuration → Identity →
      Emails → Invitation template: /email/invitation.html). Netlify fills in
      {{ .SiteURL }} and {{ .Token }}; the link opens CONFIG for a password
-     (src/api/account.ts). Email programs take no web fonts and little CSS:
-     tables, styles inline, the page's colours and a monospace font. -->
+     (src/api/account.ts). As the page: the head, the display (a picture:
+     tools/make-email-display.py), a rule, sentences, ACCEPT a lit key, the
+     globe; the dot font where the mail app loads it (Apple Mail), else a
+     monospace one. Tables and inline styles: what mail apps take. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="supported-color-schemes" content="dark" />
-    <title>OUVERTURE / N.RADIO: an invitation</title>
+    <title>OUVERTURE/N.RADIO: an invitation</title>
+    <style>
+      /* the page's font: a dot 2 px at 16 px */
+      @font-face {
+        font-family: "Dot5x7";
+        src: url("{{ .SiteURL }}/dot5x7.woff") format("woff");
+      }
+      .dots {
+        font-family: "Dot5x7", Menlo, Consolas, "DejaVu Sans Mono", "Courier New", monospace !important;
+      }
+      a.key:hover {
+        background: #b4e45a !important;
+        color: #000000 !important;
+      }
+    </style>
   </head>
   <body style="margin: 0; padding: 0; background: #000000" bgcolor="#000000">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000">
       <tr>
-        <td align="center" style="padding: 32px 16px">
+        <td align="center" style="padding: 24px 16px">
           <table
             role="presentation"
+            class="dots"
             width="100%"
             cellpadding="0"
             cellspacing="0"
@@ -25,63 +42,79 @@
             style="
               max-width: 480px;
               font-family: Menlo, Consolas, &quot;DejaVu Sans Mono&quot;, &quot;Courier New&quot;, monospace;
-              font-size: 14px;
-              line-height: 21px;
+              font-size: 16px;
+              line-height: 24px;
               color: #b0b0b0;
+              text-align: left;
             "
           >
-            <!-- the head, as the page's: the red dot, grey capitals -->
+            <!-- the head: the red dot, the name in grey -->
             <tr>
-              <td style="color: #6a6a6a; letter-spacing: 1px; white-space: nowrap">
+              <td style="color: #6a6a6a; white-space: nowrap">
                 <span
-                  style="display: inline-block; width: 6px; height: 6px; background: #ff2a1a; vertical-align: middle"
-                  >&nbsp;</span
-                >&nbsp;&nbsp;OUVERTURE / N.RADIO
+                  style="display: inline-block; width: 6px; height: 6px; background: #ff2a1a; vertical-align: 2px"
+                ></span
+                >&nbsp;OUVERTURE/N.RADIO
               </td>
             </tr>
+            <!-- the display -->
             <tr>
-              <td style="padding: 24px 0 8px">
+              <td style="padding: 12px 0 16px">
                 <img
-                  src="{{ .SiteURL }}/og-image.png"
-                  width="160"
-                  height="160"
-                  alt="A dot-matrix globe"
-                  style="display: block; width: 160px; height: 160px; border: 0"
+                  src="{{ .SiteURL }}/email/display.png"
+                  width="480"
+                  alt="OUVERTURE/N.RADIO: YOU ARE INVITED"
+                  style="display: block; width: 100%; max-width: 480px; height: auto; border: 0; background: #121a09"
                 />
               </td>
             </tr>
             <tr>
-              <td style="padding: 16px 0; color: #b4e45a; letter-spacing: 1px">YOU ARE INVITED</td>
-            </tr>
-            <tr>
-              <td style="padding: 0 0 24px">
-                an account for the radio: your notes, favorite stations and settings, the same on every device you sign
-                in on.
+              <td style="color: #6a6a6a; white-space: nowrap; overflow: hidden">
+                ----------------------------------------
               </td>
             </tr>
-            <!-- the key: lit, as a key pressed -->
+            <tr>
+              <td style="padding: 16px 0 24px">
+                You are invited to an account: your notes, favorite stations and settings, the same in every browser you
+                log in on.
+              </td>
+            </tr>
+            <!-- the key: lit, solid when the mouse is on it (as pressed) -->
             <tr>
               <td style="padding: 0 0 24px">
                 <a
+                  class="key"
                   href="{{ .SiteURL }}/#invite_token={{ .Token }}"
-                  style="
-                    display: inline-block;
-                    padding: 6px 12px;
-                    background: #b4e45a;
-                    color: #000000;
-                    text-decoration: none;
-                    letter-spacing: 1px;
-                  "
+                  style="color: #b4e45a; text-decoration: none; padding: 4px 4px 4px 8px; margin-left: -8px"
                   >ACCEPT</a
                 >
               </td>
             </tr>
             <tr>
-              <td style="padding: 0 0 32px">the link opens the radio's config: choose a password there, then JOIN.</td>
+              <td style="padding: 0 0 24px; color: #6a6a6a">
+                It opens the radio's config: choose a password there, then JOIN.
+              </td>
             </tr>
             <tr>
-              <td style="border-top: 1px dashed #6a6a6a; padding: 16px 0 0; color: #6a6a6a; font-size: 12px">
-                not expecting this? ignore it: nothing happens without the link.<br />
+              <td style="color: #6a6a6a; white-space: nowrap; overflow: hidden">
+                ----------------------------------------
+              </td>
+            </tr>
+            <!-- the globe, as below the page's list -->
+            <tr>
+              <td align="center" style="padding: 24px 0">
+                <img
+                  src="{{ .SiteURL }}/og-image.png"
+                  width="240"
+                  height="240"
+                  alt="A dot-matrix globe"
+                  style="display: block; width: 240px; height: 240px; border: 0"
+                />
+              </td>
+            </tr>
+            <tr>
+              <td style="color: #6a6a6a; font-size: 12px; line-height: 18px">
+                Not expecting this? Ignore it: nothing happens without the link.<br />
                 <a href="{{ .SiteURL }}" style="color: #6a6a6a">{{ .SiteURL }}</a>
               </td>
             </tr>
