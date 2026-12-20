@@ -35,7 +35,6 @@ import {
   stationOf,
   typedPreset,
   viewFromHash,
-  startFromAddress,
 } from "./radio/radio";
 import {Filters} from "./stations/Filters";
 import {Info} from "./stations/Info";
@@ -184,14 +183,7 @@ export function App() {
     <>
       <Caret />
       <GridCursor grid={() => display.current?.grid() ?? null} />
-      {!powered && (
-        <StartScreen
-          onStart={() => {
-            setPowered(true);
-            startFromAddress(); // in the click: the browser lets it play
-          }}
-        />
-      )}
+      {!powered && <StartScreen onStart={() => setPowered(true)} />}
       <main class="page" inert={!powered} ref={pageEl}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
