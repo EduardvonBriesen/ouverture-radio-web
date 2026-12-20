@@ -1,5 +1,6 @@
-/* the account: signed in, the email and SIGN OUT; else the email and
-   password, a line each, what is wrong with a field at its right */
+/* the account: signed in, the email and LOG OUT; else a sentence, its "log
+   in" showing the email and password, a line each, what is wrong with a field
+   at its right, then who to ask for an account */
 .account {
   display: flex;
   flex-direction: column;
@@ -21,6 +22,11 @@
 
 .account-field .account-error {
   flex: none;
+}
+
+/* the sentences: their keys in them */
+.account p {
+  margin: 0;
 }
 
 .account-user {

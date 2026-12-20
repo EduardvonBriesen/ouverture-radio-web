@@ -1,5 +1,5 @@
-/* the config (a .panel): a line each, the service chosen lit (styles/global.css); the account
-   (Account.css) below */
+/* the config (a .panel): a sentence each, its keys in it, the one chosen lit
+   (styles/global.css); the account (Account.css) below */
 .config-body {
   display: flex;
   flex-direction: column;
@@ -7,9 +7,6 @@
 }
 
 .config-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--gap);
   margin: 0 0 var(--line);
   color: var(--dim);
 }

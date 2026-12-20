@@ -1,11 +1,13 @@
 // The config, in the globe's place: the streaming service the songs noted open
-// in (lit: the one chosen; none yet, both shown under the notes), and in the
+// in (lit: the one chosen; none yet, both shown under the notes), the keys'
+// sounds on or off (ui/sound.ts), and in the
 // browser build the account (Account.tsx): the notes, favorites and settings
 // on every device signed in.
 
 import "./Config.css";
 import {Fragment, type HTMLAttributes} from "preact";
 import {Key} from "../ui/Key";
+import {setSounds, sounds} from "../ui/sound";
 import {Account} from "./Account";
 import {SERVICES} from "../types";
 import {STREAMING, notes, setService} from "../notes/notes";
@@ -18,14 +20,20 @@ export function Config(props: HTMLAttributes<HTMLElement>) {
     <section id="config" class="panel config" {...props}>
       <p class="panel-head">CONFIG</p>
       <div class="panel-body config-body">
+        {/* a sentence each, its keys in it (as Account.tsx's "log in") */}
         <p class="config-line">
-          <span>songs open in </span>
+          Songs open in{" "}
           {SERVICES.map((id, i) => (
             <Fragment key={id}>
-              {i > 0 && <span>or</span>}
+              {i > 0 && " or "}
               <Key text={STREAMING[id].name} aria-pressed={notes.service === id} onClick={() => setService(id)} />
             </Fragment>
           ))}
+          .
+        </p>
+        <p class="config-line">
+          Key sounds <Key text="on" aria-pressed={sounds.value} onClick={() => setSounds(true)} /> or{" "}
+          <Key text="off" aria-pressed={!sounds.value} onClick={() => setSounds(false)} />.
         </p>
         {ACCOUNTS && <Account />}
       </div>

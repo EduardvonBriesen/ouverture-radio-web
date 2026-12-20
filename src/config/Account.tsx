@@ -1,7 +1,8 @@
 // In the config (the browser build): signed in (Netlify Identity), the notes,
 // favorites and settings are the same on every device signed in
-// (api/account.ts sends them); the email and SIGN OUT. Signed out, the email
-// and password to sign in with. Accounts are by invitation only: its link
+// (api/account.ts sends them); the email and LOG OUT. Signed out, a line
+// saying so, its "log in" showing the email and password to log in with.
+// Accounts are by invitation only (ask ED): its link
 // (public/email/invitation.html) opens CONFIG for a password, to JOIN with.
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
 // wrong lit red, what is wrong at its right.
@@ -54,6 +55,10 @@ const failure = (error: unknown) => ({
 export function Account() {
   const [user, setUser] = useState<User | null>(null);
   const [message, setMessage] = useState({text: "", error: false});
+  const [open, setOpen] = useState(false); // the fields shown
+  useEffect(() => {
+    if (open) document.getElementById("account-email")?.focus();
+  }, [open]);
   useEffect(() => {
     void getUser().then(setUser);
     return onAuthChange((_event, user) => setUser(user));
@@ -62,7 +67,9 @@ export function Account() {
   const signIn = useForm({
     defaultValues: {email: "", password: ""},
     validationLogic: revalidateLogic(),
-    validators: {onDynamic: z.object({email: email(), password: password()})},
+    validators: {
+      onDynamic: z.object({email: email(), password: password()}),
+    },
     onSubmit: async ({value}) => {
       setMessage({text: "", error: false});
       await login(value.email, value.password).catch(error => setMessage(failure(error)));
@@ -88,7 +95,7 @@ export function Account() {
     return (
       <p class="account">
         <span class="account-user">{user.email}</span>
-        <Key text="SIGN OUT" onClick={() => void logout()} />
+        <Key text="LOG OUT" onClick={() => void logout()} />
       </p>
     );
   const status = (
@@ -125,26 +132,34 @@ export function Account() {
         void signIn.handleSubmit();
       }}
     >
-      <signIn.Field name="email">
-        {field => (
-          // text, not email: an email field tells no caret's place (ui/Caret.tsx)
-          <Field
-            field={field}
-            type="text"
-            inputmode="email"
-            placeholder="email"
-            autocomplete="email"
-            autocapitalize="off"
-            spellcheck={false}
-          />
-        )}
-      </signIn.Field>
-      <signIn.Field name="password">
-        {field => <Field field={field} type="password" placeholder="password" autocomplete="current-password" />}
-      </signIn.Field>
-      <span>
-        <Key type="submit" text="SIGN IN" />
-      </span>
+      <p>
+        To save settings across browsers, <Key text="log in" aria-pressed={open} onClick={() => setOpen(!open)} />.
+      </p>
+      {open && (
+        <>
+          <signIn.Field name="email">
+            {field => (
+              // text, not email: an email field tells no caret's place (ui/Caret.tsx)
+              <Field
+                field={field}
+                type="text"
+                inputmode="email"
+                placeholder="email"
+                autocomplete="email"
+                autocapitalize="off"
+                spellcheck={false}
+              />
+            )}
+          </signIn.Field>
+          <signIn.Field name="password">
+            {field => <Field field={field} type="password" placeholder="password" autocomplete="current-password" />}
+          </signIn.Field>
+          <span>
+            <Key type="submit" text="LOG IN" />
+          </span>
+          <p>Don't have a login? Reach out to ED.</p>
+        </>
+      )}
       {status}
     </form>
   );

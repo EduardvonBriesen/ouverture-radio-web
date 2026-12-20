@@ -20,7 +20,13 @@ const NOTES = [
     identified: "Bonobo - Kerala (Edit)",
     note: "a long note to see how it wraps across the width of the notes",
   },
-  {id: "n2", time: "2025-06-01T08:30:00Z", title: "", station: "FIP", status: "unknown"},
+  {
+    id: "n2",
+    time: "2025-06-01T08:30:00Z",
+    title: "",
+    station: "FIP",
+    status: "unknown",
+  },
 ];
 
 /** The page at a view, the notes there, powered on; the mouse out of the way. */
@@ -58,6 +64,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 
     test("the account's fields empty: wrong, in red", async ({page}) => {
       await open(page, "config");
+      await page.click('#config button:text-is("log in")'); // the fields
       await page.click("#config button[type=submit]");
       await expect(page.locator("#account-email")).toHaveAttribute("aria-invalid", "true");
       await expect(page).toHaveScreenshot(shot("config-errors"));

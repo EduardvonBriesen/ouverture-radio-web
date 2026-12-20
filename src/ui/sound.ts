@@ -4,10 +4,23 @@
 // when such an element is clicked (or pressed with Enter or Space) and a city
 // chosen on the globe (App.tsx calls click). Made with Web Audio: no file.
 // A browser lets a page sound only after a click or a key on it, so the
-// sounds start after the first one.
+// sounds start after the first one. Off in CONFIG: none (this device's choice,
+// kept in the browser).
 
+import {signal} from "@preact/signals";
 import {useRef} from "preact/hooks";
+import {load} from "../lib/stored";
 import {useEvent} from "./events";
+
+const SOUNDS_KEY = "radio-web-sounds";
+
+/** The ticks on (CONFIG: key sounds on or off). */
+export const sounds = signal(load(SOUNDS_KEY, true));
+
+export function setSounds(on: boolean) {
+  sounds.value = on;
+  localStorage.setItem(SOUNDS_KEY, JSON.stringify(on));
+}
 
 const HOVERED = "button, a[href], input"; // what lights under the mouse
 
@@ -47,9 +60,9 @@ const AUTOPLAY = typeof window !== "undefined" && autoplayAllowed();
  * or key came (where the browser cannot tell, as if it may). */
 export const maySound = () => AUTOPLAY || navigator.userActivation?.hasBeenActive !== false;
 
-/** A sound, unless the page may not sound yet. */
+/** A sound, unless turned off or the page may not sound yet. */
 function beep({wave, from, to, length, volume}: Tone) {
-  if (!audio || audio.state !== "running") return;
+  if (!sounds.value || !audio || audio.state !== "running") return;
   const now = audio.currentTime;
   const tone = audio.createOscillator();
   const gain = audio.createGain();
