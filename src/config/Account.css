@@ -1,6 +1,7 @@
-/* the account: signed in, the email and LOG OUT; else a sentence, its "log
-   in" showing the email and password, a line each, what is wrong with a field
-   at its right, then who to ask for an account */
+/* the account: signed in, the email and LOG OUT; else a sentence, the email
+   and password in it, then "log in", what is wrong at its end, then who to
+   ask for an account; invited (Join), a line a field, what is wrong
+   with it at its right */
 .account {
   display: flex;
   flex-direction: column;
@@ -9,7 +10,7 @@
   color: var(--dim);
 }
 
-.account span {
+.account > span {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--gap);

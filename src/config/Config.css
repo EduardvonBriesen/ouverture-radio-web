@@ -20,11 +20,12 @@
   max-width: 100%;
 }
 
-/* to be typed in: in the keys' colour, as the notes' search */
-.live-field::placeholder {
-  color: var(--text);
-}
-
-.live-field:focus::placeholder {
-  color: var(--dim);
+/* a password's dots: the font has none, another's not a character wide; as
+   wide as they are (or the placeholder) instead.
+   shortcut: Firefox has no field-sizing yet, there a gap after; measure if it matters */
+@supports (field-sizing: content) {
+  .live-field[type="password"] {
+    field-sizing: content;
+    width: auto !important; /* over its width in characters (Account.tsx Field) */
+  }
 }

@@ -11,16 +11,6 @@
   text-transform: uppercase;
 }
 
-/* the placeholder in the keys' colour, not the head's dim: it can be typed
-   in; typing there (focused), dim again */
-#notes-search::placeholder {
-  color: var(--text);
-}
-
-#notes-search:focus::placeholder {
-  color: var(--dim);
-}
-
 #notes-search::-webkit-search-decoration,
 #notes-search::-webkit-search-cancel-button {
   -webkit-appearance: none;

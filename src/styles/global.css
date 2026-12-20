@@ -83,6 +83,12 @@ a[href] {
   white-space: nowrap;
 }
 
+/* a key or field in a sentence and the punctuation after it, on one line
+   (Chrome would break between them) */
+.keep {
+  white-space: nowrap;
+}
+
 /* blinking as an LCD's cursor: the caret (ui/Caret.css), the head's red dot (App.css) */
 @keyframes caret-blink {
   50% {
@@ -166,9 +172,15 @@ button:is([aria-pressed="true"], [aria-selected="true"]):not(:active, .pressed) 
   color: var(--bg);
 }
 
+/* the placeholder in the keys' colour, not the head's dim: it can be typed
+   in; typing there (focused), dim again */
 .field::placeholder {
-  color: var(--dim);
+  color: var(--text);
   opacity: 1;
+}
+
+.field:focus::placeholder {
+  color: var(--dim);
 }
 
 .field:focus {

@@ -1,7 +1,7 @@
 // In the config (the browser build): signed in (Netlify Identity), the notes,
 // favorites and settings are the same on every device signed in
 // (api/account.ts sends them); the email and LOG OUT. Signed out, a line
-// saying so, its "log in" showing the email and password to log in with.
+// saying so: "With ___ and ___, you can log in.", "log in" sending them.
 // Accounts are by invitation only (ask ED): its link
 // (Netlify's invitation email) opens a page of its own for a handle and a password, to JOIN with (Join).
 // The handle the others see on their maps (a setting, anyone's, the same as
@@ -9,7 +9,7 @@
 // this browser only): a sentence of the config's (Live). First here, signed
 // out: a page of its own asking for it, or SKIP (HandleStart).
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
-// wrong lit red, what is wrong at its right.
+// wrong lit red, what is wrong at its right (in a sentence: at its end).
 
 import "./Account.css";
 import "../ui/StartScreen.css"; // Join: a page of its own, as POWER's
@@ -27,8 +27,9 @@ import {RESERVED_HANDLE, asHandle, handleError} from "../lib/listeners";
 import {Key} from "../ui/Key";
 
 // functions, not constants: made at the top, the Pi's build would keep them (and Zod)
-const email = () => z.email("not an email address");
-const password = () => z.string().check(z.minLength(1, "the password, please"));
+// a sentence's end: "…, you cannot log in, that's not an email address."
+const email = () => z.email("that's not an email address");
+const password = () => z.string().check(z.minLength(1, "the password is missing"));
 const handle = () =>
   z.string().check(
     z.refine(typed => !handleError(asHandle(typed)), {
@@ -40,21 +41,37 @@ const newPassword = () => z.string().check(z.minLength(8, "8 characters at least
 /** A field's first error, or "". */
 const errorOf = (field: AnyFieldApi) => (field.state.meta.errors[0] as {message?: string} | undefined)?.message ?? "";
 
-/** A form's field, what is wrong with it at its right. */
-function Field({field, ...props}: {field: AnyFieldApi} & InputHTMLAttributes<HTMLInputElement>) {
+/** A form's field, what is wrong with it at its right; in a sentence
+ * (inline), as wide as it, what is wrong said at the sentence's end. */
+function Field({
+  field,
+  inline,
+  placeholder,
+  ...props
+}: {
+  field: AnyFieldApi;
+  inline?: boolean;
+  placeholder: string;
+} & InputHTMLAttributes<HTMLInputElement>) {
   const id = `account-${field.name}`;
+  const input = (
+    <input
+      class={inline ? "field live-field" : "field"}
+      id={id}
+      value={field.state.value}
+      onInput={e => field.handleChange(e.currentTarget.value)}
+      onBlur={field.handleBlur}
+      aria-invalid={!!errorOf(field)}
+      placeholder={placeholder}
+      aria-describedby={inline ? "account-error" : `${id}-error`}
+      style={inline ? {width: `${(String(field.state.value) || placeholder).length}ch`} : undefined}
+      {...props}
+    />
+  );
+  if (inline) return input;
   return (
     <span class="account-field">
-      <input
-        class="field"
-        id={id}
-        value={field.state.value}
-        onInput={e => field.handleChange(e.currentTarget.value)}
-        onBlur={field.handleBlur}
-        aria-invalid={!!errorOf(field)}
-        aria-describedby={`${id}-error`}
-        {...props}
-      />
+      {input}
       <span class="account-error" id={`${id}-error`}>
         {errorOf(field)}
       </span>
@@ -71,10 +88,6 @@ const failure = (error: unknown) => ({
 export function Account() {
   const [user, setUser] = useState<User | null>(null);
   const [message, setMessage] = useState({text: "", error: false});
-  const [open, setOpen] = useState(false); // the fields shown
-  useEffect(() => {
-    if (open) document.getElementById("account-email")?.focus();
-  }, [open]);
   useEffect(() => {
     void getUser().then(setUser);
     return onAuthChange((_event, user) => setUser(user));
@@ -101,11 +114,6 @@ export function Account() {
         </p>
       </>
     );
-  const status = (
-    <span class={message.error ? "account-message account-error" : "account-message"} role="status">
-      {message.text}
-    </span>
-  );
   return (
     <>
       <form
@@ -116,35 +124,67 @@ export function Account() {
           void signIn.handleSubmit();
         }}
       >
+        {/* one sentence, its fields in it, "log in" (as Enter) sending them;
+            what is wrong at its end, as the handle's (Live) */}
         <p>
-          To save settings across browsers, <Key text="log in" aria-pressed={open} onClick={() => setOpen(!open)} />.
-        </p>
-        {open && (
-          <>
-            <signIn.Field name="email">
+          With{" "}
+          <signIn.Field name="email">
+            {field => (
+              // text, not email: an email field tells no caret's place (ui/Caret.tsx)
+              <Field
+                field={field}
+                inline
+                type="text"
+                inputmode="email"
+                placeholder="email"
+                autocomplete="email"
+                autocapitalize="off"
+                spellcheck={false}
+              />
+            )}
+          </signIn.Field>{" "}
+          and{" "}
+          <span class="keep">
+            <signIn.Field name="password">
               {field => (
-                // text, not email: an email field tells no caret's place (ui/Caret.tsx)
-                <Field
-                  field={field}
-                  type="text"
-                  inputmode="email"
-                  placeholder="email"
-                  autocomplete="email"
-                  autocapitalize="off"
-                  spellcheck={false}
-                />
+                <Field field={field} inline type="password" placeholder="password" autocomplete="current-password" />
               )}
             </signIn.Field>
-            <signIn.Field name="password">
-              {field => <Field field={field} type="password" placeholder="password" autocomplete="current-password" />}
-            </signIn.Field>
-            <span>
-              <Key type="submit" text="LOG IN" />
-            </span>
-            <p>Don't have a login? Reach out to ED.</p>
-          </>
-        )}
-        {status}
+            ,
+          </span>{" "}
+          {/* the first wrong field's error, else the login's */}
+          <signIn.Subscribe
+            selector={({fieldMeta: {email, password}}) =>
+              ((email?.errors[0] ?? password?.errors[0]) as {message?: string} | undefined)?.message ?? ""
+            }
+          >
+            {(wrong: string) => {
+              const said = wrong || message.text;
+              // wrong: "you cannot log in, why", the why red
+              return (
+                <>
+                  {said ? "you cannot " : "you can "}
+                  <span class="keep">
+                    <Key type="submit" text="log in" />
+                    {said ? "," : "."}
+                  </span>
+                  <span role="status">
+                    {said && (
+                      <>
+                        {" "}
+                        <span class="account-error" id="account-error">
+                          {said}
+                        </span>
+                        .
+                      </>
+                    )}
+                  </span>
+                </>
+              );
+            }}
+          </signIn.Subscribe>
+        </p>
+        <p>If you do not have a login, reach out to ED.</p>
       </form>
     </>
   );
@@ -200,7 +240,7 @@ export function Live() {
         "You should add a "
       ) : (
         <>
-          You're{" "}
+          Youre{" "}
           <Key
             text={listeners.offline ? "offline" : "online"}
             aria-pressed={!listeners.offline}
@@ -209,20 +249,21 @@ export function Live() {
           {field && " as "}
         </>
       )}
-      {field}
-      {cannot ? (
-        wrong === RESERVED_HANDLE ? (
-          "." // a word kept for no one: no why ("You cannot go as ed.")
-        ) : (
-          <>
-            , <span id="live-handle-error">{wrong}</span>.
-          </>
-        )
-      ) : !listeners.handle ? (
-        " to show on the map."
-      ) : (
-        " on the map."
-      )}
+      <span class="keep">
+        {field}
+        {cannot && (wrong === RESERVED_HANDLE ? "." : ",")}
+      </span>
+      {cannot
+        ? // a word kept for no one: no why ("You cannot go as ed.")
+          wrong !== RESERVED_HANDLE && (
+            <>
+              {" "}
+              <span id="live-handle-error">{wrong}</span>.
+            </>
+          )
+        : !listeners.handle
+          ? " to show on the map."
+          : " on the map."}
     </p>
   );
 }

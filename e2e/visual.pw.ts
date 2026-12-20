@@ -67,8 +67,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
 
     test("the account's fields empty: wrong, in red", async ({page}) => {
       await open(page, "config");
-      await page.click('#config button:text-is("log in")'); // the fields
-      await page.click('#config button[type=submit]:text-is("LOG IN")'); // not the handle's SAVE
+      await page.click('#config button[type=submit]:text-is("log in")');
       await expect(page.locator("#account-email")).toHaveAttribute("aria-invalid", "true");
       await expect(page).toHaveScreenshot(shot("config-errors"));
     });

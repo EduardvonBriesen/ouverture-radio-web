@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The log-in fields, shown by "log in": wrong when sent, lit and told why; right as typed after.
+// The log-in fields, in a sentence: wrong when sent, lit and told why; right as typed after.
 // Invited: a password, the invitation accepted with it.
 
 import {afterEach, expect, test, vi} from "vite-plus/test";
@@ -32,13 +32,11 @@ afterEach(() => {
 
 test("wrong fields lit with their error, nothing sent; right, signed in", async () => {
   render(<Account />);
-  expect(screen.queryByPlaceholderText("email")).toBeNull(); // shown by "log in"
-  fireEvent.click(screen.getByText("log in"));
   const email = screen.getByPlaceholderText("email");
   fireEvent.input(email, {target: {value: "not-an-email"}});
-  fireEvent.click(screen.getByText("LOG IN"));
+  fireEvent.click(screen.getByText("log in"));
   await waitFor(() => expect(email.getAttribute("aria-invalid")).toBe("true"));
-  expect(screen.getByText("not an email address")).toBeTruthy();
+  expect(email.closest("p")!.textContent).toBe("With  and , you cannot log in, that's not an email address."); // the fields' values no text
   expect(screen.getByPlaceholderText("password").getAttribute("aria-invalid")).toBe("true");
   expect(login).not.toHaveBeenCalled();
 
@@ -47,7 +45,7 @@ test("wrong fields lit with their error, nothing sent; right, signed in", async 
   fireEvent.input(screen.getByPlaceholderText("password"), {
     target: {value: "secret"},
   });
-  fireEvent.click(screen.getByText("LOG IN"));
+  fireEvent.click(screen.getByText("log in"));
   await waitFor(() => expect(login).toHaveBeenCalledWith("me@example.com", "secret"));
 });
 
