@@ -57,7 +57,7 @@ body {
   body {
     padding-top: env(safe-area-inset-top);
   } /* clear of the notch, no more */
-  /* the globe's view past it (INFO, NOTES and SETUP scroll: their end on the screen) */
+  /* the globe's view past it (INFO, NOTES and CONFIG scroll: their end on the screen) */
   html[data-view="globe"],
   html[data-view="globe"] body {
     height: calc(100lvh + 25vh) !important;
@@ -175,16 +175,16 @@ button:is([aria-pressed="true"], [aria-selected="true"]):not(:active, .pressed) 
   color: var(--text);
 }
 
-/* wrong (setup/Account.tsx): it and what is wrong, in the globe's red */
+/* wrong (config/Account.tsx): it and what is wrong, in the globe's red */
 .field[aria-invalid="true"],
 .field[aria-invalid="true"]::placeholder {
   color: var(--sel);
 }
 
-/* --- the views below the list (INFO, NOTES, SETUP: App.css shows one) ------- */
+/* --- the views below the list (INFO, NOTES, CONFIG: App.css shows one) ------- */
 
-/* the first line stays (the station's name; the search; SETUP), on the line
-   of the GLOBE, INFO, NOTES and SETUP keys, clear of them; what is below it
+/* the first line stays (the station's name; the search; CONFIG), on the line
+   of the GLOBE, INFO and NOTES keys, clear of them; what is below it
    scrolls by itself */
 .panel {
   flex-direction: column;
@@ -196,7 +196,7 @@ button:is([aria-pressed="true"], [aria-selected="true"]):not(:active, .pressed) 
   display: flex;
   align-items: baseline;
   margin: 0 0 var(--line);
-  padding-right: 24ch; /* GLOBE INFO NOTES SETUP: a character between */
+  padding-right: 18ch; /* GLOBE INFO NOTES: a character between */
   color: var(--lcd);
 }
 

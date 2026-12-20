@@ -1,8 +1,8 @@
-// In the setup (the browser build): signed in (Netlify Identity), the notes,
+// In the config (the browser build): signed in (Netlify Identity), the notes,
 // favorites and settings are the same on every device signed in
 // (api/account.ts sends them); the email and SIGN OUT. Signed out, the email
 // and password to sign in with. Accounts are by invitation only: its link
-// (public/email/invitation.html) opens SETUP for a password, to JOIN with.
+// (public/email/invitation.html) opens CONFIG for a password, to JOIN with.
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
 // wrong lit red, what is wrong at its right.
 

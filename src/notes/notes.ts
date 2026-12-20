@@ -104,7 +104,7 @@ export function chooseService(id: Service) {
   setTimeout(() => setService(id)); // after the click: the link opens first
 }
 
-/** The streaming service the songs open in (the setup's keys). */
+/** The streaming service the songs open in (the config's keys). */
 export function setService(id: Service) {
   notes.service = id;
   void changeSettings({service: id});

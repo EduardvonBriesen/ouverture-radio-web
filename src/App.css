@@ -28,10 +28,25 @@
   flex: none;
 }
 
+/* the head: the name, cut short on a narrow screen; CONFIG at its right, a
+   key as the others (the padding taken back: its label ends at the page's edge) */
 .head {
+  display: flex;
+  align-items: baseline;
   color: var(--dim);
   white-space: pre;
+}
+
+.head-title {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
+}
+
+.head-config {
+  flex: none;
+  margin-right: calc(-1 * var(--pitch));
+  padding: 0 var(--pitch) 0 calc(2 * var(--pitch));
 }
 
 /* a red dot before it, as the mouse's: the globe's 2x2 (ui/layout.ts sets
@@ -88,11 +103,11 @@
 
 :root[data-view="info"] #info,
 :root[data-view="notes"] #notes,
-:root[data-view="setup"] #setup {
+:root[data-view="config"] #config {
   display: flex;
 }
 
-/* the GLOBE, INFO, NOTES and SETUP keys: side by side in the top right
+/* the GLOBE, INFO and NOTES keys: side by side in the top right
    corner, as the keys above; the view shown lit (styles/global.css) */
 .views {
   position: absolute;
@@ -106,7 +121,7 @@
 }
 
 /* a wide screen: two columns, the globe on the right of the page (GlobeView.css);
-   INFO, NOTES or SETUP below the list (INFO the default), down to the
+   INFO, NOTES or CONFIG below the list (INFO the default), down to the
    screen's bottom; the globe level with the list */
 @media (--wide) {
   :root {
@@ -115,7 +130,7 @@
   }
 
   /* its top where 800px of it, centred, would have it (the list a third of
-     the screen), INFO, NOTES or SETUP down to the screen's bottom (the page's
+     the screen), INFO, NOTES or CONFIG down to the screen's bottom (the page's
      margin above and below) */
   .page {
     --page-top: max(

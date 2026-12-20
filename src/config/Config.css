@@ -1,12 +1,12 @@
-/* the setup (a .panel): a line each, the service chosen lit (styles/global.css); the account
+/* the config (a .panel): a line each, the service chosen lit (styles/global.css); the account
    (Account.css) below */
-.setup-body {
+.config-body {
   display: flex;
   flex-direction: column;
   gap: 0.5em;
 }
 
-.setup-line {
+.config-line {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--gap);

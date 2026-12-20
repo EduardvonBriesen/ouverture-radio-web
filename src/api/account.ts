@@ -1,5 +1,5 @@
 // The browser build's account (browser.ts keeps the notes, favorites and
-// settings in this browser): signed in (Netlify Identity, setup/Account.tsx),
+// settings in this browser): signed in (Netlify Identity, config/Account.tsx),
 // what changed here (the notes changed and removed, the stations starred or
 // not, the settings) goes to the user's (netlify/functions/account.mts), and
 // theirs comes back: the same on every device. Kept until sent (offline, the
@@ -112,12 +112,12 @@ export function startAccount(get: () => Local, put: (kept: Local) => void) {
   local = get;
   take = put;
   onAuthChange((_event, user) => void signIn(user));
-  // the invitation's link (#invite_token=...): SETUP, to choose a password. In
+  // the invitation's link (#invite_token=...): CONFIG, to choose a password. In
   // the address now, before radio.ts (it imports this) reads the view from it
   const token = new URLSearchParams(location.hash.slice(1)).get("invite_token");
   if (token) {
     invite.value = token;
-    history.replaceState(null, "", "#setup");
+    history.replaceState(null, "", "#config");
   }
   // the link in a confirmation's email lands here (#confirmation_token=...): signed in
   void handleAuthCallback()

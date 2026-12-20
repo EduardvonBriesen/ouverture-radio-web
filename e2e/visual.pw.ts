@@ -38,7 +38,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     test.use({viewport});
     const shot = (name: string) => `${size}-${name}.png`;
 
-    for (const view of size === "phone" ? ["globe", "info", "notes", "setup"] : ["info", "notes", "setup"]) {
+    for (const view of size === "phone" ? ["globe", "info", "notes", "config"] : ["info", "notes", "config"]) {
       test(view, async ({page}) => {
         await open(page, view);
         await expect(page).toHaveScreenshot(shot(view));
@@ -57,10 +57,10 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     });
 
     test("the account's fields empty: wrong, in red", async ({page}) => {
-      await open(page, "setup");
-      await page.click("#setup button[type=submit]");
+      await open(page, "config");
+      await page.click("#config button[type=submit]");
       await expect(page.locator("#account-email")).toHaveAttribute("aria-invalid", "true");
-      await expect(page).toHaveScreenshot(shot("setup-errors"));
+      await expect(page).toHaveScreenshot(shot("config-errors"));
     });
 
     test("the notes searched", async ({page}) => {

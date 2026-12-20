@@ -10,7 +10,7 @@ import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
 import type {Explored} from "./globe/globe";
 import {NoteList} from "./notes/NoteList";
-import {Setup} from "./setup/Setup";
+import {Config} from "./config/Config";
 import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
 import {RadioKeys} from "./radio/RadioKeys";
@@ -45,13 +45,15 @@ import {useEvent} from "./ui/events";
 import {hint} from "./ui/hint";
 import {blip, click, haptic, maySound, useHoverSound} from "./ui/sound";
 import {StartScreen} from "./ui/StartScreen";
+import {Key} from "./ui/Key";
 import {Tabs} from "./ui/Tabs";
 import {followMiddle, gridDot, onPixels, scrollOnDots} from "./ui/layout";
 import {useViewport} from "./ui/viewport";
 
 const SCROLLED = ".stations, .panel-body"; // their content moved by --scroll-off (StationList.css, styles/global.css)
 
-const TABS = VIEWS.map(id => ({id, text: id.toUpperCase()}));
+// CONFIG is not among them: its key is in the head's corner
+const TABS = VIEWS.filter(id => id !== "config").map(id => ({id, text: id.toUpperCase()}));
 const WIDE_TABS = TABS.filter(tab => tab.id !== "globe"); // the globe beside the page
 const RULE = "-".repeat(120); // cut to the page's width (App.css)
 // the browser build plays in the page: POWER first where the browser would not let it sound
@@ -108,7 +110,7 @@ export function App() {
     p => globe.current?.artwork(p) ?? "",
   );
   useEvent(document, "keydown", onKeydown);
-  // the station list, INFO, NOTES and SETUP scrolled: their text still on the grid of dots
+  // the station list, INFO, NOTES and CONFIG scrolled: their text still on the grid of dots
   useEvent(
     document,
     "scroll",
@@ -190,8 +192,18 @@ export function App() {
       <main class="page" inert={!powered} ref={pageEl}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
-          <span class="rec" ref={rec} />
-          OUVERTURE/N.RADIO
+          <span class="head-title">
+            <span class="rec" ref={rec} />
+            OUVERTURE/N.RADIO
+          </span>
+          {/* CONFIG below the list, lit while shown; again, the default view back */}
+          <Key
+            id="view-config"
+            class="head-config"
+            text="CONFIG"
+            aria-pressed={page.view === "config"}
+            onClick={() => setView(page.view === "config" ? (page.wide ? "info" : "globe") : "config")}
+          />
         </header>
 
         <DotMatrixDisplay ref={display} line1={lines.line1} line2={lines.line2} corner={hint.word || lines.corner} />
@@ -212,7 +224,7 @@ export function App() {
           {!page.wide && globeView}
           <Info role="tabpanel" aria-labelledby="view-info" />
           <NoteList role="tabpanel" aria-labelledby="view-notes" />
-          <Setup role="tabpanel" aria-labelledby="view-setup" />
+          <Config role="region" aria-labelledby="view-config" />
           <Tabs
             class="views"
             aria-label="View"

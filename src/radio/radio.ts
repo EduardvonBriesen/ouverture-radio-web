@@ -31,10 +31,10 @@ const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: STANDBY};
 // a wide screen: two columns, the globe on the right of the page, INFO or
 // NOTES below the list (App.css, GlobeView.css)
 const WIDE = window.matchMedia?.(WIDE_MEDIA);
-// below the list: globe (not on a wide screen), info, notes or setup; in the address
-// as #info, #notes, #setup (a link or a reload opens the same), none for the default:
+// below the list: globe (not on a wide screen), info, notes or config; in the address
+// as #info, #notes, #config (a link or a reload opens the same), none for the default:
 // the globe, the info on a wide screen
-export const VIEWS = ["globe", "info", "notes", "setup"];
+export const VIEWS = ["globe", "info", "notes", "config"];
 export const viewFromHash = () =>
   VIEWS.find(v => v !== "globe" && location.hash === `#${v}`) ?? (WIDE?.matches ? "info" : "globe");
 if (location.hash === "#globe") history.replaceState(null, "", location.pathname + location.search); // an old link

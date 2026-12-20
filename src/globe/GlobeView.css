@@ -5,7 +5,7 @@
 .globe {
   display: block;
   width: 100%;
-  /* below the GLOBE, INFO, NOTES and SETUP keys' line (a line and a dot: their
+  /* below the GLOBE, INFO and NOTES keys' line (a line and a dot: their
      padding, less the dot they rise), its top there (globe.ts); whole dots */
   height: calc(100% - var(--line) - var(--pitch));
   height: round(down, calc(100% - var(--line) - var(--pitch)), var(--pitch));
