@@ -6,7 +6,7 @@
 // keys' colour (they can be pressed), lit when pointed at as every key. Pressed, the
 // playback moves there and the page controls it. Pointed at, the display's
 // corner says its name, or THIS BROWSER for the device the page is on.
-// Signed out (a guest too): the radio's name, as on the Pi.
+// Signed out (a guest too), or this the only device online: the radio's name, as on the Pi.
 
 import {Fragment} from "preact";
 import {Key} from "../ui/Key";
@@ -23,11 +23,14 @@ const controlled = () => {
   return all.find(d => d.id === live.target) ?? all[0];
 };
 
-/** The name of the device the page controls, as the display shows it (MAC); signed out: OUVERTURE. */
-export const controlledName = () => (live.account ? controlled().name.toUpperCase() : "OUVERTURE");
+/** Others to switch to: signed in, and another device online. */
+const switching = () => live.account && live.devices.length > 0;
+
+/** The name of the device the page controls, as the display shows it (MAC); none to switch to: OUVERTURE. */
+export const controlledName = () => (switching() ? controlled().name.toUpperCase() : "OUVERTURE");
 
 export function Devices() {
-  if (!live.account) return <>{TITLE}</>;
+  if (!switching()) return <>{TITLE}</>;
   const keys = inOrder(),
     lit = controlled();
   return (
