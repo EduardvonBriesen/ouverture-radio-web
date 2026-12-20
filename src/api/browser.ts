@@ -350,6 +350,10 @@ async function identify(id: string, preset: number) {
   saveNotes();
 }
 
+// pnpm run dev with ?devices: mock devices on a channel in the page (no account
+// in dev), to try the head's devices; not in a build
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("devices")) void import("./mockDevices");
+
 // the same functions as the real API, or this does not compile
 ({watchState, sendCommand, fetchStations, fetchNotes, changeNotes, fetchSettings, changeSettings}) satisfies Pick<
   typeof Real,

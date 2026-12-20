@@ -43,6 +43,12 @@
   overflow: hidden;
 }
 
+/* the devices in the name's place (config/Devices.tsx): keys set as the
+   head's text, its dim, "/" between them as in the name; the one playing lit */
+.head-device {
+  color: var(--dim);
+}
+
 .head-config {
   flex: none;
   margin-right: calc(-1 * var(--pitch));

@@ -81,17 +81,9 @@ export function setTarget(id: string) {
 /** A device chosen in the config: the playback moves there (browser.ts). */
 export const choose = (id: string) => hooks.move(id);
 
-/** "Safari on Mac": what the other devices call this one. */
+/** "Mac", "iPhone": what the other devices call this one, its device's name
+ * (the browser's only where the device says none). */
 export function deviceName(ua = navigator.userAgent): string {
-  const browser = /Edg\//.test(ua)
-    ? "Edge"
-    : /Firefox\//.test(ua)
-      ? "Firefox"
-      : /Chrome\//.test(ua)
-        ? "Chrome"
-        : /Safari\//.test(ua)
-          ? "Safari"
-          : "Browser";
   const system = [
     ["iPhone", /iPhone/],
     ["iPad", /iPad/],
@@ -99,8 +91,9 @@ export function deviceName(ua = navigator.userAgent): string {
     ["Mac", /Mac OS/],
     ["Windows", /Windows/],
     ["Linux", /Linux/],
-  ].find(([, re]) => (re as RegExp).test(ua))?.[0];
-  return system ? `${browser} on ${system}` : browser;
+  ].find(([, re]) => (re as RegExp).test(ua))?.[0] as string | undefined;
+  if (system) return system;
+  return /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "Browser";
 }
 
 /** A message from the channel: the devices kept, a command for this one run. */
@@ -225,7 +218,19 @@ export function unwrap(data: unknown): Message {
   return data as Message;
 }
 
+// a channel in the page in Ably's place: the mock devices' (mockDevices.ts, `pnpm run dev`, ?devices)
+let local: ((m: Message) => void) | null = null;
+
+/** On a channel in the page, not Ably's: what this page says goes to `deliver`
+ * (the mock devices), what they say comes in by receive(). */
+export function localChannel(deliver: (m: Message) => void) {
+  local = deliver;
+  live.on = true;
+  announce(true);
+}
+
 async function publish(m: Message, keepalive = false) {
+  if (local) return local(m);
   if (!token || !channel) return;
   try {
     const response = await fetch(`${ABLY}/channels/${encodeURIComponent(channel)}/messages`, {

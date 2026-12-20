@@ -64,11 +64,11 @@ test("a message with Ably's envelope or without", () => {
   expect(unwrap({id: "x", name: "hello", data: m})).toEqual(m);
 });
 
-test("a browser's name from its user agent", () => {
+test("a browser's name: its device's, from its user agent", () => {
   const mac =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
   const android =
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
-  expect(deviceName(mac)).toBe("Safari on Mac");
-  expect(deviceName(android)).toBe("Chrome on Android");
+  expect(deviceName(mac)).toBe("Mac");
+  expect(deviceName(android)).toBe("Android");
 });
