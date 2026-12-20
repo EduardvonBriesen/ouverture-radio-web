@@ -6,6 +6,7 @@
 // page left).
 
 import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
+import {invite} from "./invite";
 import {combine, starred, type Changes, type Book} from "../lib/sync";
 import {load} from "../lib/stored";
 import type {Note, Settings} from "../types";
@@ -111,7 +112,14 @@ export function startAccount(get: () => Local, put: (kept: Local) => void) {
   local = get;
   take = put;
   onAuthChange((_event, user) => void signIn(user));
-  // the link in a new account's email lands here (#confirmation_token=...): signed in
+  // the invitation's link (#invite_token=...): SETUP, to choose a password. In
+  // the address now, before radio.ts (it imports this) reads the view from it
+  const token = new URLSearchParams(location.hash.slice(1)).get("invite_token");
+  if (token) {
+    invite.value = token;
+    history.replaceState(null, "", "#setup");
+  }
+  // the link in a confirmation's email lands here (#confirmation_token=...): signed in
   void handleAuthCallback()
     .catch(error => console.warn("sign in:", error))
     .then(getUser)

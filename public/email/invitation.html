@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- Netlify Identity's invitation email (Project configuration → Identity →
+     Emails → Invitation template: /email/invitation.html). Netlify fills in
+     {{ .SiteURL }} and {{ .Token }}; the link opens SETUP for a password
+     (src/api/account.ts). Email programs take no web fonts and little CSS:
+     tables, styles inline, the page's colours and a monospace font. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="supported-color-schemes" content="dark" />
+    <title>OUVERTURE / N.RADIO: an invitation</title>
+  </head>
+  <body style="margin: 0; padding: 0; background: #000000" bgcolor="#000000">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000">
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            style="
+              max-width: 480px;
+              font-family: Menlo, Consolas, &quot;DejaVu Sans Mono&quot;, &quot;Courier New&quot;, monospace;
+              font-size: 14px;
+              line-height: 21px;
+              color: #b0b0b0;
+            "
+          >
+            <!-- the head, as the page's: the red dot, grey capitals -->
+            <tr>
+              <td style="color: #6a6a6a; letter-spacing: 1px; white-space: nowrap">
+                <span
+                  style="display: inline-block; width: 6px; height: 6px; background: #ff2a1a; vertical-align: middle"
+                  >&nbsp;</span
+                >&nbsp;&nbsp;OUVERTURE / N.RADIO
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 0 8px">
+                <img
+                  src="{{ .SiteURL }}/og-image.png"
+                  width="160"
+                  height="160"
+                  alt="A dot-matrix globe"
+                  style="display: block; width: 160px; height: 160px; border: 0"
+                />
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 16px 0; color: #b4e45a; letter-spacing: 1px">YOU ARE INVITED</td>
+            </tr>
+            <tr>
+              <td style="padding: 0 0 24px">
+                an account for the radio: your notes, favorite stations and settings, the same on every device you sign
+                in on.
+              </td>
+            </tr>
+            <!-- the key: lit, as a key pressed -->
+            <tr>
+              <td style="padding: 0 0 24px">
+                <a
+                  href="{{ .SiteURL }}/#invite_token={{ .Token }}"
+                  style="
+                    display: inline-block;
+                    padding: 6px 12px;
+                    background: #b4e45a;
+                    color: #000000;
+                    text-decoration: none;
+                    letter-spacing: 1px;
+                  "
+                  >ACCEPT</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 0 0 32px">the link opens the radio's setup: choose a password there, then JOIN.</td>
+            </tr>
+            <tr>
+              <td style="border-top: 1px dashed #6a6a6a; padding: 16px 0 0; color: #6a6a6a; font-size: 12px">
+                not expecting this? ignore it: nothing happens without the link.<br />
+                <a href="{{ .SiteURL }}" style="color: #6a6a6a">{{ .SiteURL }}</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

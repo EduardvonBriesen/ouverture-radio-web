@@ -1,27 +1,55 @@
 // In the setup (the browser build): signed in (Netlify Identity), the notes,
 // favorites and settings are the same on every device signed in
-// (api/account.ts sends them); the
-// email and SIGN OUT. Signed out, the email and password, to sign in or up
-// (a new account: confirmed by the link in its email first).
+// (api/account.ts sends them); the email and SIGN OUT. Signed out, the email
+// and password to sign in with. Accounts are by invitation only: its link
+// (public/email/invitation.html) opens SETUP for a password, to JOIN with.
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
-// wrong lit red, what is wrong under it.
+// wrong lit red, what is wrong at its right.
 
 import "./Account.css";
 import {useEffect, useState} from "preact/hooks";
-import {getUser, login, logout, onAuthChange, signup, type User} from "@netlify/identity";
+import type {InputHTMLAttributes} from "preact";
+import {acceptInvite, getUser, login, logout, onAuthChange, type User} from "@netlify/identity";
 import {revalidateLogic, useForm, type AnyFieldApi} from "@tanstack/react-form";
 import {z} from "zod/mini";
+import {invite} from "../api/invite";
 import {Key} from "../ui/Key";
 
-// a function, not a constant: made at the top, the Pi's build would keep it (and Zod)
-const schema = () =>
-  z.object({
-    email: z.email("not an email address"),
-    password: z.string().check(z.minLength(1, "the password, please")),
-  });
+// functions, not constants: made at the top, the Pi's build would keep them (and Zod)
+const email = () => z.email("not an email address");
+const password = () => z.string().check(z.minLength(1, "the password, please"));
+const newPassword = () => z.string().check(z.minLength(8, "8 characters at least"));
 
 /** A field's first error, or "". */
 const errorOf = (field: AnyFieldApi) => (field.state.meta.errors[0] as {message?: string} | undefined)?.message ?? "";
+
+/** A form's field, what is wrong with it at its right. */
+function Field({field, ...props}: {field: AnyFieldApi} & InputHTMLAttributes<HTMLInputElement>) {
+  const id = `account-${field.name}`;
+  return (
+    <span class="account-field">
+      <input
+        class="field"
+        id={id}
+        value={field.state.value}
+        onInput={e => field.handleChange(e.currentTarget.value)}
+        onBlur={field.handleBlur}
+        aria-invalid={!!errorOf(field)}
+        aria-describedby={`${id}-error`}
+        {...props}
+      />
+      <span class="account-error" id={`${id}-error`}>
+        {errorOf(field)}
+      </span>
+    </span>
+  );
+}
+
+/** What went wrong, as the page says it: lower case. */
+const failure = (error: unknown) => ({
+  text: String(error instanceof Error ? error.message : error).toLowerCase(),
+  error: true,
+});
 
 export function Account() {
   const [user, setUser] = useState<User | null>(null);
@@ -31,23 +59,27 @@ export function Account() {
     return onAuthChange((_event, user) => setUser(user));
   }, []);
 
-  const form = useForm({
+  const signIn = useForm({
     defaultValues: {email: "", password: ""},
     validationLogic: revalidateLogic(),
-    validators: {onDynamic: schema()},
-    onSubmitMeta: {up: false},
-    onSubmit: async ({value: {email, password}, meta}) => {
+    validators: {onDynamic: z.object({email: email(), password: password()})},
+    onSubmit: async ({value}) => {
+      setMessage({text: "", error: false});
+      await login(value.email, value.password).catch(error => setMessage(failure(error)));
+    },
+  });
+  // invited: a password, and signed in with it (onAuthChange)
+  const join = useForm({
+    defaultValues: {password: ""},
+    validationLogic: revalidateLogic(),
+    validators: {onDynamic: z.object({password: newPassword()})},
+    onSubmit: async ({value}) => {
       setMessage({text: "", error: false});
       try {
-        if (meta.up) {
-          const created = await signup(email, password);
-          if (!created.confirmedAt)
-            setMessage({text: "confirm with the link in your email, then sign in", error: false});
-        } else {
-          await login(email, password);
-        }
+        await acceptInvite(invite.value!, value.password);
+        invite.value = null;
       } catch (error) {
-        setMessage({text: String(error instanceof Error ? error.message : error).toLowerCase(), error: true});
+        setMessage(failure(error));
       }
     },
   });
@@ -59,68 +91,61 @@ export function Account() {
         <Key text="SIGN OUT" onClick={() => void logout()} />
       </p>
     );
+  const status = (
+    <span class={message.error ? "account-message account-error" : "account-message"} role="status">
+      {message.text}
+    </span>
+  );
+  if (invite.value)
+    return (
+      <form
+        class="account"
+        noValidate
+        onSubmit={e => {
+          e.preventDefault();
+          void join.handleSubmit();
+        }}
+      >
+        <span>invited: a password for your account</span>
+        <join.Field name="password">
+          {field => <Field field={field} type="password" placeholder="password" autocomplete="new-password" />}
+        </join.Field>
+        <span>
+          <Key type="submit" text="JOIN" />
+        </span>
+        {status}
+      </form>
+    );
   return (
     <form
       class="account"
       noValidate
       onSubmit={e => {
         e.preventDefault();
-        void form.handleSubmit();
+        void signIn.handleSubmit();
       }}
     >
-      <form.Field name="email">
+      <signIn.Field name="email">
         {field => (
-          <span class="account-field">
-            {/* text, not email: an email field tells no caret's place (ui/Caret.tsx) */}
-            <input
-              class="field"
-              id="account-email"
-              type="text"
-              inputmode="email"
-              placeholder="email"
-              autocomplete="email"
-              autocapitalize="off"
-              spellcheck={false}
-              value={field.state.value}
-              onInput={e => field.handleChange(e.currentTarget.value)}
-              onBlur={field.handleBlur}
-              aria-invalid={!!errorOf(field)}
-              aria-describedby="account-email-error"
-            />
-            <span class="account-error" id="account-email-error">
-              {errorOf(field)}
-            </span>
-          </span>
+          // text, not email: an email field tells no caret's place (ui/Caret.tsx)
+          <Field
+            field={field}
+            type="text"
+            inputmode="email"
+            placeholder="email"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck={false}
+          />
         )}
-      </form.Field>
-      <form.Field name="password">
-        {field => (
-          <span class="account-field">
-            <input
-              class="field"
-              id="account-password"
-              type="password"
-              placeholder="password"
-              autocomplete="current-password"
-              value={field.state.value}
-              onInput={e => field.handleChange(e.currentTarget.value)}
-              onBlur={field.handleBlur}
-              aria-invalid={!!errorOf(field)}
-              aria-describedby="account-password-error"
-            />
-            <span class="account-error" id="account-password-error">
-              {errorOf(field)}
-            </span>
-          </span>
-        )}
-      </form.Field>
+      </signIn.Field>
+      <signIn.Field name="password">
+        {field => <Field field={field} type="password" placeholder="password" autocomplete="current-password" />}
+      </signIn.Field>
       <span>
         <Key type="submit" text="SIGN IN" />
-        <Key text="SIGN UP" onClick={() => void form.handleSubmit({up: true})} />
       </span>
-      <span class={message.error ? "account-message account-error" : "account-message"} role="status">
-        {message.text}
-      </span>
+      {status}
     </form>
   );
 }

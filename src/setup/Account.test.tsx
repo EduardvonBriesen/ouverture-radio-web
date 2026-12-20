@@ -1,18 +1,23 @@
 // @vitest-environment jsdom
 // The sign-in fields: wrong when sent, lit and told why; right as typed after.
+// Invited: a password, the invitation accepted with it.
 
-import {expect, test, vi} from "vite-plus/test";
-import {fireEvent, render, screen, waitFor} from "@testing-library/preact";
+import {afterEach, expect, test, vi} from "vite-plus/test";
+import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/preact";
 import {Account} from "./Account";
+import {invite} from "../api/invite";
 
 const login = vi.fn(async () => ({}));
+const acceptInvite = vi.fn(async () => ({}));
 vi.mock("@netlify/identity", () => ({
   getUser: async () => null,
   onAuthChange: () => () => {},
   login: (...args: unknown[]) => login(...(args as [])),
-  signup: async () => ({}),
+  acceptInvite: (...args: unknown[]) => acceptInvite(...(args as [])),
   logout: async () => {},
 }));
+
+afterEach(cleanup);
 
 test("wrong fields lit with their error, nothing sent; right, signed in", async () => {
   render(<Account />);
@@ -29,4 +34,20 @@ test("wrong fields lit with their error, nothing sent; right, signed in", async 
   fireEvent.input(screen.getByPlaceholderText("password"), {target: {value: "secret"}});
   fireEvent.click(screen.getByText("SIGN IN"));
   await waitFor(() => expect(login).toHaveBeenCalledWith("me@example.com", "secret"));
+});
+
+test("invited: a password of 8 characters at least, the invitation accepted with it", async () => {
+  invite.value = "the-token";
+  render(<Account />);
+  expect(screen.queryByPlaceholderText("email")).toBeNull();
+  const password = screen.getByPlaceholderText("password");
+  fireEvent.input(password, {target: {value: "short"}});
+  fireEvent.click(screen.getByText("JOIN"));
+  await waitFor(() => expect(screen.getByText("8 characters at least")).toBeTruthy());
+  expect(acceptInvite).not.toHaveBeenCalled();
+
+  fireEvent.input(password, {target: {value: "long enough"}});
+  fireEvent.click(screen.getByText("JOIN"));
+  await waitFor(() => expect(acceptInvite).toHaveBeenCalledWith("the-token", "long enough"));
+  await waitFor(() => expect(invite.value).toBeNull());
 });
