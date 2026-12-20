@@ -3,7 +3,7 @@
 // here and takes every device's back.
 
 import {expect, test, vi} from "vite-plus/test";
-import {EMPTY, combine, starred, type Book, type Changes} from "../lib/sync";
+import {EMPTY, addedUp, combine, starred, type Book, type Changes} from "../lib/sync";
 
 vi.mock("@netlify/identity", () => ({
   getUser: async () => ({id: "u"}),
@@ -15,7 +15,13 @@ vi.mock("@netlify/identity", () => ({
 test("the changes sent, the other devices' back, a removal kept", async () => {
   const other = {id: "o", time: "2020-01-01T00:00:00.000Z", title: "Other - Song", station: "S"};
   // another device's: a note, a favorite, the service
-  let kept: Book = {...EMPTY, notes: [other], favorites: ["Elsewhere FM"], settings: {service: "apple"}};
+  let kept: Book = {
+    ...EMPTY,
+    notes: [other],
+    favorites: ["Elsewhere FM"],
+    settings: {service: "apple"},
+    played: {FIP: 5000},
+  };
   const sent: Changes[] = [];
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
     const changes: Changes = JSON.parse(init.body as string);
@@ -26,6 +32,7 @@ test("the changes sent, the other devices' back, a removal kept", async () => {
       removed,
       favorites: starred(kept.favorites, changes.favorites),
       settings: {...kept.settings, ...changes.settings},
+      played: addedUp(kept.played, changes.played),
     }; // as netlify/functions/account.mts
     return Response.json(kept);
   });
@@ -48,4 +55,17 @@ test("the changes sent, the other devices' back, a removal kept", async () => {
   await vi.waitFor(() => expect(kept.settings).toEqual({service: "spotify"}));
   expect(kept.favorites).toEqual(["Elsewhere FM", first.name]);
   expect((await api.fetchStations()).find(s => s.favorite)?.name).toBe(first.name);
+
+  // play time: what was heard here added to the other devices', sent once
+  const played = await import("../lib/played");
+  const {sync} = await import("./account");
+  expect(played.playedMs("FIP")).toBe(5000);
+  played.addPlayed("FIP", 1000);
+  expect(played.playedMs("FIP")).toBe(6000);
+  await sync();
+  expect(sent.at(-1)!.played).toEqual({FIP: 1000});
+  expect(kept.played).toEqual({FIP: 6000});
+  await sync();
+  expect(sent.at(-1)!.played).toEqual({}); // not sent twice
+  expect(played.playedMs("FIP")).toBe(6000);
 });

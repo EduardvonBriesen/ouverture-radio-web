@@ -1,13 +1,14 @@
 // The browser build's account (browser.ts keeps the notes, favorites and
 // settings in this browser): signed in (Netlify Identity, config/Account.tsx),
 // what changed here (the notes changed and removed, the stations starred or
-// not, the settings) goes to the user's (netlify/functions/account.mts), and
+// not, the settings, the time heard: lib/played.ts) goes to the user's (netlify/functions/account.mts), and
 // theirs comes back: the same on every device. Kept until sent (offline, the
 // page left).
 
 import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
 import {invite} from "./invite";
 import {accountChanged, hooks, startLive, stopLive} from "./live";
+import {playedSent, playedUnsent} from "../lib/played";
 import {combine, starred, type Changes, type Book} from "../lib/sync";
 import {load} from "../lib/stored";
 import type {Note, Settings} from "../types";
@@ -40,6 +41,8 @@ export function keepUnsent() {
   localStorage.setItem(SETTINGS_CHANGED_KEY, JSON.stringify(unsent.settings));
 }
 
+const PLAYED_SYNC_MS = 60_000; // the time heard, sent this often while it plays
+
 let local: () => Local = () => ({notes: [], favorites: new Set(), settings: {}});
 let take: (kept: Local) => void = () => {};
 let signedIn = false;
@@ -58,7 +61,8 @@ export async function sync() {
   const gone = [...unsent.removed];
   const stars = {...unsent.starred},
     chosen = {...unsent.settings};
-  const body: Changes = {notes: sent, removed: gone, favorites: stars, settings: chosen};
+  const heard = {...playedUnsent.value};
+  const body: Changes = {notes: sent, removed: gone, favorites: stars, settings: chosen, played: heard};
   const put = () => fetch("api/account", {method: "PUT", body: JSON.stringify(body)});
   try {
     let response = await put();
@@ -73,6 +77,8 @@ export async function sync() {
       for (const [key, value] of Object.entries(chosen) as [keyof Settings, string][])
         if (unsent.settings[key] === value) delete unsent.settings[key];
       keepUnsent();
+      if (book.played) playedSent(heard, book.played); // none: a function from before, the time kept to send
+      // play time alone: the others take it when they next sync, not told now (each minute of every device)
       if (sent.length || gone.length || Object.keys(stars).length || Object.keys(chosen).length) accountChanged();
       take({
         notes: combine(
@@ -129,8 +135,9 @@ export function startAccount(get: () => Local, put: (kept: Local) => void) {
     .catch(error => console.warn("sign in:", error))
     .then(getUser)
     .then(signIn);
-  // back on the page: what the other devices changed meanwhile
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void sync();
-  });
+  // back on the page: what the other devices changed meanwhile; leaving it: the time heard
+  document.addEventListener("visibilitychange", () => void sync());
+  setInterval(() => {
+    if (Object.keys(playedUnsent.value).length) void sync();
+  }, PLAYED_SYNC_MS);
 }

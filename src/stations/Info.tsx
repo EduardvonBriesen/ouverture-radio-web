@@ -4,6 +4,7 @@
 import "./Info.css";
 import type {HTMLAttributes} from "preact";
 import {useEffect, useRef} from "preact/hooks";
+import {playedMs} from "../lib/played";
 import {pad} from "../lib/text";
 import {page, preset, stationOf, typedPreset} from "../radio/radio";
 import {FavStar} from "./FavStar";
@@ -14,6 +15,12 @@ const shortUrl = (url: string) =>
     .replace(/^https?:\/\//, "")
     .replace(/^www\./, "")
     .replace(/\/$/, "");
+
+/** Play time as text: 1H 05M, 12M, under a minute 0M. */
+export const playTime = (ms: number) => {
+  const m = Math.floor(ms / 60000);
+  return m >= 60 ? `${Math.floor(m / 60)}H ${pad(m % 60)}M` : `${m}M`;
+};
 
 export function Info(props: HTMLAttributes<HTMLElement>) {
   const body = useRef<HTMLDivElement>(null);
@@ -31,7 +38,10 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
         <FavStar station={station} />
       </p>
       <div class="panel-body" ref={body}>
-        <p class="info-place">{station ? [station.city, station.continent].filter(Boolean).join(" / ") : ""}</p>
+        <p class="info-place">
+          <span>{station ? [station.city, station.continent].filter(Boolean).join(" / ") : ""}</span>
+          <span>{station ? `${playTime(playedMs(station.name))}` : ""}</span>
+        </p>
         <p class="info-text">{station?.description ?? ""}</p>
         <a class="info-link" target="_blank" rel="noopener" hidden={!website} href={website || "#"}>
           {website ? shortUrl(website) : ""}

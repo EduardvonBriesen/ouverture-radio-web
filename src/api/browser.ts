@@ -15,6 +15,7 @@ import {load, loadSettings, saveSettings} from "../lib/stored";
 import {keepUnsent, startAccount, sync, unsent, type Local} from "./account";
 import {SELF, announce, deviceOf, hooks, live, remote, sendTo, setTarget} from "./live";
 import {recordClip} from "./clip";
+import {countPlayed} from "../lib/played";
 import STATIONS from "./stations.json";
 
 // the volume: 0 (silent) to VOLUME_MAX (full), VOLUME_DB a step, as the ear
@@ -147,6 +148,9 @@ audio.addEventListener("error", () => {
   stop();
   changed();
 });
+
+// the play time: this browser's own audio only, not a device it controls (that one counts its own)
+countPlayed(() => (state.playing ? byPreset(state.preset)?.name : undefined));
 
 function stop() {
   audio.pause();

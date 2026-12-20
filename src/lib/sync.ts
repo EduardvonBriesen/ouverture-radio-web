@@ -1,7 +1,7 @@
 // What is kept for a signed-in user (the browser build: netlify/functions/account.mts),
 // shared by the function and the page: the notes and the ids removed (so a removal on
 // one device is not brought back by another that still has the note), the favorite
-// stations by name, the settings. A device sends only what changed there.
+// stations by name, the settings, the play time by station. A device sends only what changed there.
 
 import type {Note, Settings} from "../types";
 
@@ -10,6 +10,7 @@ export interface Book {
   removed: string[];
   favorites: string[];
   settings: Settings;
+  played: Record<string, number>; // ms by station name, every device's
 }
 
 /** What a device sends: the notes changed there, the ids removed, the stations
@@ -19,9 +20,17 @@ export interface Changes {
   removed: string[];
   favorites: Record<string, boolean>;
   settings: Settings;
+  played: Record<string, number>; // ms heard there since it last sent
 }
 
-export const EMPTY: Book = {notes: [], removed: [], favorites: [], settings: {}};
+export const EMPTY: Book = {notes: [], removed: [], favorites: [], settings: {}, played: {}};
+
+/** The play times `base` with those `added`. */
+export function addedUp(base: Record<string, number>, added: Record<string, number>) {
+  const sum = {...base};
+  for (const [name, ms] of Object.entries(added)) sum[name] = (sum[name] ?? 0) + ms;
+  return sum;
+}
 
 /** The favorites `base` with the `changes` made to them. */
 export function starred(base: Iterable<string>, changes: Record<string, boolean>): string[] {

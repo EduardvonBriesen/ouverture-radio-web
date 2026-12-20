@@ -9,6 +9,9 @@
 }
 
 .info-place {
+  display: flex;
+  justify-content: space-between;
+  gap: 1ch;
   color: var(--dim);
   text-transform: lowercase;
 }

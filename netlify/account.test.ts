@@ -11,9 +11,14 @@ test("a note's own fields, cut to length; anything else refused", () => {
     removed: ["b"],
     favorites: {},
     settings: {},
+    played: {},
   });
   const more = {notes: [], removed: [], favorites: {FIP: true, "NTS 1": false}, settings: {service: "spotify", x: 1}};
-  expect(parse(JSON.stringify(more))).toEqual({...more, settings: {service: "spotify"}});
+  expect(parse(JSON.stringify(more))).toEqual({...more, settings: {service: "spotify"}, played: {}});
+  expect(parse('{"notes": [], "removed": [], "played": {"FIP": 60000}}')?.played).toEqual({FIP: 60000});
+  expect(parse('{"notes": [], "removed": [], "played": {"FIP": -1}}')).toBeNull();
+  expect(parse('{"notes": [], "removed": [], "played": {"FIP": "1"}}')).toBeNull();
+  expect(parse('{"notes": [], "removed": [], "played": [1]}')).toBeNull();
   expect(parse('{"notes": [], "removed": [], "favorites": {"FIP": 1}}')).toBeNull();
   expect(parse('{"notes": [], "removed": [], "settings": {"service": "tidal"}}')).toBeNull();
   expect(parse("nope")).toBeNull();

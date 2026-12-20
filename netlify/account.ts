@@ -7,6 +7,7 @@ import {SERVICES, type Note, type Service, type Settings} from "../src/types";
 export const MAX_BODY = 4 << 20; // bytes
 export const MAX_NOTES = 10000; // a list, the removed ids as many
 export const MAX_FAVORITES = 1000;
+const MAX_PLAYED = 366 * 24 * 3600 * 1000; // ms a station, sent at once (a device offline long)
 const MAX_TEXT = 300; // a field's characters, as the page's
 const TEXTS = ["time", "title", "station", "note", "heard", "show", "identified"] as const;
 
@@ -19,7 +20,13 @@ export function parse(text: string): Changes | null {
   } catch {
     return null;
   }
-  const {notes, removed, favorites = {}, settings = {}} = (body ?? {}) as Partial<Record<keyof Changes, unknown>>;
+  const {
+    notes,
+    removed,
+    favorites = {},
+    settings = {},
+    played = {},
+  } = (body ?? {}) as Partial<Record<keyof Changes, unknown>>;
   if (!Array.isArray(notes) || !Array.isArray(removed)) return null;
   if (notes.length > MAX_NOTES || removed.length > MAX_NOTES) return null;
   if (!removed.every(id => typeof id === "string" && id.length <= 40)) return null;
@@ -35,6 +42,13 @@ export function parse(text: string): Changes | null {
   const starred = Object.entries(favorites);
   if (starred.length > MAX_FAVORITES || !starred.every(([n, on]) => n.length <= MAX_TEXT && typeof on === "boolean"))
     return null;
+  if (typeof played !== "object" || !played || Array.isArray(played)) return null;
+  const heard = Object.entries(played);
+  if (
+    heard.length > MAX_FAVORITES ||
+    !heard.every(([n, ms]) => n.length <= MAX_TEXT && Number.isFinite(ms) && ms >= 0 && ms <= MAX_PLAYED)
+  )
+    return null;
   const {service} = (settings ?? {}) as Record<string, unknown>;
   if (service !== undefined && !SERVICES.includes(service as Service)) return null;
   const chosen: Settings = service === undefined ? {} : {service: service as Service};
@@ -43,5 +57,6 @@ export function parse(text: string): Changes | null {
     removed: removed as string[],
     favorites: favorites as Record<string, boolean>,
     settings: chosen,
+    played: played as Record<string, number>,
   };
 }
