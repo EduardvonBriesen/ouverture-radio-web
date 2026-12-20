@@ -5,10 +5,15 @@
 import {expect, test, vi} from "vite-plus/test";
 import {EMPTY, addedUp, combine, starred, type Book, type Changes} from "../lib/sync";
 
+let user: object | null = {id: "u"};
+let authChange: (event: string, user: object | null) => void = () => {};
 vi.mock("@netlify/identity", () => ({
-  getUser: async () => ({id: "u"}),
+  getUser: async () => user,
   handleAuthCallback: async () => null,
-  onAuthChange: () => () => {},
+  onAuthChange: (callback: typeof authChange) => {
+    authChange = callback;
+    return () => {};
+  },
   refreshSession: async () => null,
 }));
 
@@ -68,4 +73,17 @@ test("the changes sent, the other devices' back, a removal kept", async () => {
   await sync();
   expect(sent.at(-1)!.played).toEqual({}); // not sent twice
   expect(played.playedMs("FIP")).toBe(6000);
+});
+
+test("logged in, the account with no handle: one asked for", async () => {
+  vi.resetModules();
+  localStorage.clear();
+  user = null; // signed out at first
+  vi.stubGlobal("fetch", async () => Response.json({...EMPTY, settings: {service: "apple"}}));
+  await import("./browser");
+  const {handleWanted} = await import("./invite");
+  await new Promise(resolve => setTimeout(resolve));
+  expect(handleWanted.value).toBe(false);
+  authChange("login", {id: "u"});
+  await vi.waitFor(() => expect(handleWanted.value).toBe(true));
 });

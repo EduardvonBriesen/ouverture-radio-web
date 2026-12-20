@@ -6,7 +6,7 @@
 // page left).
 
 import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
-import {invite} from "./invite";
+import {handleWanted, invite} from "./invite";
 import {accountChanged, hooks, startLive, stopLive} from "./live";
 import {playedSent, playedUnsent} from "../lib/played";
 import {combine, starred, type Changes, type Book} from "../lib/sync";
@@ -103,7 +103,7 @@ export async function sync() {
 // signed in: this browser's notes and favorites join the user's, its settings
 // (if chosen) over theirs (the handle too); signed out, they stay here (and
 // with a handle, this browser is on the listeners' channel)
-async function signIn(user: unknown) {
+async function signIn(user: unknown, loggedIn = false) {
   if (signedIn === !!user) {
     if (!user) joinAsGuest(); // signed out from the start: a handle, maybe
     return;
@@ -118,6 +118,7 @@ async function signIn(user: unknown) {
   keepUnsent();
   void startLive(); // the user's other devices (live.ts)
   await sync();
+  if (loggedIn && !local().settings.handle) handleWanted.value = true; // the account's settings here by now
 }
 
 /** Signed out, with a handle (a setting: api/listeners.ts): on the listeners'
@@ -132,7 +133,7 @@ export function startAccount(get: () => Local, put: (kept: Local) => void) {
   local = get;
   take = put;
   hooks.notes = () => void sync(); // another device changed the account: now, not when shown again
-  onAuthChange((_event, user) => void signIn(user));
+  onAuthChange((event, user) => void signIn(user, event === "login"));
   // the invitation's link (#invite_token=...): a password chosen
   // (config/Account.tsx Join). Out of the address now, before radio.ts (it
   // imports this) reads the view from it

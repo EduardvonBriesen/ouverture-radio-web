@@ -29,15 +29,14 @@ const NOTES = [
   },
 ];
 
-/** The page at a view, the notes there, powered on; the mouse out of the way. */
+/** The page at a view, the notes there; the mouse out of the way. */
 async function open(page: Page, view: string) {
   await page.addInitScript(notes => {
     localStorage.setItem("radio-web-demo-notes", JSON.stringify(notes));
     localStorage.setItem("radio-web-handle-asked", "true"); // no handle asked first (config/Account.tsx HandleStart)
   }, NOTES);
   await page.goto(`/#${view}`);
-  await page.click("text=POWER");
-  await page.waitForSelector(".start", {state: "detached"});
+  await page.waitForSelector(".page");
   const {width, height} = page.viewportSize()!;
   await page.mouse.move(width - 2, height - 2);
 }

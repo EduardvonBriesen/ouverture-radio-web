@@ -6,3 +6,7 @@
 import {signal} from "@preact/signals";
 
 export const invite = /* @__PURE__ */ signal<string | null>(null);
+
+/** Logged in just now (an invitation accepted too), the account with no
+ * handle: one asked for (config/Account.tsx HandleStart). */
+export const handleWanted = /* @__PURE__ */ signal(false);

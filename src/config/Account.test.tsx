@@ -49,31 +49,42 @@ test("wrong fields lit with their error, nothing sent; right, signed in", async 
   await waitFor(() => expect(login).toHaveBeenCalledWith("me@example.com", "secret"));
 });
 
-test("invited: a handle, a password of 8 characters at least typed the same twice; the handle a setting, then accepted", async () => {
+test("invited: a sentence, a password of 8 characters at least typed the same twice, then accepted", async () => {
+  localStorage.clear();
   invite.value = "the-token";
   render(<Join />);
-  const handle = screen.getByPlaceholderText("HANDLE");
-  fireEvent.input(handle, {target: {value: "a b"}});
-  const password = screen.getByPlaceholderText("PASSWORD");
-  const confirm = screen.getByPlaceholderText("CONFIRM PASSWORD");
+  expect(screen.queryByPlaceholderText("name")).toBeNull(); // the config's
+  const password = screen.getByPlaceholderText("password");
+  const confirm = screen.getByPlaceholderText("again");
+  const sentence = password.closest("p")!;
+  expect(sentence.textContent).toBe("Set a  and type it  to log in."); // the fields' values no text
   fireEvent.input(password, {target: {value: "short"}});
-  fireEvent.click(screen.getByText("JOIN"));
-  await waitFor(() => expect(screen.getByText("8 characters at least")).toBeTruthy());
-  expect(screen.getByText("a name can only have letters, digits and _")).toBeTruthy();
+  fireEvent.click(screen.getByText("log in"));
+  await waitFor(() =>
+    expect(sentence.textContent).toBe("Set a  and type it , sorry but a password needs 8 characters at least."),
+  );
+  expect(password.getAttribute("aria-invalid")).toBe("true");
   expect(acceptInvite).not.toHaveBeenCalled();
 
   fireEvent.input(password, {target: {value: "long enough"}});
   fireEvent.input(confirm, {target: {value: "long enougj"}});
-  fireEvent.click(screen.getByText("JOIN"));
-  await waitFor(() => expect(screen.getByText("not the same")).toBeTruthy());
-  expect(acceptInvite).not.toHaveBeenCalled();
-
-  fireEvent.input(handle, {target: {value: "@Ana"}});
+  await waitFor(() => expect(sentence.textContent).toContain("sorry but the two are not the same."));
   fireEvent.input(confirm, {target: {value: "long enough"}});
-  fireEvent.click(screen.getByText("JOIN"));
+  fireEvent.click(await screen.findByText("log in"));
   await waitFor(() => expect(acceptInvite).toHaveBeenCalledWith("the-token", "long enough"));
   await waitFor(() => expect(invite.value).toBeNull());
-  expect(changeSettings).toHaveBeenCalledWith({handle: "Ana"}); // as typed; the account's when signed in (api/account.ts)
+  expect(changeSettings).not.toHaveBeenCalled();
+});
+
+test("invited, a handle in this browser: greeted by it", () => {
+  localStorage.setItem("radio-web-listener", JSON.stringify({handle: "Ana"}));
+  invite.value = "the-token";
+  render(<Join />);
+  expect(screen.getByPlaceholderText("password").closest("p")!.textContent).toBe(
+    "Hi there Ana, set a  and type it  to log in.",
+  );
+  localStorage.clear();
+  invite.value = null;
 });
 
 test("first here: anonymous, asked no more; a handle, a setting of this browser's, on the maps", async () => {
@@ -89,7 +100,7 @@ test("first here: anonymous, asked no more; a handle, a setting of this browser'
 
   const done = vi.fn();
   render(<HandleStart onDone={done} />);
-  const field = screen.getByLabelText("Your handle on the others' maps"); // the config's sentence
+  const field = screen.getByLabelText("Your name on the others' maps"); // the config's sentence
   expect(field.closest("p")!.textContent).toBe("Set your  or stay anonymous."); // its keys in it
   fireEvent.input(field, {target: {value: "a b"}});
   expect(field.closest("p")!.textContent).toBe("Hi there , sorry but a name can only have letters, digits and _.");
@@ -103,7 +114,7 @@ test("first here: anonymous, asked no more; a handle, a setting of this browser'
 
 test("online as: the handle kept once the typing stops, its capitals kept; wrong, not kept, said why", async () => {
   render(<Live />);
-  const field = screen.getByLabelText("Your handle on the others' maps");
+  const field = screen.getByLabelText("Your name on the others' maps");
   expect(field.closest("p")!.textContent).toBe("You should add a  to show on the map."); // none yet
   fireEvent.input(field, {target: {value: "a b"}});
   expect(field.closest("p")!.textContent).toBe("You cannot go as , a name can only have letters, digits and _."); // the field's value is no text
@@ -111,7 +122,7 @@ test("online as: the handle kept once the typing stops, its capitals kept; wrong
   expect(field.closest("p")!.textContent).toBe("You cannot go as ."); // "You cannot go as Ed."
   fireEvent.input(field, {target: {value: "EdV"}});
   expect(changeSettings).not.toHaveBeenCalled(); // still typing
-  expect(screen.getByLabelText("Your handle on the others' maps")).toBe(field); // the same field: typed on, not lost
+  expect(screen.getByLabelText("Your name on the others' maps")).toBe(field); // the same field: typed on, not lost
   await waitFor(() => expect(changeSettings).toHaveBeenCalledWith({handle: "EdV"}), {timeout: 2000});
   expect(changeSettings).toHaveBeenCalledTimes(1); // "a b" and "Ed" (reserved): never
   expect(joinAsGuest).toHaveBeenCalled();
@@ -124,5 +135,5 @@ test("online as: with a handle, a key; pressed, offline (the handle kept)", asyn
   expect(changeSettings).toHaveBeenCalledWith({offline: true});
   listeners.offline = true; // the setting, back (browser.ts)
   expect((await screen.findByText("offline")).closest("button")!.getAttribute("aria-pressed")).toBe("false");
-  expect(screen.queryByLabelText("Your handle on the others' maps")).toBeNull(); // "You're offline on the map."
+  expect(screen.queryByLabelText("Your name on the others' maps")).toBeNull(); // "You're offline on the map."
 });

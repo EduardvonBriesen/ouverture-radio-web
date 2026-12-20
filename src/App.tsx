@@ -14,7 +14,7 @@ import {NoteList} from "./notes/NoteList";
 import {Devices, TITLE, controlledName} from "./config/Devices";
 import {Config} from "./config/Config";
 import {HandleStart, Join, askHandle} from "./config/Account";
-import {invite} from "./api/invite";
+import {handleWanted, invite} from "./api/invite";
 import {others} from "./api/listeners";
 import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
@@ -201,10 +201,18 @@ export function App() {
     <>
       <Caret />
       <GridCursor grid={() => display.current?.grid() ?? null} />
-      {askingHandle && <HandleStart onDone={() => setAskingHandle(false)} />}
+      {/* or logged in, the account with none (api/account.ts) */}
+      {(askingHandle || handleWanted.value) && (
+        <HandleStart
+          onDone={() => {
+            setAskingHandle(false);
+            handleWanted.value = false;
+          }}
+        />
+      )}
       {/* invited: a password, on a page of its own */}
       {DEVICES && invite.value && <Join />}
-      <main class="page" inert={askingHandle} ref={pageEl}>
+      <main class="page" inert={askingHandle || handleWanted.value} ref={pageEl}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
           <span class="head-title">

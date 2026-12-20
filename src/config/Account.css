@@ -1,28 +1,13 @@
 /* the account: signed in, the email and LOG OUT; else a sentence, the email
    and password in it, then "log in", what is wrong at its end, then who to
-   ask for an account; invited (Join), a line a field, what is wrong
-   with it at its right */
+   ask for an account; invited (Join) and first here (HandleStart), a
+   sentence as well */
 .account {
   display: flex;
   flex-direction: column;
   gap: 0.5em;
   margin: 0 0 var(--line);
   color: var(--dim);
-}
-
-.account > span {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--gap);
-}
-
-.account-field .field {
-  flex: 1;
-  min-width: 0;
-}
-
-.account-field .account-error {
-  flex: none;
 }
 
 /* the sentences: their keys in them */
@@ -34,13 +19,13 @@
   overflow-wrap: anywhere;
 }
 
-.account-message:empty,
 .account-error:empty {
   display: none;
 }
 
-/* invited (Join): the form alone in the middle of a page of its own, as
-   HandleStart's (ui/StartScreen.css), over it; as wide as the page's text at most */
+/* invited (Join), first here (HandleStart): the sentence alone in the middle
+   of a page of its own (ui/StartScreen.css), over the rest; as wide as the
+   page's text at most */
 .join {
   z-index: 11;
 }

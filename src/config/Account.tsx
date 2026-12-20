@@ -3,11 +3,12 @@
 // (api/account.ts sends them); the email and LOG OUT. Signed out, a line
 // saying so: "With ___ and ___, you can log in.", "log in" sending them.
 // Accounts are by invitation only (ask ED): its link
-// (Netlify's invitation email) opens a page of its own for a handle and a password, to JOIN with (Join).
+// (Netlify's invitation email) opens a page of its own for a password, to log in with (Join).
 // The handle the others see on their maps (a setting, anyone's, the same as
 // another's if they like: api/listeners.ts), signed in or out (then kept in
 // this browser only): a sentence of the config's (Live). First here, signed
-// out: a page of its own asking for it, or anonymous (HandleStart).
+// out, or logged in with none: a page of its own asking for it, or anonymous
+// (HandleStart).
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
 // wrong lit red, what is wrong at its right (in a sentence: at its end).
 
@@ -30,52 +31,34 @@ import {Key} from "../ui/Key";
 // a sentence's end: "…, you cannot log in, that's not an email address."
 const email = () => z.email("that's not an email address");
 const password = () => z.string().check(z.minLength(1, "the password is missing"));
-const handle = () =>
-  z.string().check(
-    z.refine(typed => !handleError(asHandle(typed)), {
-      error: issue => handleError(asHandle(String(issue.input))),
-    }),
-  );
-const newPassword = () => z.string().check(z.minLength(8, "8 characters at least"));
+const newPassword = () => z.string().check(z.minLength(8, "a password needs 8 characters at least"));
 
 /** A field's first error, or "". */
 const errorOf = (field: AnyFieldApi) => (field.state.meta.errors[0] as {message?: string} | undefined)?.message ?? "";
 
-/** A form's field, what is wrong with it at its right; in a sentence
- * (inline), as wide as it, what is wrong said at the sentence's end. */
+/** A form's field in a sentence, as wide as it; what is wrong said at the
+ * sentence's end. */
 function Field({
   field,
-  inline,
   placeholder,
   ...props
 }: {
   field: AnyFieldApi;
-  inline?: boolean;
   placeholder: string;
 } & InputHTMLAttributes<HTMLInputElement>) {
-  const id = `account-${field.name}`;
-  const input = (
+  return (
     <input
-      class={inline ? "field live-field" : "field"}
-      id={id}
+      class="field live-field"
+      id={`account-${field.name}`}
       value={field.state.value}
       onInput={e => field.handleChange(e.currentTarget.value)}
       onBlur={field.handleBlur}
       aria-invalid={!!errorOf(field)}
       placeholder={placeholder}
-      aria-describedby={inline ? "account-error" : `${id}-error`}
-      style={inline ? {width: `${(String(field.state.value) || placeholder).length}ch`} : undefined}
+      aria-describedby="account-error"
+      style={{width: `${(String(field.state.value) || placeholder).length}ch`}}
       {...props}
     />
-  );
-  if (inline) return input;
-  return (
-    <span class="account-field">
-      {input}
-      <span class="account-error" id={`${id}-error`}>
-        {errorOf(field)}
-      </span>
-    </span>
   );
 }
 
@@ -133,7 +116,6 @@ export function Account() {
               // text, not email: an email field tells no caret's place (ui/Caret.tsx)
               <Field
                 field={field}
-                inline
                 type="text"
                 inputmode="email"
                 placeholder="email"
@@ -146,9 +128,7 @@ export function Account() {
           and{" "}
           <span class="keep">
             <signIn.Field name="password">
-              {field => (
-                <Field field={field} inline type="password" placeholder="password" autocomplete="current-password" />
-              )}
+              {field => <Field field={field} type="password" placeholder="password" autocomplete="current-password" />}
             </signIn.Field>
             ,
           </span>{" "}
@@ -220,11 +200,11 @@ export function Live({onDone}: {onDone?: () => void}) {
       id="live-handle"
       type="text"
       value={typed}
-      placeholder="handle"
-      aria-label="Your handle on the others' maps"
+      placeholder="name"
+      aria-label="Your name on the others' maps"
       aria-invalid={!!cannot}
       aria-describedby="live-handle-error"
-      style={{width: `${(typed || "handle").length}ch`}} // as wide as it: the sentence goes on after it
+      style={{width: `${(typed || "name").length}ch`}} // as wide as it: the sentence goes on after it
       onInput={e => setTyped(e.currentTarget.value)}
       autocomplete="username"
       autocapitalize="off"
@@ -325,7 +305,8 @@ const ASKED_KEY = "radio-web-handle-asked";
 export const askHandle = async () =>
   !load(ASKED_KEY, false) && !loadSettings().handle && !invite.value && !(await getUser().catch(() => null));
 
-/** First here, signed out: a page of its own as JOIN's (Join), the config's
+/** First here, signed out, or logged in just now with no handle
+ * (api/account.ts): a page of its own as Join's, the config's
  * sentence (Live) for a handle to be seen by on the others' maps (kept in
  * this browser): "Set your ___ or stay anonymous.", typed "Hi there ___,
  * let's start." (wrong: "Hi there ___, sorry but what is wrong."); anonymous:
@@ -345,75 +326,97 @@ export function HandleStart({onDone}: {onDone: () => void}) {
 }
 
 /** Invited (the invitation's link: api/account.ts): a page of its own over
- * the rest (ui/StartScreen.css), a handle and a password for the
- * account and JOIN; accepted, signed in (onAuthChange: the handle, a setting
- * of this browser's, the account's then) and gone. App.tsx shows it. */
+ * the rest (ui/StartScreen.css), a sentence as HandleStart's, the password only (a handle is the config's):
+ * "Hi there Ana, set a ___ and type it ___ to log in." (no handle in this
+ * browser: "Set a ___ …"); wrong: "…, sorry but what is wrong." Accepted,
+ * signed in (onAuthChange: this browser's handle, the account's then) and gone. App.tsx shows it. */
 export function Join() {
-  const [message, setMessage] = useState({text: "", error: false});
+  const [message, setMessage] = useState("");
+  const stored = loadSettings().handle ?? "";
   const join = useForm({
-    defaultValues: {handle: "", password: "", confirm: ""},
+    defaultValues: {password: "", confirm: ""},
     validationLogic: revalidateLogic(),
     validators: {
       // the same twice: no typing mistake in a password nobody has seen
       onDynamic: z
         .object({
-          handle: handle(),
           password: newPassword(),
           confirm: z.string(),
         })
         .check(
           z.refine(({password, confirm}) => password === confirm, {
-            error: "not the same",
+            error: "the two are not the same",
             path: ["confirm"],
           }),
         ),
     },
     onSubmit: async ({value}) => {
-      setMessage({text: "", error: false});
+      setMessage("");
       try {
-        await changeSettings({handle: asHandle(value.handle)});
         await acceptInvite(invite.value!, value.password);
         invite.value = null;
       } catch (error) {
-        setMessage(failure(error));
+        setMessage(failure(error).text);
       }
     },
   });
-  useEffect(() => document.getElementById("account-handle")?.focus(), []);
+  useEffect(() => document.querySelector<HTMLInputElement>(".join .field")?.focus(), []);
   return (
     <div class="start join">
       <form
         class="account"
         noValidate
+        onInput={() => setMessage("")} // typed on: "log in" again, the failure gone
         onSubmit={e => {
           e.preventDefault();
           void join.handleSubmit();
         }}
       >
-        <join.Field name="handle">
-          {field => (
-            <Field
-              field={field}
-              type="text"
-              placeholder="HANDLE"
-              autocomplete="username"
-              autocapitalize="off"
-              spellcheck={false}
-            />
+        <p class="config-line">
+          {stored ? (
+            <>
+              Hi there <span class="keep">{stored},</span> set a{" "}
+            </>
+          ) : (
+            "Set a "
           )}
-        </join.Field>
-        <join.Field name="password">
-          {field => <Field field={field} type="password" placeholder="PASSWORD" autocomplete="new-password" />}
-        </join.Field>
-        <join.Field name="confirm">
-          {field => <Field field={field} type="password" placeholder="CONFIRM PASSWORD" autocomplete="new-password" />}
-        </join.Field>
-        <span>
-          <Key type="submit" text="JOIN" />
-        </span>
-        <span class={message.error ? "account-message account-error" : "account-message"} role="status">
-          {message.text}
-        </span>
+          <join.Field name="password">
+            {field => <Field field={field} type="password" placeholder="password" autocomplete="new-password" />}
+          </join.Field>{" "}
+          and type it {/* the first wrong field's error, else the invitation's */}
+          <join.Subscribe
+            selector={({fieldMeta: {password, confirm}}) =>
+              ((password?.errors[0] ?? confirm?.errors[0]) as {message?: string} | undefined)?.message ?? ""
+            }
+          >
+            {(wrong: string) => (
+              <>
+                <span class="keep">
+                  <join.Field name="confirm">
+                    {field => <Field field={field} type="password" placeholder="again" autocomplete="new-password" />}
+                  </join.Field>
+                  {wrong || message ? "," : ""}
+                </span>{" "}
+                {wrong || message ? (
+                  <span role="status">
+                    sorry but{" "}
+                    <span class="account-error" id="account-error">
+                      {wrong || message}
+                    </span>
+                    .
+                  </span>
+                ) : (
+                  <>
+                    to{" "}
+                    <span class="keep">
+                      <Key type="submit" text="log in" />.
+                    </span>
+                  </>
+                )}
+              </>
+            )}
+          </join.Subscribe>
+        </p>
       </form>
     </div>
   );
