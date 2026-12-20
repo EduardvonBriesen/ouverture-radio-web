@@ -15,7 +15,7 @@ import {load, loadSettings, saveSettings} from "../lib/stored";
 import {keepUnsent, startAccount, sync, unsent, type Local} from "./account";
 import {SELF, announce, deviceOf, hooks, live, remote, sendTo, setTarget} from "./live";
 import {recordClip} from "./clip";
-import {playing} from "./listeners";
+import {playing, setHandle} from "./listeners";
 import {countPlayed} from "../lib/played";
 import STATIONS from "./stations.json";
 
@@ -52,6 +52,7 @@ for (const n of notes) {
   if (!n.title) n.status = "unknown";
 }
 let settings = loadSettings();
+setHandle(settings.handle, settings.offline); // the others' maps: under it
 let rev = 0; // stations' and notes' revision: changes with them
 const audio = new Audio();
 
@@ -307,6 +308,7 @@ export async function fetchSettings(): Promise<Settings> {
 export async function changeSettings(change: Settings): Promise<Settings> {
   settings = {...settings, ...change};
   saveSettings(settings);
+  setHandle(settings.handle, settings.offline);
   Object.assign(unsent.settings, change);
   keepUnsent();
   void sync();
@@ -326,6 +328,7 @@ startAccount(
     }
     settings = kept.settings;
     saveSettings(settings);
+    setHandle(settings.handle, settings.offline);
     saveNotes(false); // the notes' revision: the settings fetched again with them (notes/notes.ts)
   },
 );

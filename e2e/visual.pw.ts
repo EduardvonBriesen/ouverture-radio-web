@@ -31,7 +31,10 @@ const NOTES = [
 
 /** The page at a view, the notes there, powered on; the mouse out of the way. */
 async function open(page: Page, view: string) {
-  await page.addInitScript(notes => localStorage.setItem("radio-web-demo-notes", JSON.stringify(notes)), NOTES);
+  await page.addInitScript(notes => {
+    localStorage.setItem("radio-web-demo-notes", JSON.stringify(notes));
+    localStorage.setItem("radio-web-handle-asked", "true"); // no handle asked first (config/Account.tsx HandleStart)
+  }, NOTES);
   await page.goto(`/#${view}`);
   await page.click("text=POWER");
   await page.waitForSelector(".start", {state: "detached"});
@@ -65,7 +68,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
     test("the account's fields empty: wrong, in red", async ({page}) => {
       await open(page, "config");
       await page.click('#config button:text-is("log in")'); // the fields
-      await page.click("#config button[type=submit]");
+      await page.click('#config button[type=submit]:text-is("LOG IN")'); // not the handle's SAVE
       await expect(page.locator("#account-email")).toHaveAttribute("aria-invalid", "true");
       await expect(page).toHaveScreenshot(shot("config-errors"));
     });

@@ -1,24 +1,32 @@
-// The others listening (the browser build, signed in: lib/listeners.ts): who
-// plays which station, from the snapshot when this page joins and then the
-// listeners channel (live.ts hands its messages here); and this browser's own
-// station, said to the function (netlify/functions/here.mts) when it changes
-// and every HERE_BEAT_MS while it plays. The user's handle and whether it is
-// shown (netlify/functions/handle.mts), for the config.
+// The others listening (the browser build, signed in, or signed out with a
+// handle: lib/listeners.ts): who plays which station, from the snapshot when
+// this page joins and then the listeners channel (live.ts hands its messages
+// here); and this browser's own station, said to the function
+// (netlify/functions/here.mts) under its handle when either changes and
+// every HERE_BEAT_MS while it plays. The handle and offline are settings
+// (browser.ts tells them here: setHandle; no handle, or offline: unseen),
+// kept in this browser, and signed in, the user's on every device (account.ts).
 
 import {store} from "../lib/store";
 import {HERE_BEAT_MS, HERE_GONE_MS, placed, shown, type Here} from "../lib/listeners";
 
-export const listeners = store({here: [] as Here[], handle: "", hidden: false, on: false});
+export const listeners = store({
+  here: [] as Here[],
+  handle: "",
+  offline: false,
+  on: false,
+  self: "", // this listener, as the entries know them (here.mts says so)
+});
 
-/** The others to show (not this user), MAX_SHOWN at most. */
-export const others = () => shown(listeners.here, listeners.handle);
+/** The others to show (not this listener), MAX_SHOWN at most. */
+export const others = () => shown(listeners.here, listeners.self);
 
 let device = "",
   station = "", // this browser's, said last
   beat = 0,
   prune = 0;
 
-/** Signed in (live.ts): the user's handle, the others listening, this browser's station from now. */
+/** On the listeners' channel (live.ts): the others listening, this browser's station from now. */
 export async function startListeners(id: string) {
   if (listeners.on) return;
   listeners.on = true;
@@ -31,13 +39,17 @@ export async function startListeners(id: string) {
     () => (listeners.here = listeners.here.filter(e => Date.now() - e.at <= HERE_GONE_MS)),
     60000,
   );
-  const [profile, here] = await Promise.all([get("api/handle"), get("api/here")]);
-  if (profile) Object.assign(listeners, {handle: profile.handle, hidden: profile.hidden});
-  if (Array.isArray(here)) listeners.here = here.filter(valid);
+  try {
+    const response = await fetch("api/here", {cache: "no-store"});
+    const here: unknown = response.ok ? await response.json() : null;
+    if (Array.isArray(here)) listeners.here = here.filter(valid);
+  } catch {
+    // the channel's messages still come
+  }
   if (station) say(station);
 }
 
-/** Signed out: off the others' maps, theirs forgotten. */
+/** Off it: off the others' maps, theirs forgotten. */
 export function stopListeners() {
   if (!listeners.on) return;
   leave();
@@ -45,7 +57,7 @@ export function stopListeners() {
   removeEventListener("pageshow", back);
   clearInterval(beat);
   clearInterval(prune);
-  Object.assign(listeners, {here: [], handle: "", hidden: false, on: false});
+  Object.assign(listeners, {here: [], on: false, self: ""});
 }
 
 /** This browser plays `name` ("": nothing): said, if it changed. */
@@ -55,30 +67,16 @@ export function playing(name: string) {
   if (listeners.on) say(name);
 }
 
+/** The handle and offline (settings; no handle, or offline: unseen): said, if they changed. */
+export function setHandle(handle = "", offline = false) {
+  if (handle === listeners.handle && offline === listeners.offline) return;
+  Object.assign(listeners, {handle, offline});
+  if (listeners.on && station) say(station); // under the new handle, or off the maps
+}
+
 /** A message from the listeners channel. */
 export function receiveHere(m: unknown) {
   if (valid(m)) listeners.here = placed(listeners.here, m);
-}
-
-/** The handle or its showing changed; what is wrong ("" if nothing). */
-export async function changeProfile(change: {handle?: string; hidden?: boolean}): Promise<string> {
-  try {
-    const response = await fetch("api/handle", {method: "PUT", body: JSON.stringify(change)});
-    if (response.status === 409) return "taken";
-    if (!response.ok) return (await response.text()) || `HTTP ${response.status}`;
-    const profile: {handle: string; hidden: boolean} = await response.json();
-    Object.assign(listeners, profile);
-    if (station) say(station); // under the new handle, or off the maps
-    return "";
-  } catch {
-    return "no connection";
-  }
-}
-
-/** A handle no one has yet (JOIN asks before the account is made). */
-export async function handleFree(handle: string): Promise<boolean> {
-  const got = await get(`api/handle?name=${encodeURIComponent(handle)}`);
-  return got?.free === true;
 }
 
 const valid = (m: unknown): m is Here => {
@@ -86,28 +84,29 @@ const valid = (m: unknown): m is Here => {
   return (
     !!e &&
     typeof e.id === "string" &&
+    typeof e.who === "string" &&
     typeof e.handle === "string" &&
     typeof e.station === "string" &&
     Number.isFinite(e.at)
   );
 };
 
-async function get(url: string) {
-  try {
-    const response = await fetch(url, {cache: "no-store"});
-    return response.ok ? await response.json() : null;
-  } catch {
-    return null;
-  }
-}
+/** What this device says: its station, under the handle (none, or offline: unseen). */
+const saying = (name: string) =>
+  JSON.stringify({device, station: name, handle: listeners.offline ? "" : listeners.handle});
 
 function say(name: string) {
-  void fetch("api/here", {method: "POST", body: JSON.stringify({device, station: name})}).catch(() => {});
+  void fetch("api/here", {method: "POST", body: saying(name)})
+    .then(response => (response.ok ? response.json() : null))
+    .then(got => {
+      if (typeof got?.who === "string") listeners.self = got.who;
+    })
+    .catch(() => {});
 }
 
 // leaving: off the maps now, not in six minutes (a beacon: it goes as the page closes)
 function leave() {
-  if (station) navigator.sendBeacon("api/here", JSON.stringify({device, station: ""}));
+  if (station) navigator.sendBeacon("api/here", saying(""));
 }
 
 // back from the browser's back-forward cache: on the maps again

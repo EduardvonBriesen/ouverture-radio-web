@@ -14,6 +14,8 @@ test("a token request for the user's channel, the listeners' to hear only, signe
   const text = `app.key\n${TTL_MS}\n${request.capability}\nu1:dev\n1700000000000\n${"n".repeat(32)}\n`;
   expect(request.mac).toBe(createHmac("sha256", "s3cret").update(text).digest("base64"));
   expect(JSON.stringify(request)).not.toContain("s3cret");
+  // a guest's: the listeners' only
+  expect(tokenRequest("app.key:s3cret", "", "g-1:dev").capability).toBe('{"listeners":["subscribe"]}');
 });
 
 test("a device's id: short, no separators of a channel or a query", () => {

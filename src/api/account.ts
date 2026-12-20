@@ -101,11 +101,16 @@ export async function sync() {
 }
 
 // signed in: this browser's notes and favorites join the user's, its settings
-// (if chosen) over theirs; signed out, they stay here
+// (if chosen) over theirs (the handle too); signed out, they stay here (and
+// with a handle, this browser is on the listeners' channel)
 async function signIn(user: unknown) {
-  if (signedIn === !!user) return;
+  if (signedIn === !!user) {
+    if (!user) joinAsGuest(); // signed out from the start: a handle, maybe
+    return;
+  }
   signedIn = !!user;
-  if (!user) return stopLive(); // off the live channel too
+  stopLive(); // off the user's channel, signed out; off a guest's, signed in
+  if (!user) return joinAsGuest();
   const {notes, favorites, settings} = local();
   for (const n of notes) unsent.notes.add(n.id);
   for (const name of favorites) unsent.starred[name] = true;
@@ -113,6 +118,12 @@ async function signIn(user: unknown) {
   keepUnsent();
   void startLive(); // the user's other devices (live.ts)
   await sync();
+}
+
+/** Signed out, with a handle (a setting: api/listeners.ts): on the listeners'
+ * channel, seen on the others' maps and seeing them. */
+export function joinAsGuest() {
+  if (!signedIn && local().settings.handle) void startLive(true);
 }
 
 /** Signed in, kept in step with the user's: `get` what this browser keeps,

@@ -13,7 +13,7 @@ import type {Explored} from "./globe/globe";
 import {NoteList} from "./notes/NoteList";
 import {Devices, TITLE, controlledName} from "./config/Devices";
 import {Config} from "./config/Config";
-import {Join} from "./config/Account";
+import {HandleStart, Join, askHandle} from "./config/Account";
 import {invite} from "./api/invite";
 import {others} from "./api/listeners";
 import {onKeydown} from "./radio/keyboard";
@@ -106,6 +106,11 @@ export function App() {
   const rec = useRef<HTMLSpanElement>(null);
   const pageEl = useRef<HTMLElement>(null);
   const [powered, setPowered] = useState(!ASK_POWER);
+  // first here, signed out: a handle asked for, in POWER's place (its POWER powers on too)
+  const [askingHandle, setAskingHandle] = useState(false);
+  useEffect(() => {
+    if (DEVICES) void askHandle().then(setAskingHandle);
+  }, []);
   const lines = describe();
   const sounding = Boolean(page.state?.playing || page.state?.airplay);
 
@@ -200,10 +205,19 @@ export function App() {
     <>
       <Caret />
       <GridCursor grid={() => display.current?.grid() ?? null} />
-      {!powered && <StartScreen onStart={() => setPowered(true)} />}
+      {askingHandle ? (
+        <HandleStart
+          onDone={() => {
+            setAskingHandle(false);
+            setPowered(true);
+          }}
+        />
+      ) : (
+        !powered && <StartScreen onStart={() => setPowered(true)} />
+      )}
       {/* invited: a password, on a page of its own over POWER's (its click powers on too) */}
       {DEVICES && invite.value && <Join />}
-      <main class="page" inert={!powered} ref={pageEl}>
+      <main class="page" inert={!powered || askingHandle} ref={pageEl}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
           <span class="head-title">

@@ -2,6 +2,7 @@
 // sends, but it comes from anyone.
 
 import type {Changes} from "../src/lib/sync";
+import {asHandle, handleError} from "../src/lib/listeners";
 import {SERVICES, type Note, type Service, type Settings} from "../src/types";
 
 export const MAX_BODY = 4 << 20; // bytes
@@ -49,9 +50,16 @@ export function parse(text: string): Changes | null {
     !heard.every(([n, ms]) => n.length <= MAX_TEXT && Number.isFinite(ms) && ms >= 0 && ms <= MAX_PLAYED)
   )
     return null;
-  const {service} = (settings ?? {}) as Record<string, unknown>;
+  const {service, handle, offline} = (settings ?? {}) as Record<string, unknown>;
   if (service !== undefined && !SERVICES.includes(service as Service)) return null;
-  const chosen: Settings = service === undefined ? {} : {service: service as Service};
+  // a handle: one ("" none), as the page makes it
+  if (handle !== undefined && (typeof handle !== "string" || (handle && handleError(asHandle(handle))))) return null;
+  if (offline !== undefined && typeof offline !== "boolean") return null;
+  const chosen: Settings = {
+    ...(service !== undefined && {service: service as Service}),
+    ...(handle !== undefined && {handle: asHandle(handle as string)}),
+    ...(offline !== undefined && {offline: offline as boolean}),
+  };
   return {
     notes: clean,
     removed: removed as string[],

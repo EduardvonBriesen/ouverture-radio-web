@@ -10,3 +10,21 @@
   margin: 0 0 var(--line);
   color: var(--dim);
 }
+
+/* "You're online as ___ on the map.": the handle typed in the sentence, as
+   wide as it; "online" a key while there is one, "offline" pressed
+   (config/Account.tsx Live) */
+.live-field {
+  display: inline;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* to be typed in: in the keys' colour, as the notes' search */
+.live-field::placeholder {
+  color: var(--text);
+}
+
+.live-field:focus::placeholder {
+  color: var(--dim);
+}

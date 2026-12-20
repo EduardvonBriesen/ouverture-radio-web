@@ -20,9 +20,13 @@ export const SERVICES = ["apple", "spotify"] as const;
 export type Service = (typeof SERVICES)[number];
 
 /** The page's settings: the streaming service the songs noted open in (none
- * chosen yet, all). */
+ * chosen yet, all); the handle the others see this listener by on their
+ * maps ("" or none: unseen, lib/listeners.ts), and whether it is offline
+ * (not seen, the handle kept). */
 export interface Settings {
   service?: Service;
+  handle?: string;
+  offline?: boolean;
 }
 
 /** /api/state and the WebSocket: stations and notes are revisions, they

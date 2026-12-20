@@ -21,6 +21,14 @@ test("a note's own fields, cut to length; anything else refused", () => {
   expect(parse('{"notes": [], "removed": [], "played": [1]}')).toBeNull();
   expect(parse('{"notes": [], "removed": [], "favorites": {"FIP": 1}}')).toBeNull();
   expect(parse('{"notes": [], "removed": [], "settings": {"service": "tidal"}}')).toBeNull();
+  // the handle: one, its capitals kept, or "" (none); offline: true or false
+  expect(parse('{"notes": [], "removed": [], "settings": {"handle": "@Ana", "offline": true}}')?.settings).toEqual({
+    handle: "Ana",
+    offline: true,
+  });
+  expect(parse('{"notes": [], "removed": [], "settings": {"offline": "yes"}}')).toBeNull();
+  expect(parse('{"notes": [], "removed": [], "settings": {"handle": ""}}')?.settings).toEqual({handle: ""});
+  expect(parse('{"notes": [], "removed": [], "settings": {"handle": "a b"}}')).toBeNull();
   expect(parse("nope")).toBeNull();
   expect(parse("null")).toBeNull();
   expect(parse('{"notes": [{"id": 1, "time": "t"}], "removed": []}')).toBeNull();

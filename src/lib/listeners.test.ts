@@ -1,10 +1,22 @@
 import {expect, test} from "vite-plus/test";
 import {HERE_GONE_MS, MAX_SHOWN, asHandle, handleError, placed, shown, type Here} from "./listeners";
 
-const at = (id: string, handle: string, station: string, ms: number): Here => ({id, handle, station, at: ms});
+const at = (id: string, handle: string, station: string, ms: number, who = handle): Here => ({
+  id,
+  who,
+  handle,
+  station,
+  at: ms,
+});
 
-test("a handle: lower case, no @; short, plain characters, not a reserved word", () => {
-  expect(asHandle(" @Ana_1 ")).toBe("ana_1");
+test("a handle: no @, its capitals kept; short, plain characters, not a reserved word in any case", () => {
+  expect(asHandle(" @Ana_1 ")).toBe("Ana_1");
+  expect(handleError("Ana_1")).toBe("");
+  expect(handleError("Admin")).not.toBe("");
+  // each a sentence's end: "You cannot go as a b, use only letters, digits and _."
+  expect(handleError("a b")).toBe("use only letters, digits and _");
+  expect(handleError("a")).toBe("it's too short");
+  expect(handleError("x".repeat(21))).toBe("it's too long");
   expect(handleError("ana_1")).toBe("");
   expect(handleError("a")).not.toBe("");
   expect(handleError("ana b")).not.toBe("");
@@ -12,15 +24,19 @@ test("a handle: lower case, no @; short, plain characters, not a reserved word",
   expect(handleError("admin")).not.toBe("");
 });
 
-test("shown: not oneself, not the stale, each handle once on its device heard last, at most ten", () => {
+test("shown: not oneself, not the stale, each listener once on their device heard last, the same handle twice, at most ten", () => {
   const now = 1e9;
   const entries = [
     at("a1", "ana", "FIP", now - 1000),
     at("a2", "ana", "NTS 1", now - 10), // her phone, later
+    at("b1", "ana", "FM4", now - 20, "another"), // another ana
     at("me", "me", "FIP", now),
     at("old", "kofi", "FIP", now - HERE_GONE_MS - 1),
   ];
-  expect(shown(entries, "me", now)).toEqual([at("a2", "ana", "NTS 1", now - 10)]);
+  expect(shown(entries, "me", now)).toEqual([
+    at("a2", "ana", "NTS 1", now - 10),
+    at("b1", "ana", "FM4", now - 20, "another"),
+  ]);
   const many = Array.from({length: 15}, (_, i) => at(`d${i}`, `u${i}`, "FIP", now - i));
   const ten = shown(many, "me", now);
   expect(ten).toHaveLength(MAX_SHOWN);

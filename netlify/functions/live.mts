@@ -1,10 +1,11 @@
 // The live channel's token: a signed-in user's device (a browser, the Pi with
 // its login) gets an Ably token for the user's channel, where the devices say
-// what they play and take commands (src/api/live.ts).
+// what they play and take commands (src/api/live.ts); signed out (a guest's
+// browser with a handle), for the listeners' only: no channel of its own.
 //
 //   GET /api/live?device=<id>
-//   200 {"token", "expires" (ms), "channel": "account:<user id>"}
-//   401: not signed in; 400: no device; 503: no ABLY_API_KEY
+//   200 {"token", "expires" (ms), "channel": "account:<user id>" | "" (a guest)}
+//   400: no device; 503: no ABLY_API_KEY
 
 import {getUser} from "@netlify/identity";
 import {DEVICE, channelOf, tokenRequest} from "../live";
@@ -14,14 +15,13 @@ const ABLY = "https://main.realtime.ably.net";
 export default async (req: Request): Promise<Response> => {
   if (req.method !== "GET") return new Response("GET only", {status: 405});
   const user = await getUser();
-  if (!user) return new Response("not signed in", {status: 401});
   const device = new URL(req.url).searchParams.get("device") ?? "";
   if (!DEVICE.test(device)) return new Response("no device", {status: 400});
   const key = process.env.ABLY_API_KEY;
   if (!key?.includes(":")) return new Response("no ABLY_API_KEY", {status: 503});
 
-  const channel = channelOf(user.id);
-  const request = tokenRequest(key, channel, `${user.id}:${device}`);
+  const channel = user ? channelOf(user.id) : "";
+  const request = tokenRequest(key, channel, user ? `${user.id}:${device}` : `guest:${device}`);
   const response = await fetch(`${ABLY}/keys/${encodeURIComponent(request.keyName)}/requestToken`, {
     method: "POST",
     headers: {"Content-Type": "application/json"},

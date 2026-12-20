@@ -4,8 +4,9 @@
 
 import {afterEach, expect, test, vi} from "vite-plus/test";
 import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/preact";
-import {Account, Join} from "./Account";
+import {Account, HandleStart, Join, Live, askHandle} from "./Account";
 import {invite} from "../api/invite";
+import {listeners} from "../api/listeners";
 
 const login = vi.fn(async () => ({}));
 const acceptInvite = vi.fn(async () => ({}));
@@ -17,7 +18,17 @@ vi.mock("@netlify/identity", () => ({
   logout: async () => {},
 }));
 
-afterEach(cleanup);
+// the page's API and the account: their calls seen, nothing started
+const changeSettings = vi.fn(async (change: object) => change);
+const joinAsGuest = vi.fn();
+vi.mock("@api", () => ({changeSettings: (change: object) => changeSettings(change)}));
+vi.mock("../api/account", () => ({joinAsGuest: () => joinAsGuest()}));
+
+afterEach(() => {
+  cleanup();
+  Object.assign(listeners, {handle: "", offline: false});
+  vi.clearAllMocks();
+});
 
 test("wrong fields lit with their error, nothing sent; right, signed in", async () => {
   render(<Account />);
@@ -40,15 +51,8 @@ test("wrong fields lit with their error, nothing sent; right, signed in", async 
   await waitFor(() => expect(login).toHaveBeenCalledWith("me@example.com", "secret"));
 });
 
-test("invited: a handle no one has, a password of 8 characters at least typed the same twice; accepted, the handle claimed", async () => {
+test("invited: a handle, a password of 8 characters at least typed the same twice; the handle a setting, then accepted", async () => {
   invite.value = "the-token";
-  let taken = true;
-  const fetch = vi.fn(async (url: string, init?: RequestInit) =>
-    init?.method === "PUT"
-      ? Response.json({handle: "ana", hidden: false})
-      : Response.json({free: !taken && url === "api/handle?name=ana"}),
-  );
-  vi.stubGlobal("fetch", fetch);
   render(<Join />);
   const handle = screen.getByPlaceholderText("HANDLE");
   fireEvent.input(handle, {target: {value: "a b"}});
@@ -57,6 +61,7 @@ test("invited: a handle no one has, a password of 8 characters at least typed th
   fireEvent.input(password, {target: {value: "short"}});
   fireEvent.click(screen.getByText("JOIN"));
   await waitFor(() => expect(screen.getByText("8 characters at least")).toBeTruthy());
+  expect(screen.getByText("use only letters, digits and _")).toBeTruthy();
   expect(acceptInvite).not.toHaveBeenCalled();
 
   fireEvent.input(password, {target: {value: "long enough"}});
@@ -65,18 +70,56 @@ test("invited: a handle no one has, a password of 8 characters at least typed th
   await waitFor(() => expect(screen.getByText("not the same")).toBeTruthy());
   expect(acceptInvite).not.toHaveBeenCalled();
 
-  expect(screen.getByText("2 to 20 of a-z, 0-9 and _")).toBeTruthy();
-
   fireEvent.input(handle, {target: {value: "@Ana"}});
   fireEvent.input(confirm, {target: {value: "long enough"}});
   fireEvent.click(screen.getByText("JOIN"));
-  await waitFor(() => expect(screen.getByText("that handle is taken")).toBeTruthy());
-  expect(acceptInvite).not.toHaveBeenCalled();
-
-  taken = false;
-  fireEvent.click(screen.getByText("JOIN"));
   await waitFor(() => expect(acceptInvite).toHaveBeenCalledWith("the-token", "long enough"));
   await waitFor(() => expect(invite.value).toBeNull());
-  expect(fetch).toHaveBeenCalledWith("api/handle", {method: "PUT", body: '{"handle":"@Ana"}'});
-  vi.unstubAllGlobals();
+  expect(changeSettings).toHaveBeenCalledWith({handle: "Ana"}); // as typed; the account's when signed in (api/account.ts)
+});
+
+test("first here: SKIP, asked no more; a handle, a setting of this browser's, on the maps", async () => {
+  localStorage.clear();
+  expect(await askHandle()).toBe(true);
+  const skipped = vi.fn();
+  render(<HandleStart onDone={skipped} />);
+  fireEvent.click(screen.getByText("SKIP"));
+  expect(skipped).toHaveBeenCalled();
+  expect(changeSettings).not.toHaveBeenCalled();
+  expect(await askHandle()).toBe(false);
+  cleanup();
+
+  const done = vi.fn();
+  render(<HandleStart onDone={done} />);
+  fireEvent.input(screen.getByPlaceholderText("HANDLE"), {target: {value: "Ana"}});
+  fireEvent.click(screen.getByText("ENTER"));
+  await waitFor(() => expect(done).toHaveBeenCalled());
+  expect(changeSettings).toHaveBeenCalledWith({handle: "Ana"});
+  expect(joinAsGuest).toHaveBeenCalled();
+});
+
+test("online as: the handle kept once the typing stops, its capitals kept; wrong, not kept, said why", async () => {
+  render(<Live />);
+  const field = screen.getByLabelText("Your handle on the others' maps");
+  expect(field.closest("p")!.textContent).toBe("You should add a  to show on the map."); // none yet
+  fireEvent.input(field, {target: {value: "a b"}});
+  expect(field.closest("p")!.textContent).toBe("You cannot go as , use only letters, digits and _."); // the field's value is no text
+  fireEvent.input(field, {target: {value: "Ed"}});
+  expect(field.closest("p")!.textContent).toBe("You cannot go as ."); // "You cannot go as Ed."
+  fireEvent.input(field, {target: {value: "EdV"}});
+  expect(changeSettings).not.toHaveBeenCalled(); // still typing
+  expect(screen.getByLabelText("Your handle on the others' maps")).toBe(field); // the same field: typed on, not lost
+  await waitFor(() => expect(changeSettings).toHaveBeenCalledWith({handle: "EdV"}), {timeout: 2000});
+  expect(changeSettings).toHaveBeenCalledTimes(1); // "a b" and "Ed" (reserved): never
+  expect(joinAsGuest).toHaveBeenCalled();
+});
+
+test("online as: with a handle, a key; pressed, offline (the handle kept)", async () => {
+  listeners.handle = "EdV";
+  render(<Live />);
+  fireEvent.click(screen.getByText("online"));
+  expect(changeSettings).toHaveBeenCalledWith({offline: true});
+  listeners.offline = true; // the setting, back (browser.ts)
+  expect((await screen.findByText("offline")).closest("button")!.getAttribute("aria-pressed")).toBe("false");
+  expect(screen.queryByLabelText("Your handle on the others' maps")).toBeNull(); // "You're offline on the map."
 });
