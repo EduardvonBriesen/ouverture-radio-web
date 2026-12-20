@@ -31,8 +31,8 @@
     <link rel="preload" href="/dot5x7.woff" as="font" type="font/woff" crossorigin />
     <script>
       // Before the first paint, so that nothing moves or flashes when the app
-      // runs: the view from the address (#info, #notes, else the globe, the
-      // info on a wide screen: radio.ts, style.css), the text's
+      // runs: the view from the address (#info, #notes, #config, else the globe, the
+      // info on a wide screen: radio.ts, App.css), the text's
       // dot, the visible height and the display's height, as ui/layout.ts
       // (fitText, fitHeight) and display/matrix.ts (resize) set them later: keep in step.
       (() => {
@@ -49,9 +49,9 @@
           viewport.content += ", maximum-scale=1";
         }
         const view = location.hash.slice(1);
-        root.dataset.view = ["info", "notes"].includes(view)
+        root.dataset.view = ["info", "notes", "config"].includes(view)
           ? view
-          : matchMedia("(min-width: 1000px)").matches
+          : matchMedia("(min-width: 1000px)").matches // the wide screen: src/styles/media.css
             ? "info"
             : "globe";
         const dot = Math.max(1, Math.round(1.5 * dpr)) / dpr;
@@ -61,8 +61,8 @@
         root.style.setProperty("--display-h", `${17 * 2 * dot}px`); // a display dot: two text dots
       })();
     </script>
-    <script type="module" crossorigin src="/assets/index-CBsROHoy.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CeACv31U.css">
+    <script type="module" crossorigin src="/assets/index-DP_KroHS.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DFQVKyb7.css">
   </head>
   <body>
     <!-- the page: src/App.tsx, rendered here by src/main.tsx -->
