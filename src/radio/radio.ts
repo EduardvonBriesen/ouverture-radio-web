@@ -8,7 +8,6 @@ import {batch, effect} from "@preact/signals";
 import type {Explored} from "../globe/globe";
 import {notesChanged} from "../notes/notes";
 import {store} from "../lib/store";
-import {countPlayed} from "../lib/played";
 import {pad, withStation, withoutStation} from "../lib/text";
 import {maySound} from "../ui/sound";
 import type {Song, State, Station} from "../types";
@@ -77,11 +76,6 @@ let stations: Station[] | null = null; // the station list, fetched when the sta
 let stationsRev: string | null = null;
 let latest: State | null = null; // the last state from the Pi, maybe waiting for the stations
 let beo4Note: number | null = null; // the state's beo4note.n last seen
-
-// the Pi's page: the Pi's play time counted here (the browser build counts its
-// own audio, api/browser.ts). shortcut: each page open counts it, till the Pi counts its own
-if (import.meta.env.MODE === "pi")
-  countPlayed(() => (page.state?.playing && !page.pending ? stationOf(page.state.preset)?.name : undefined));
 
 // --- what the page shows -------------------------------------------------------------
 

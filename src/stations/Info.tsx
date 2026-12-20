@@ -40,7 +40,7 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
       <div class="panel-body" ref={body}>
         <p class="info-place">
           <span>{station ? [station.city, station.continent].filter(Boolean).join(" / ") : ""}</span>
-          <span>{station ? `${playTime(playedMs(station.name))}` : ""}</span>
+          <span>{station ? `${playTime(station.played ?? playedMs(station.name))}` : ""}</span>
         </p>
         <p class="info-text">{station?.description ?? ""}</p>
         <a class="info-link" target="_blank" rel="noopener" hidden={!website} href={website || "#"}>

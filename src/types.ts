@@ -10,6 +10,8 @@ export interface Station {
   website: string;
   description: string;
   favorite?: boolean;
+  /** the Pi's: ms played, counted there (the browser build's: lib/played.ts) */
+  played?: number;
 }
 
 /** The streaming services a song noted opens in. */
