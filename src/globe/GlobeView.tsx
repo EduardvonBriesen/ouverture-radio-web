@@ -1,6 +1,6 @@
 // The dot-matrix globe (globe.ts) on its canvas, on the display's grid of
 // dots (grid), with the station cities; told the station playing,
-// hovered, chosen. Hidden, and the page works on, without WebGL. Its ref:
+// hovered, chosen, and those others listen to. Hidden, and the page works on, without WebGL. Its ref:
 // artwork(preset), a station's lock screen picture.
 
 import "./GlobeView.css";
@@ -26,6 +26,8 @@ type Props = Omit<CanvasHTMLAttributes<HTMLCanvasElement>, "hidden" | "ref"> & {
   chosen: boolean;
   /** the station hovered or typed in the list, or null: turned to */
   hovered: number | null;
+  /** the stations others listen to: their cities' dots larger */
+  heard: number[];
   /** the display's dots, for the globe's on the same grid */
   grid: () => Grid | null;
   onExplore: (e: Explored | null, held: boolean) => void;
@@ -41,6 +43,7 @@ export function GlobeView({
   playing,
   chosen,
   hovered,
+  heard,
   grid,
   onExplore,
   onPoint,
@@ -94,6 +97,9 @@ export function GlobeView({
   useEffect(() => {
     globe?.hover(hovered);
   }, [globe, hovered]);
+  useEffect(() => {
+    globe?.setHeard(heard);
+  }, [globe, heard.join()]);
 
   useImperativeHandle(ref, () => ({artwork: preset => globe?.artwork(preset) ?? ""}), [globe]);
 

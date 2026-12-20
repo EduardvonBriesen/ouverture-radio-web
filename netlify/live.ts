@@ -3,6 +3,7 @@
 // the key never leaves the function.
 
 import {createHmac, randomBytes} from "node:crypto";
+import {LISTENERS} from "../src/lib/listeners";
 
 export const TTL_MS = 60 * 60 * 1000; // an hour: the page asks again before
 export const DEVICE = /^[\w-]{1,40}$/; // a device's id, as the page and the Pi make it
@@ -20,7 +21,8 @@ export interface TokenRequest {
   mac: string;
 }
 
-/** A token request for `channel` (publish and subscribe), as `clientId`, signed
+/** A token request for `channel` (publish and subscribe) and the listeners'
+ * (subscribe: only here.mts says who listens where), as `clientId`, signed
  * with the key ("keyName:secret") as Ably's token request spec says. */
 export function tokenRequest(
   key: string,
@@ -32,7 +34,7 @@ export function tokenRequest(
   const at = key.indexOf(":");
   const keyName = key.slice(0, at),
     secret = key.slice(at + 1);
-  const capability = JSON.stringify({[channel]: ["publish", "subscribe"]});
+  const capability = JSON.stringify({[channel]: ["publish", "subscribe"], [LISTENERS]: ["subscribe"]});
   const text = [keyName, TTL_MS, capability, clientId, timestamp, nonce].map(field => `${field}\n`).join("");
   const mac = createHmac("sha256", secret).update(text).digest("base64");
   return {keyName, ttl: TTL_MS, capability, clientId, timestamp, nonce, mac};

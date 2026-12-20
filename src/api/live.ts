@@ -7,10 +7,13 @@
 // (account.ts). The page controls one of them, `live.target`:
 // itself, or another, whose state it shows and whose keys it presses
 // (browser.ts). Listened to with the browser's EventSource (Ably's SSE),
-// sent with fetch: no SDK.
+// sent with fetch: no SDK. The listeners channel too: who listens where, for
+// the map (listeners.ts).
 
 import {store} from "../lib/store";
 import {load} from "../lib/stored";
+import {LISTENERS} from "../lib/listeners";
+import {receiveHere, startListeners, stopListeners} from "./listeners";
 import type {State} from "../types";
 
 const ABLY = "https://main.realtime.ably.net";
@@ -99,6 +102,7 @@ export function deviceName(ua = navigator.userAgent): string {
 
 /** A message from the channel: the devices kept, a command for this one run. */
 export function receive(m: Message, now = Date.now()) {
+  if ((m as {type?: string})?.type === "here") return receiveHere(m); // the listeners channel's
   if (!m || typeof m !== "object" || typeof m.from !== "string" || m.from === selfId()) return; // its own, back
   if (m.type === "device") {
     const device: Device = {id: m.from, name: String(m.name).slice(0, 60), state: m.state, at: now};
@@ -160,6 +164,7 @@ export async function startLive() {
     announce(true);
   }, BEAT_MS);
   setTimeout(follow, FOLLOW_MS);
+  void startListeners(selfId());
   // the device controlled not heard from soon after: this one
   setTimeout(() => {
     if (live.target !== SELF && !deviceOf(live.target)) setTarget(SELF);
@@ -171,6 +176,7 @@ export async function startLive() {
 export function stopLive() {
   if (!live.on) return;
   bye();
+  stopListeners();
   live.on = false;
   removeEventListener("pagehide", bye);
   stream?.close();
@@ -194,7 +200,7 @@ async function connect() {
     const got: {token: string; expires: number; channel: string} = await response.json();
     ({token, channel} = got);
     if (!live.on) return;
-    const at = `${ABLY}/sse?v=1.2&enveloped=false&channels=${encodeURIComponent(channel)}&accessToken=${encodeURIComponent(token)}`;
+    const at = `${ABLY}/sse?v=1.2&enveloped=false&channels=${encodeURIComponent(`${channel},${LISTENERS}`)}&accessToken=${encodeURIComponent(token)}`;
     stream = new EventSource(at);
     stream.onopen = () => {
       sent = "";

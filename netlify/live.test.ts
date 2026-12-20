@@ -2,12 +2,12 @@ import {createHmac} from "node:crypto";
 import {expect, test} from "vite-plus/test";
 import {DEVICE, TTL_MS, channelOf, tokenRequest} from "./live";
 
-test("a token request for the user's channel only, signed with the key's secret", () => {
+test("a token request for the user's channel, the listeners' to hear only, signed with the key's secret", () => {
   const request = tokenRequest("app.key:s3cret", channelOf("u1"), "u1:dev", 1700000000000, "n".repeat(32));
   expect(request).toMatchObject({
     keyName: "app.key",
     ttl: TTL_MS,
-    capability: '{"account:u1":["publish","subscribe"]}',
+    capability: '{"account:u1":["publish","subscribe"],"listeners":["subscribe"]}',
     clientId: "u1:dev",
     timestamp: 1700000000000,
   });

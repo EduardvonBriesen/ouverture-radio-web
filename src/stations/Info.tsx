@@ -1,9 +1,11 @@
 // The station's info, in the globe's place: the one typed, hovered or
-// pointed at, else the one playing; its place, its words, its Instagram, its website.
+// pointed at, else the one playing; its place, its words, its Instagram, its
+// website, and the others listening there (api/listeners.ts: signed in).
 
 import "./Info.css";
 import type {HTMLAttributes} from "preact";
 import {useEffect, useRef} from "preact/hooks";
+import {others} from "../api/listeners";
 import {playedMs} from "../lib/played";
 import {pad} from "../lib/text";
 import {page, preset, stationOf, typedPreset} from "../radio/radio";
@@ -27,6 +29,7 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
   const station = stationOf(typedPreset() ?? page.hoveredPreset ?? page.pointedPreset ?? preset());
   const website = station && /^https?:\/\//.test(station.website ?? "") ? station.website : "";
   const instagram = /^[\w.]{1,30}$/.test(station?.instagram ?? "") ? station!.instagram : ""; // a handle: letters, digits, _ and .
+  const here = station ? others().filter(o => o.station === station.name) : [];
   useEffect(() => {
     // another station: from its top
     body.current!.scrollTop = 0;
@@ -43,6 +46,7 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
           <span>{station ? [station.city, station.continent].filter(Boolean).join(" / ") : ""}</span>
           <span>{station ? `${playTime(station.played ?? playedMs(station.name))}` : ""}</span>
         </p>
+        {here.length > 0 && <p class="info-here">{`listening: ${here.map(o => `@${o.handle}`).join(" ")}`}</p>}
         <p class="info-text">{station?.description ?? ""}</p>
         {(instagram || website) && (
           <p class="info-links">

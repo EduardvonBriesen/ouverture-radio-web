@@ -16,6 +16,12 @@
   text-transform: lowercase;
 }
 
+/* the others listening there */
+.info-here {
+  color: var(--lcd);
+  overflow-wrap: anywhere;
+}
+
 .info-text:empty {
   display: none;
 }

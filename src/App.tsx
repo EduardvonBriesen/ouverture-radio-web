@@ -15,6 +15,7 @@ import {Devices, TITLE, controlledName} from "./config/Devices";
 import {Config} from "./config/Config";
 import {Join} from "./config/Account";
 import {invite} from "./api/invite";
+import {others} from "./api/listeners";
 import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
 import {RadioKeys} from "./radio/RadioKeys";
@@ -176,6 +177,7 @@ export function App() {
       playing={Boolean(page.state?.playing)}
       chosen={!noneChosen()}
       hovered={typedPreset() ?? page.hoveredPreset}
+      heard={(page.state?.stations ?? []).filter(s => others().some(o => o.station === s.name)).map(s => s.preset)}
       grid={() => display.current?.grid() ?? null}
       onExplore={exploreCity}
       onPoint={point}

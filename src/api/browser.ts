@@ -15,6 +15,7 @@ import {load, loadSettings, saveSettings} from "../lib/stored";
 import {keepUnsent, startAccount, sync, unsent, type Local} from "./account";
 import {SELF, announce, deviceOf, hooks, live, remote, sendTo, setTarget} from "./live";
 import {recordClip} from "./clip";
+import {playing} from "./listeners";
 import {countPlayed} from "../lib/played";
 import STATIONS from "./stations.json";
 
@@ -77,9 +78,10 @@ const setVolume = (level: number) => {
 setVolume(state.volume!);
 
 const listeners = new Set<(state: State) => void>();
-/** This browser's state changed: to the other devices, and shown. */
+/** This browser's state changed: to the other devices, the others' maps, and shown. */
 function changed() {
   announce();
+  playing(state.playing ? (byPreset(state.preset)?.name ?? "") : "");
   shown();
 }
 /** What the page shows: this browser's state, or the one's it controls (live.ts). */

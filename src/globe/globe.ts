@@ -8,6 +8,7 @@
 // blinking like a recording light (red, then the city's own dot). A city is
 // one whole dot, white (seen on the land, around the
 // station playing too); with no station the globe turns slowly. A city
+// where others listen (setHeard): a white dot as large as the red one. A city
 // pointed at or chosen: its station playing, else its favorite, else its first.
 //
 // The mouse over it points at a station city (the nearest within POINT_PX):
@@ -80,6 +81,7 @@ uniform vec2 uOffset;             // the grid's first line, device pixels: on th
 uniform mat3 uRotation;           // view -> world
 uniform sampler2D uLand;
 uniform vec3 uStations[${MAX_STATIONS}];
+uniform float uHeard[${MAX_STATIONS}];    // 1: others listen there (a 2x2 dot), else 0
 uniform int uCount, uSelected;
 uniform vec3 uLed, uLedOff, uRed;
 uniform vec3 uRedDot;             // its first cell (bottom left) x, y; its side in cells (1, 2), 0 not shown
@@ -107,7 +109,10 @@ void main() {
     if (i == uSelected) continue;                // the red dot instead
     vec3 s = uStations[i];                       // world -> view: uRotation transposed
     vec3 v = vec3(dot(uRotation[0], s), dot(uRotation[1], s), dot(uRotation[2], s));
-    if (v.z > 0.0 && floor((uCentre + v.xy * uRadius - uOffset) / uPitch) == cell)
+    vec2 at = (uCentre + v.xy * uRadius - uOffset) / uPitch;
+    float side = uHeard[i] > 0.5 ? 2.0 : 1.0;     // 2x2: the point nearest its middle, as the red dot's
+    vec2 d = cell - floor(at - (side - 1.0) / 2.0);
+    if (v.z > 0.0 && min(d.x, d.y) >= 0.0 && max(d.x, d.y) < side)
       color = bright;
   }
   vec2 play = cell - uPlayDot.xy, red = cell - uRedDot.xy;
@@ -171,6 +176,7 @@ type Uniform =
   | "uRotation"
   | "uLand"
   | "uStations"
+  | "uHeard"
   | "uCount"
   | "uSelected"
   | "uLed"
@@ -187,6 +193,7 @@ export class Globe {
   index: Map<number, number>;
   presets: number[][];
   favorites = new Set<number>(); // the favorites' presets
+  heard: number[] = []; // the presets others listen to
   signature: string;
   hovered: number | null;
   active: number | null;
@@ -361,6 +368,16 @@ export class Globe {
     this.stations.forEach((s, i) => flat.set(s.vector, i * 3));
     this.gl.uniform3fv(this.uniforms.uStations, flat);
     this.gl.uniform1i(this.uniforms.uCount, this.stations.length);
+    this.setHeard(this.heard); // the cities anew
+  }
+
+  /** The stations others listen to: their cities' dots larger. */
+  setHeard(presets: number[]) {
+    this.heard = presets;
+    if (!this.gl) return;
+    const flags = new Float32Array(MAX_STATIONS);
+    for (const p of presets) if (this.index.has(p)) flags[this.index.get(p)!] = 1;
+    this.gl.uniform1fv(this.uniforms.uHeard, flags);
   }
 
   /** The station playing (or tuning), or null. */
@@ -574,6 +591,7 @@ export class Globe {
       "uRotation",
       "uLand",
       "uStations",
+      "uHeard",
       "uCount",
       "uSelected",
       "uLed",

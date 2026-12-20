@@ -40,9 +40,18 @@ test("wrong fields lit with their error, nothing sent; right, signed in", async 
   await waitFor(() => expect(login).toHaveBeenCalledWith("me@example.com", "secret"));
 });
 
-test("invited: a password of 8 characters at least, typed the same twice, the invitation accepted with it", async () => {
+test("invited: a handle no one has, a password of 8 characters at least typed the same twice; accepted, the handle claimed", async () => {
   invite.value = "the-token";
+  let taken = true;
+  const fetch = vi.fn(async (url: string, init?: RequestInit) =>
+    init?.method === "PUT"
+      ? Response.json({handle: "ana", hidden: false})
+      : Response.json({free: !taken && url === "api/handle?name=ana"}),
+  );
+  vi.stubGlobal("fetch", fetch);
   render(<Join />);
+  const handle = screen.getByPlaceholderText("HANDLE");
+  fireEvent.input(handle, {target: {value: "a b"}});
   const password = screen.getByPlaceholderText("PASSWORD");
   const confirm = screen.getByPlaceholderText("CONFIRM PASSWORD");
   fireEvent.input(password, {target: {value: "short"}});
@@ -56,8 +65,18 @@ test("invited: a password of 8 characters at least, typed the same twice, the in
   await waitFor(() => expect(screen.getByText("not the same")).toBeTruthy());
   expect(acceptInvite).not.toHaveBeenCalled();
 
+  expect(screen.getByText("2 to 20 of a-z, 0-9 and _")).toBeTruthy();
+
+  fireEvent.input(handle, {target: {value: "@Ana"}});
   fireEvent.input(confirm, {target: {value: "long enough"}});
+  fireEvent.click(screen.getByText("JOIN"));
+  await waitFor(() => expect(screen.getByText("that handle is taken")).toBeTruthy());
+  expect(acceptInvite).not.toHaveBeenCalled();
+
+  taken = false;
   fireEvent.click(screen.getByText("JOIN"));
   await waitFor(() => expect(acceptInvite).toHaveBeenCalledWith("the-token", "long enough"));
   await waitFor(() => expect(invite.value).toBeNull());
+  expect(fetch).toHaveBeenCalledWith("api/handle", {method: "PUT", body: '{"handle":"@Ana"}'});
+  vi.unstubAllGlobals();
 });
