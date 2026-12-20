@@ -13,6 +13,7 @@ import type {CommandResult, Note, NotesChange, Settings, State, Station} from ".
 import {looksLikeSong} from "../lib/text";
 import {load, loadSettings, saveSettings} from "../lib/stored";
 import {keepUnsent, startAccount, sync, unsent, type Local} from "./account";
+import {SELF, announce, deviceOf, hooks, live, remote, sendTo, setTarget} from "./live";
 import {recordClip} from "./clip";
 import STATIONS from "./stations.json";
 
@@ -68,9 +69,43 @@ const setVolume = (level: number) => {
 setVolume(state.volume!);
 
 const listeners = new Set<(state: State) => void>();
+/** This browser's state changed: to the other devices, and shown. */
 function changed() {
-  const copy = {...state};
+  announce();
+  shown();
+}
+/** What the page shows: this browser's state, or the one's it controls (live.ts). */
+function shown() {
+  const other = remote();
+  const copy: State = other ? {...state, ...other.state, beo4note: null} : {...state};
   setTimeout(() => listeners.forEach(f => f(copy)));
+}
+
+// the live channel (live.ts): this browser as one of the user's devices
+const PLAYBACK = /^(play [1-9][0-9]?|next|prev|go|pause|mute|standby|volup|voldown)$/;
+Object.assign(hooks, {
+  share: () => {
+    const {source, preset, on, playing, airplay, title, muted, volume} = state;
+    return {source, preset, on, playing, airplay, title, muted, volume};
+  },
+  run: (cmd: string) => void command(cmd),
+  shown,
+  move,
+});
+
+/** Another device to control (or this one): what plays goes there, stopped where it was. */
+function move(to: string) {
+  const from = live.target;
+  if (to === from || (to !== SELF && !deviceOf(to))) return;
+  const was = from === SELF ? state : deviceOf(from)?.state;
+  setTarget(to);
+  if (was?.playing && was.preset) {
+    if (from === SELF) stop();
+    else sendTo(from, "pause");
+    if (to === SELF) tune(was.preset); // in the click's call: a gesture, so it may play
+    else sendTo(to, `play ${was.preset}`);
+  }
+  changed();
 }
 
 audio.addEventListener("playing", () => {
@@ -141,6 +176,17 @@ export function watchState(onState: (state: State) => void, _onLost: () => void)
 }
 
 export async function sendCommand(cmd: string): Promise<CommandResult> {
+  cmd = cmd.trim().toLowerCase();
+  const other = remote();
+  if (other && PLAYBACK.test(cmd)) {
+    sendTo(other.id, cmd); // its state comes back on the channel
+    return "sent";
+  }
+  return command(cmd);
+}
+
+/** A command run in this browser: its keys', or another device's (live.ts). */
+function command(cmd: string): CommandResult {
   cmd = cmd.trim().toLowerCase();
   const play = /^play ([1-9][0-9]?)$/.exec(cmd);
   const favorite = /^(un)?favorite ([1-9][0-9]?)$/.exec(cmd);

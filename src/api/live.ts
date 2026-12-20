@@ -1,0 +1,253 @@
+// The live channel (the browser build, signed in): every device of the user's,
+// browsers and the Ouverture's Pi, on one Ably channel (account:<user id>, its
+// token from netlify/functions/live.mts). Each says what it plays (device: on
+// start, on each change, every minute), answers a newcomer's hello, and acts on
+// the commands sent to it (cmd). The page controls one of them, `live.target`:
+// itself, or another, whose state it shows and whose keys it presses
+// (browser.ts). Listened to with the browser's EventSource (Ably's SSE),
+// sent with fetch: no SDK.
+
+import {store} from "../lib/store";
+import {load} from "../lib/stored";
+import type {State} from "../types";
+
+const ABLY = "https://main.realtime.ably.net";
+const ID_KEY = "radio-web-device";
+const TARGET_KEY = "radio-web-target";
+export const BEAT_MS = 60000; // a device says it is there this often
+export const GONE_MS = 90000; // silent this long: gone
+const RETRY_MS = 5000; // the stream lost: again after
+const RENEW_MS = 5 * 60000; // the token renewed this long before it ends
+
+/** What a device shows of itself: what the display and the keys need. */
+export type Shared = Pick<State, "source" | "preset" | "on" | "playing" | "airplay" | "title" | "muted" | "volume">;
+
+export interface Device {
+  id: string;
+  name: string;
+  state: Shared;
+  at: number; // last heard, ms
+}
+
+export type Message =
+  | {type: "device"; from: string; name: string; state: Shared}
+  | {type: "hello"; from: string}
+  | {type: "bye"; from: string}
+  | {type: "cmd"; from: string; to: string; cmd: string};
+
+/** "This device", as a target: this page plays itself. */
+export const SELF = "";
+
+let id = "";
+/** This browser's id on the channel, kept: the same device after a reload. Made
+ * when first needed (nothing at import: the Pi's page imports this too, on
+ * http, where crypto.randomUUID is not). */
+export function selfId() {
+  id ||= load<string>(ID_KEY, "");
+  if (!id) {
+    id = `b-${[...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, "0")).join("")}`;
+    localStorage.setItem(ID_KEY, JSON.stringify(id));
+  }
+  return id;
+}
+
+/** The other devices heard (not this one), and the one this page controls. */
+export const live = store({devices: [] as Device[], target: load<string>(TARGET_KEY, SELF), on: false});
+
+/** What browser.ts gives: this browser's state, a command run here, the page
+ * shown again (a device changed), the playback moved (Devices.tsx). */
+export const hooks = {
+  share: (): Shared | null => null,
+  run: (_cmd: string) => {},
+  shown: () => {},
+  move: (_to: string) => {},
+};
+
+export const deviceOf = (id: string) => live.devices.find(d => d.id === id);
+
+/** The device this page controls, when it is another one and it is there. */
+export const remote = () => (live.target !== SELF && deviceOf(live.target)) || null;
+
+export function setTarget(id: string) {
+  live.target = id;
+  localStorage.setItem(TARGET_KEY, JSON.stringify(id));
+}
+
+/** A device chosen in the config: the playback moves there (browser.ts). */
+export const choose = (id: string) => hooks.move(id);
+
+/** "Safari on Mac": what the other devices call this one. */
+export function deviceName(ua = navigator.userAgent): string {
+  const browser = /Edg\//.test(ua)
+    ? "Edge"
+    : /Firefox\//.test(ua)
+      ? "Firefox"
+      : /Chrome\//.test(ua)
+        ? "Chrome"
+        : /Safari\//.test(ua)
+          ? "Safari"
+          : "Browser";
+  const system = [
+    ["iPhone", /iPhone/],
+    ["iPad", /iPad/],
+    ["Android", /Android/],
+    ["Mac", /Mac OS/],
+    ["Windows", /Windows/],
+    ["Linux", /Linux/],
+  ].find(([, re]) => (re as RegExp).test(ua))?.[0];
+  return system ? `${browser} on ${system}` : browser;
+}
+
+/** A message from the channel: the devices kept, a command for this one run. */
+export function receive(m: Message, now = Date.now()) {
+  if (!m || typeof m !== "object" || typeof m.from !== "string" || m.from === selfId()) return; // its own, back
+  if (m.type === "device") {
+    const device: Device = {id: m.from, name: String(m.name).slice(0, 60), state: m.state, at: now};
+    live.devices = [...live.devices.filter(d => d.id !== m.from), device].sort((a, b) => a.name.localeCompare(b.name));
+    if (live.target === m.from) hooks.shown();
+  } else if (m.type === "hello") {
+    announce(true);
+  } else if (m.type === "bye") {
+    drop(d => d.id === m.from);
+  } else if (m.type === "cmd" && m.to === selfId() && typeof m.cmd === "string") {
+    hooks.run(m.cmd);
+  }
+}
+
+/** The devices silent too long, gone; the one controlled among them: this one again. */
+export function prune(now = Date.now()) {
+  drop(d => now - d.at > GONE_MS);
+}
+
+function drop(gone: (d: Device) => boolean) {
+  const left = live.devices.filter(d => !gone(d));
+  if (left.length === live.devices.length) return;
+  const lost = live.target !== SELF && !left.some(d => d.id === live.target);
+  live.devices = left;
+  if (lost) setTarget(SELF);
+  if (lost) hooks.shown();
+}
+
+// the connection: one at a time, signed in
+let channel = "",
+  token = "",
+  stream: EventSource | null = null,
+  renew = 0,
+  retry = 0,
+  beat = 0,
+  sent = "";
+
+/** Signed in: on the user's channel (account.ts). */
+export async function startLive() {
+  if (live.on) return;
+  live.on = true;
+  addEventListener("pagehide", bye);
+  beat = window.setInterval(() => {
+    prune();
+    announce(true);
+  }, BEAT_MS);
+  // the device controlled not heard from soon after: this one
+  setTimeout(() => {
+    if (live.target !== SELF && !deviceOf(live.target)) setTarget(SELF);
+  }, 10000);
+  await connect();
+}
+
+/** Signed out: off it, the devices forgotten, this one controlled. */
+export function stopLive() {
+  if (!live.on) return;
+  bye();
+  live.on = false;
+  removeEventListener("pagehide", bye);
+  stream?.close();
+  stream = null;
+  clearTimeout(renew);
+  clearTimeout(retry);
+  clearInterval(beat);
+  live.devices = [];
+  setTarget(SELF);
+  hooks.shown();
+}
+
+async function connect() {
+  stream?.close();
+  stream = null;
+  clearTimeout(renew);
+  if (!live.on) return;
+  try {
+    const response = await fetch(`api/live?device=${selfId()}`, {cache: "no-store"});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const got: {token: string; expires: number; channel: string} = await response.json();
+    ({token, channel} = got);
+    if (!live.on) return;
+    const at = `${ABLY}/sse?v=1.2&enveloped=false&channels=${encodeURIComponent(channel)}&accessToken=${encodeURIComponent(token)}`;
+    stream = new EventSource(at);
+    stream.onopen = () => {
+      sent = "";
+      void publish({type: "hello", from: selfId()});
+      announce(true);
+    };
+    stream.onmessage = event => {
+      try {
+        receive(unwrap(JSON.parse(event.data)));
+      } catch {
+        // not a message of ours
+      }
+    };
+    // lost, or the token ended: a new token, a new stream (EventSource would retry with the old one)
+    stream.onerror = () => again();
+    renew = window.setTimeout(connect, Math.max(RETRY_MS, got.expires - Date.now() - RENEW_MS));
+  } catch (error) {
+    console.warn("live:", error);
+    again();
+  }
+}
+
+function again() {
+  stream?.close();
+  stream = null;
+  clearTimeout(retry);
+  if (live.on) retry = window.setTimeout(connect, RETRY_MS);
+}
+
+/** Ably's message, with its envelope or without: what was published. */
+export function unwrap(data: unknown): Message {
+  const m = data as Record<string, unknown>;
+  if (m && typeof m === "object" && !("type" in m) && "data" in m)
+    return (typeof m.data === "string" ? JSON.parse(m.data) : m.data) as Message;
+  return data as Message;
+}
+
+async function publish(m: Message, keepalive = false) {
+  if (!token || !channel) return;
+  try {
+    const response = await fetch(`${ABLY}/channels/${encodeURIComponent(channel)}/messages`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", Authorization: `Bearer ${btoa(token)}`},
+      body: JSON.stringify({name: m.type, data: m}),
+      keepalive,
+    });
+    if (!response.ok) console.warn("live: HTTP", response.status);
+  } catch (error) {
+    console.warn("live:", error);
+  }
+}
+
+/** This browser's state to the others: when it changed, or `always` (the beat, a hello). */
+export function announce(always = false) {
+  const state = hooks.share();
+  if (!live.on || !state) return;
+  const now = JSON.stringify(state);
+  if (!always && now === sent) return;
+  sent = now;
+  void publish({type: "device", from: selfId(), name: deviceName(), state});
+}
+
+/** A command to another device. */
+export function sendTo(id: string, cmd: string) {
+  void publish({type: "cmd", from: selfId(), to: id, cmd});
+}
+
+function bye() {
+  void publish({type: "bye", from: selfId()}, true);
+}

@@ -7,6 +7,7 @@
 
 import {getUser, handleAuthCallback, onAuthChange, refreshSession} from "@netlify/identity";
 import {invite} from "./invite";
+import {startLive, stopLive} from "./live";
 import {combine, starred, type Changes, type Book} from "../lib/sync";
 import {load} from "../lib/stored";
 import type {Note, Settings} from "../types";
@@ -97,12 +98,13 @@ export async function sync() {
 async function signIn(user: unknown) {
   if (signedIn === !!user) return;
   signedIn = !!user;
-  if (!user) return;
+  if (!user) return stopLive(); // off the live channel too
   const {notes, favorites, settings} = local();
   for (const n of notes) unsent.notes.add(n.id);
   for (const name of favorites) unsent.starred[name] = true;
   Object.assign(unsent.settings, settings);
   keepUnsent();
+  void startLive(); // the user's other devices (live.ts)
   await sync();
 }
 
