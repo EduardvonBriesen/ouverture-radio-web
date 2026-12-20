@@ -3,7 +3,7 @@
 // name, set as the name was, the radio's after them: MAC/IPHONE/OUVERTURE/N.RADIO.
 // First this one (the device the page is on), the others after it by name:
 // an order that stays. Lit, the one the page controls; the others in the
-// head's dim, lit when pointed at as every key. Pressed, the
+// keys' colour (they can be pressed), lit when pointed at as every key. Pressed, the
 // playback moves there and the page controls it. Pointed at, the display's
 // corner says its name, or THIS BROWSER for the device the page is on.
 // Signed out: the radio's name, as on the Pi.

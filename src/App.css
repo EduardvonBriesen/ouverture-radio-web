@@ -44,9 +44,10 @@
 }
 
 /* the devices in the name's place (config/Devices.tsx): keys set as the
-   head's text, its dim, "/" between them as in the name; the one controlled lit */
+   head's text, "/" between them as in the name; the one controlled lit, the
+   others in the keys' colour (they can be pressed), not the head's dim */
 .head-device {
-  color: var(--dim);
+  color: var(--text);
 }
 
 .head-config {
