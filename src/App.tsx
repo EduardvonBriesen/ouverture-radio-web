@@ -5,12 +5,13 @@
 
 import "./App.css";
 import {watchState} from "@api";
+import {effect} from "@preact/signals";
 import {useEffect, useRef, useState} from "preact/hooks";
 import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
 import type {Explored} from "./globe/globe";
 import {NoteList} from "./notes/NoteList";
-import {Devices, TITLE} from "./config/Devices";
+import {Devices, TITLE, controlledName} from "./config/Devices";
 import {Config} from "./config/Config";
 import {onKeydown} from "./radio/keyboard";
 import {useMediaSession} from "./radio/mediaSession";
@@ -60,6 +61,8 @@ const RULE = "-".repeat(120); // cut to the page's width (App.css)
 const ASK_POWER = import.meta.env.MODE !== "pi" && !maySound();
 // signed in, the devices in the head (the browser build's; the Pi's page is the Pi's)
 const DEVICES = import.meta.env.MODE !== "pi";
+// the device the page plays on, on the idle display too (MAC/N.RADIO)
+if (DEVICES) effect(() => void (page.device = controlledName()));
 
 // the mouse on the globe points at a station: shown as hovered (lit in the
 // list, brought into view there, in the info); the globe turns on. Played

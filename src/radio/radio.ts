@@ -69,6 +69,7 @@ export const page = store({
     CONTINENTS.find(([, label]) => label.toLowerCase() === (params.get("continent") ?? "").toLowerCase())?.[0] ?? "",
   favoritesOnly: params.has("fav"),
   message: "",
+  device: "OUVERTURE", // the device the page plays on, by name, before /N.RADIO on the idle display (config/Devices.tsx; the Pi's: the Ouverture)
 });
 
 let stations: Station[] | null = null; // the station list, fetched when the state's "stations" changes
@@ -150,7 +151,9 @@ export function describe(): {line1: string; line2: string; corner: string; title
   } else {
     // idle: a station hovered (list, globe) by name
     const hovered = stationOf(page.hoveredPreset ?? page.pointedPreset);
-    [line1, line2] = hovered ? [`${pad(hovered.preset)} ${hovered.name}`, hovered.city] : ["OUVERTURE/N.RADIO", ""];
+    [line1, line2] = hovered
+      ? [`${pad(hovered.preset)} ${hovered.name}`, hovered.city]
+      : [`${page.device}/N.RADIO`, ""];
   }
   if (state.muted) line2 = "MUTE";
   if (page.flash) line2 = page.flash.text;
