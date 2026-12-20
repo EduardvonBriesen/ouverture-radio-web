@@ -59,7 +59,7 @@ test("invited: a handle, a password of 8 characters at least typed the same twic
   fireEvent.input(password, {target: {value: "short"}});
   fireEvent.click(screen.getByText("JOIN"));
   await waitFor(() => expect(screen.getByText("8 characters at least")).toBeTruthy());
-  expect(screen.getByText("use only letters, digits and _")).toBeTruthy();
+  expect(screen.getByText("a name can only have letters, digits and _")).toBeTruthy();
   expect(acceptInvite).not.toHaveBeenCalled();
 
   fireEvent.input(password, {target: {value: "long enough"}});
@@ -76,12 +76,12 @@ test("invited: a handle, a password of 8 characters at least typed the same twic
   expect(changeSettings).toHaveBeenCalledWith({handle: "Ana"}); // as typed; the account's when signed in (api/account.ts)
 });
 
-test("first here: SKIP, asked no more; a handle, a setting of this browser's, on the maps", async () => {
+test("first here: anonymous, asked no more; a handle, a setting of this browser's, on the maps", async () => {
   localStorage.clear();
   expect(await askHandle()).toBe(true);
   const skipped = vi.fn();
   render(<HandleStart onDone={skipped} />);
-  fireEvent.click(screen.getByText("SKIP"));
+  fireEvent.click(screen.getByText("anonymous"));
   expect(skipped).toHaveBeenCalled();
   expect(changeSettings).not.toHaveBeenCalled();
   expect(await askHandle()).toBe(false);
@@ -89,8 +89,13 @@ test("first here: SKIP, asked no more; a handle, a setting of this browser's, on
 
   const done = vi.fn();
   render(<HandleStart onDone={done} />);
-  fireEvent.input(screen.getByPlaceholderText("HANDLE"), {target: {value: "Ana"}});
-  fireEvent.click(screen.getByText("ENTER"));
+  const field = screen.getByLabelText("Your handle on the others' maps"); // the config's sentence
+  expect(field.closest("p")!.textContent).toBe("Set your  or stay anonymous."); // its keys in it
+  fireEvent.input(field, {target: {value: "a b"}});
+  expect(field.closest("p")!.textContent).toBe("Hi there , sorry but a name can only have letters, digits and _.");
+  fireEvent.input(field, {target: {value: "Ana"}});
+  expect(field.closest("p")!.textContent).toBe("Hi there , let's start.");
+  fireEvent.click(screen.getByText("start")); // kept by start, not the pause
   await waitFor(() => expect(done).toHaveBeenCalled());
   expect(changeSettings).toHaveBeenCalledWith({handle: "Ana"});
   expect(joinAsGuest).toHaveBeenCalled();
@@ -101,7 +106,7 @@ test("online as: the handle kept once the typing stops, its capitals kept; wrong
   const field = screen.getByLabelText("Your handle on the others' maps");
   expect(field.closest("p")!.textContent).toBe("You should add a  to show on the map."); // none yet
   fireEvent.input(field, {target: {value: "a b"}});
-  expect(field.closest("p")!.textContent).toBe("You cannot go as , use only letters, digits and _."); // the field's value is no text
+  expect(field.closest("p")!.textContent).toBe("You cannot go as , a name can only have letters, digits and _."); // the field's value is no text
   fireEvent.input(field, {target: {value: "Ed"}});
   expect(field.closest("p")!.textContent).toBe("You cannot go as ."); // "You cannot go as Ed."
   fireEvent.input(field, {target: {value: "EdV"}});

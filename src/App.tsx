@@ -47,8 +47,7 @@ import {Caret} from "./ui/Caret";
 import {GridCursor} from "./ui/GridCursor";
 import {useEvent} from "./ui/events";
 import {hint} from "./ui/hint";
-import {blip, click, haptic, maySound, useHoverSound} from "./ui/sound";
-import {StartScreen} from "./ui/StartScreen";
+import {blip, click, haptic, useHoverSound} from "./ui/sound";
 import {Key} from "./ui/Key";
 import {Tabs} from "./ui/Tabs";
 import {followMiddle, gridDot, onPixels, scrollOnDots} from "./ui/layout";
@@ -60,8 +59,6 @@ const SCROLLED = ".stations, .panel-body"; // their content moved by --scroll-of
 const TABS = VIEWS.filter(id => id !== "config").map(id => ({id, text: id.toUpperCase()}));
 const WIDE_TABS = TABS.filter(tab => tab.id !== "globe"); // the globe beside the page
 const RULE = "-".repeat(120); // cut to the page's width (App.css)
-// the browser build plays in the page: POWER first where the browser would not let it sound
-const ASK_POWER = import.meta.env.MODE !== "pi" && !maySound();
 // signed in, the devices in the head (the browser build's; the Pi's page is the Pi's)
 const DEVICES = import.meta.env.MODE !== "pi";
 // the device the page plays on, on the idle display too (MAC/N.RADIO)
@@ -105,8 +102,7 @@ export function App() {
   const head = useRef<HTMLElement>(null);
   const rec = useRef<HTMLSpanElement>(null);
   const pageEl = useRef<HTMLElement>(null);
-  const [powered, setPowered] = useState(!ASK_POWER);
-  // first here, signed out: a handle asked for, in POWER's place (its POWER powers on too)
+  // first here, signed out: a handle asked for, on a page of its own
   const [askingHandle, setAskingHandle] = useState(false);
   useEffect(() => {
     if (DEVICES) void askHandle().then(setAskingHandle);
@@ -205,19 +201,10 @@ export function App() {
     <>
       <Caret />
       <GridCursor grid={() => display.current?.grid() ?? null} />
-      {askingHandle ? (
-        <HandleStart
-          onDone={() => {
-            setAskingHandle(false);
-            setPowered(true);
-          }}
-        />
-      ) : (
-        !powered && <StartScreen onStart={() => setPowered(true)} />
-      )}
-      {/* invited: a password, on a page of its own over POWER's (its click powers on too) */}
+      {askingHandle && <HandleStart onDone={() => setAskingHandle(false)} />}
+      {/* invited: a password, on a page of its own */}
       {DEVICES && invite.value && <Join />}
-      <main class="page" inert={!powered || askingHandle} ref={pageEl}>
+      <main class="page" inert={askingHandle} ref={pageEl}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
           <span class="head-title">

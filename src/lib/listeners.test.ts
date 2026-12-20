@@ -12,11 +12,11 @@ const at = (id: string, handle: string, station: string, ms: number, who = handl
 test("a handle: no @, its capitals kept; short, plain characters, not a reserved word in any case", () => {
   expect(asHandle(" @Ana_1 ")).toBe("Ana_1");
   expect(handleError("Ana_1")).toBe("");
-  expect(handleError("Admin")).not.toBe("");
-  // each a sentence's end: "You cannot go as a b, use only letters, digits and _."
-  expect(handleError("a b")).toBe("use only letters, digits and _");
-  expect(handleError("a")).toBe("it's too short");
-  expect(handleError("x".repeat(21))).toBe("it's too long");
+  expect(handleError("Admin")).toBe("that name is taken");
+  // each a sentence's end: "Hi there a b, sorry but a name can only have letters, digits and _."
+  expect(handleError("a b")).toBe("a name can only have letters, digits and _");
+  expect(handleError("a")).toBe("that name is too short");
+  expect(handleError("x".repeat(21))).toBe("that name is too long");
   expect(handleError("ana_1")).toBe("");
   expect(handleError("a")).not.toBe("");
   expect(handleError("ana b")).not.toBe("");

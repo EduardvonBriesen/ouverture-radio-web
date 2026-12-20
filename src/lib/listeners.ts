@@ -25,14 +25,14 @@ export interface Here {
 /** A handle as typed, made one: no @ before it, its capitals kept. */
 export const asHandle = (typed: string) => typed.trim().replace(/^@/, "");
 
-export const RESERVED_HANDLE = "not that one";
+export const RESERVED_HANDLE = "that name is taken";
 
-/** What is wrong with a handle, or "": a sentence's end ("You cannot go as
- * a b, use only letters, digits and _."). */
+/** What is wrong with a handle, or "": a sentence's end ("Hi there a, sorry
+ * but that name is too short."). */
 export function handleError(handle: string) {
-  if (!/^\w*$/.test(handle)) return "use only letters, digits and _"; // \w: A-Z, a-z, 0-9, _ (no u flag)
-  if (handle.length < 2) return "it's too short";
-  if (handle.length > 20) return "it's too long";
+  if (!/^\w*$/.test(handle)) return "a name can only have letters, digits and _"; // \w: A-Z, a-z, 0-9, _ (no u flag)
+  if (handle.length < 2) return "that name is too short";
+  if (handle.length > 20) return "that name is too long";
   if (RESERVED.has(handle.toLowerCase())) return RESERVED_HANDLE;
   return "";
 }

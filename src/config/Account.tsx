@@ -7,12 +7,12 @@
 // The handle the others see on their maps (a setting, anyone's, the same as
 // another's if they like: api/listeners.ts), signed in or out (then kept in
 // this browser only): a sentence of the config's (Live). First here, signed
-// out: a page of its own asking for it, or SKIP (HandleStart).
+// out: a page of its own asking for it, or anonymous (HandleStart).
 // The fields checked (TanStack Form, Zod) when sent, then as typed: a field
 // wrong lit red, what is wrong at its right (in a sentence: at its end).
 
 import "./Account.css";
-import "../ui/StartScreen.css"; // Join: a page of its own, as POWER's
+import "../ui/StartScreen.css"; // Join, HandleStart: a page of its own
 import {useEffect, useState} from "preact/hooks";
 import type {InputHTMLAttributes} from "preact";
 import {acceptInvite, getUser, login, logout, onAuthChange, type User} from "@netlify/identity";
@@ -198,20 +198,21 @@ const TYPED_MS = 800; // typing stopped this long: the handle kept
  * unseen). With a handle, "online" a key, lit; pressed,
  * "offline" (unseen, the handle kept, the "as ___" gone: "You're offline on
  * the map."), and pressed again, online. */
-export function Live() {
+export function Live({onDone}: {onDone?: () => void}) {
   const [typed, setTyped] = useState(listeners.handle);
   useEffect(() => setTyped(listeners.handle), [listeners.handle]); // another device's, signed in
   const typedHandle = asHandle(typed);
   const wrong = typedHandle ? handleError(typedHandle) : "";
   const cannot = wrong && !listeners.offline; // offline, no error said
   useEffect(() => {
-    if (wrong || typedHandle === listeners.handle) return;
-    const kept = setTimeout(() => {
-      void changeSettings({handle: typedHandle});
-      joinAsGuest(); // signed out, the first: on the maps now
-    }, TYPED_MS);
+    if (onDone || wrong || typedHandle === listeners.handle) return; // first here: kept by start
+    const kept = setTimeout(keep, TYPED_MS);
     return () => clearTimeout(kept);
   }, [typedHandle, wrong]);
+  function keep() {
+    void changeSettings({handle: typedHandle});
+    joinAsGuest(); // signed out, the first: on the maps now
+  }
   // the handle typed in the sentence: not while offline with one (nothing to type)
   const field = !(listeners.handle && listeners.offline) && (
     <input
@@ -232,7 +233,7 @@ export function Live() {
   );
   // the field in one place, the words around it changing (each as long before
   // it, 17 characters: the name where it was): typed on, not lost
-  return (
+  const sentence = (
     <p class="config-line">
       {cannot ? (
         "You cannot go as "
@@ -240,7 +241,7 @@ export function Live() {
         "You should add a "
       ) : (
         <>
-          Youre{" "}
+          You are{" "}
           <Key
             text={listeners.offline ? "offline" : "online"}
             aria-pressed={!listeners.offline}
@@ -253,18 +254,68 @@ export function Live() {
         {field}
         {cannot && (wrong === RESERVED_HANDLE ? "." : ",")}
       </span>
-      {cannot
-        ? // a word kept for no one: no why ("You cannot go as ed.")
-          wrong !== RESERVED_HANDLE && (
+      {cannot ? (
+        <>
+          {/* a word kept for no one: no why ("You cannot go as ed.") */}
+          {wrong !== RESERVED_HANDLE && (
             <>
               {" "}
               <span id="live-handle-error">{wrong}</span>.
             </>
-          )
-        : !listeners.handle
-          ? " to show on the map."
-          : " on the map."}
+          )}
+        </>
+      ) : !listeners.handle ? (
+        " to show on the map."
+      ) : (
+        ", listeners can see you on the map."
+      )}
     </p>
+  );
+  if (!onDone) return sentence;
+  // first here (HandleStart), a sentence of its own, the field where it was
+  // ("Set your " and "Hi there ", 9 characters): "start" keeps what is typed
+  return (
+    <form
+      class="account"
+      noValidate
+      onSubmit={e => {
+        e.preventDefault();
+        if (wrong) return;
+        if (typedHandle) keep();
+        onDone();
+      }}
+    >
+      <p class="config-line">
+        {typedHandle ? "Hi there " : "Set your "}
+        <span class="keep">
+          {field}
+          {typedHandle ? "," : ""}
+        </span>{" "}
+        {!typedHandle ? (
+          <>
+            or stay{" "}
+            <span class="keep">
+              <Key text="anonymous" onClick={onDone} />.
+            </span>
+          </>
+        ) : wrong ? (
+          <>
+            sorry but{" "}
+            <span class="account-error" id="live-handle-error">
+              {wrong}
+            </span>
+            .
+          </>
+        ) : (
+          <>
+            let's{" "}
+            <span class="keep">
+              <Key type="submit" text="start" />.
+            </span>
+          </>
+        )}
+      </p>
+    </form>
   );
 }
 
@@ -274,58 +325,27 @@ const ASKED_KEY = "radio-web-handle-asked";
 export const askHandle = async () =>
   !load(ASKED_KEY, false) && !loadSettings().handle && !invite.value && !(await getUser().catch(() => null));
 
-/** First here, signed out: a page of its own as JOIN's (Join), a handle to
- * be seen by on the others' maps (kept in this browser), ENTER; or SKIP:
+/** First here, signed out: a page of its own as JOIN's (Join), the config's
+ * sentence (Live) for a handle to be seen by on the others' maps (kept in
+ * this browser): "Set your ___ or stay anonymous.", typed "Hi there ___,
+ * let's start." (wrong: "Hi there ___, sorry but what is wrong."); anonymous:
  * unseen, seeing none (a handle can be chosen in the config later). Asked once. */
 export function HandleStart({onDone}: {onDone: () => void}) {
-  const done = () => {
-    localStorage.setItem(ASKED_KEY, "true");
-    onDone();
-  };
-  const form = useForm({
-    defaultValues: {handle: ""},
-    validationLogic: revalidateLogic(),
-    validators: {onDynamic: z.object({handle: handle()})},
-    onSubmit: async ({value}) => {
-      await changeSettings({handle: asHandle(value.handle)});
-      joinAsGuest();
-      done();
-    },
-  });
-  useEffect(() => document.getElementById("account-handle")?.focus(), []);
+  useEffect(() => document.getElementById("live-handle")?.focus(), []);
   return (
     <div class="start join">
-      <form
-        class="account"
-        noValidate
-        onSubmit={e => {
-          e.preventDefault();
-          void form.handleSubmit();
+      <Live
+        onDone={() => {
+          localStorage.setItem(ASKED_KEY, "true");
+          onDone();
         }}
-      >
-        <form.Field name="handle">
-          {field => (
-            <Field
-              field={field}
-              type="text"
-              placeholder="HANDLE"
-              autocomplete="username"
-              autocapitalize="off"
-              spellcheck={false}
-            />
-          )}
-        </form.Field>
-        <span>
-          <Key type="submit" text="ENTER" />
-          <Key text="SKIP" onClick={done} />
-        </span>
-      </form>
+      />
     </div>
   );
 }
 
-/** Invited (the invitation's link: api/account.ts): a page of its own, over
- * the rest as POWER's (ui/StartScreen.tsx), a handle and a password for the
+/** Invited (the invitation's link: api/account.ts): a page of its own over
+ * the rest (ui/StartScreen.css), a handle and a password for the
  * account and JOIN; accepted, signed in (onAuthChange: the handle, a setting
  * of this browser's, the account's then) and gone. App.tsx shows it. */
 export function Join() {

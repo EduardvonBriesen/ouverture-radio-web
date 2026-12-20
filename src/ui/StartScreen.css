@@ -1,4 +1,4 @@
-/* POWER alone, in the middle, over the page */
+/* a page of its own, its content in the middle, over the page (config/Account.tsx) */
 .start {
   position: fixed;
   inset: 0;
