@@ -3,7 +3,7 @@
 // there, else its favorite, else its first. (The globe itself needs WebGL.)
 
 import {expect, test} from "vite-plus/test";
-import {Globe} from "./globe";
+import {Globe, clockYaw} from "./globe";
 
 const city = (active: number | null, favorites: number[]) =>
   Globe.prototype.cityPreset.call(
@@ -51,4 +51,20 @@ test("let go: the station explored chosen only once held steady LOCK_MS (1 s), n
   expect(globe.releasedPreset(2000)).toBe(3);
   globe.explored = -1; // none near
   expect(globe.releasedPreset(5000)).toBeNull();
+});
+
+test("turning slowly round: two globes, turned apart, in step with the clock again", () => {
+  const globe = (yaw: number, tilt: number) => Object.assign(Object.create(Globe.prototype) as Globe, {yaw, tilt});
+  const a = globe(0, 0),
+    b = globe(3, 1);
+  let now = 1_700_000_000_000;
+  for (let i = 0; i < 60 * 20; i++) {
+    now += 1000 / 60;
+    a.turn(1 / 60, -1, now);
+    b.turn(1 / 60, -1, now);
+  }
+  const off = (x: number, y: number) => Math.abs(Math.atan2(Math.sin(x - y), Math.cos(x - y)));
+  expect(off(a.yaw, clockYaw(now))).toBeLessThan(0.001);
+  expect(off(b.yaw, clockYaw(now))).toBeLessThan(0.001);
+  expect(Math.abs(a.tilt - b.tilt)).toBeLessThan(0.001);
 });

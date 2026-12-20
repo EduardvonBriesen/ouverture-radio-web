@@ -32,8 +32,13 @@
 // as a canvas is moved about: the land follows the fingers (and the
 // trackpad's own momentum after them). When the swiping stops it turns on
 // from there as before, easing into it: slowly round over EASE_IN_MS, back
-// to the station over SWIPE_RETURN_MS (very slowly at first: time to look around). Turning slowly round it keeps the tilt
-// it has (swiped to, or a station's): it spins about its own axis. A pinch (ctrlKey) is left to the browser.
+// to the station over SWIPE_RETURN_MS (very slowly at first: time to look around). A pinch (ctrlKey) is left to the browser.
+//
+// Turning slowly round, every globe shows the same side at the same moment:
+// its angle the clock's (clockYaw: SPIN a second since 1970), its tilt the
+// one it starts with; after a station or a hand, it eases back into them
+// (CATCH_UP). So the user's devices' globes, and the screens side by side,
+// turn together, with nothing sent between them.
 //
 // Land: Natural Earth 110m, 360x180, one bit per degree (land.bin, made by
 // tools/make-globe-assets.py).
@@ -49,6 +54,7 @@ const PHONE_SIZE = 0.45; // a phone's radius, of the canvas's width (the list's)
 const REST_PITCH = 25; // degrees of tilt at the start (kept after: see turn)
 const SPIN = 0.12; // radians a second when no station is shown
 const TURN = 0.02; // left of the way to a station after a second
+const CATCH_UP = 0.5; // left of the way back to the clock's angle and tilt after a second
 const REC_PERIOD = 2,
   REC_ON = 0.5; // seconds, and the part of it red: the head's (App.css), on the same clock
 const DRAG_TURN = 1; // radians a finger turns it per radius dragged: the land in the middle under it, 1:1 (as a swipe)
@@ -123,6 +129,9 @@ const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** View -> world, column-major: Ry(yaw) * Rx(-tilt); a city faces us at
  * yaw = its longitude, tilt = its latitude. */
+/** The idle globe's angle at a time (ms since 1970): the same on every device. */
+export const clockYaw = (ms: number) => ((ms / 1000) * SPIN) % (2 * Math.PI);
+
 export function rotationFor(yaw: number, tilt: number): number[] {
   const cy = Math.cos(yaw),
     sy = Math.sin(yaw);
@@ -245,7 +254,7 @@ export class Globe {
     this.playing = false;
     this.chosen = false;
     this.explorePx = EXPLORE_PX; // for this hold: as chosen when it began
-    this.yaw = radians(10);
+    this.yaw = clockYaw(Date.now()); // in step with the others from the start
     this.tilt = radians(REST_PITCH);
     this.last = performance.now();
     this.land = null; // Uint8Array, LAND_W x LAND_H, 255 for land
@@ -642,8 +651,9 @@ export class Globe {
     return this.land[y * LAND_W + x] > 127;
   }
 
-  /** Turn towards the selected station, or slowly round. */
-  turn(dt: number, selected: number) {
+  /** Turn towards the selected station, or slowly round, in step with the
+   * clock (`now`: ms since 1970). */
+  turn(dt: number, selected: number, now = Date.now()) {
     if (selected >= 0) {
       const target = this.stations[selected];
       const ease = 1 - Math.pow(TURN, dt);
@@ -651,7 +661,12 @@ export class Globe {
       this.yaw += dYaw * ease; // the short way round
       this.tilt += (target.lat - this.aimTilt - this.tilt) * ease; // the city on the aim, not the globe's centre
     } else {
-      this.yaw += dt * SPIN; // about its axis, at the tilt it has
+      // about its axis, catching up with the clock's angle and the resting tilt, the short way round
+      const ease = 1 - Math.pow(CATCH_UP, dt);
+      this.yaw += dt * SPIN;
+      const behind = clockYaw(now) - this.yaw;
+      this.yaw += Math.atan2(Math.sin(behind), Math.cos(behind)) * ease;
+      this.tilt += (radians(REST_PITCH) - this.tilt) * ease;
     }
   }
 
