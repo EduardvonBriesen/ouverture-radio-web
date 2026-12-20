@@ -44,7 +44,7 @@
 }
 
 /* the devices in the name's place (config/Devices.tsx): keys set as the
-   head's text, its dim, "/" between them as in the name; the one playing lit */
+   head's text, its dim, "/" between them as in the name; the one controlled lit */
 .head-device {
   color: var(--dim);
 }
