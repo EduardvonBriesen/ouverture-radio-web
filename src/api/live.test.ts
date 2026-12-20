@@ -3,7 +3,20 @@
 // it is for, the silent dropped (the one controlled: this one again).
 
 import {beforeEach, expect, test, vi} from "vite-plus/test";
-import {GONE_MS, SELF, deviceName, hooks, live, prune, receive, selfId, setTarget, unwrap, type Shared} from "./live";
+import {
+  GONE_MS,
+  SELF,
+  deviceName,
+  follow,
+  hooks,
+  live,
+  prune,
+  receive,
+  selfId,
+  setTarget,
+  unwrap,
+  type Shared,
+} from "./live";
 
 const state: Shared = {source: "SAT", preset: 7, on: true, playing: true, airplay: false, title: "", muted: false};
 
@@ -44,6 +57,35 @@ test("another device changed the account: fetched again", () => {
   hooks.notes = vi.fn();
   receive({type: "notes", from: "pi"});
   expect(hooks.notes).toHaveBeenCalledTimes(1);
+});
+
+test("just joined, not playing here: the one device playing followed; two playing, or playing here: not", () => {
+  const idle = {...state, playing: false};
+  hooks.share = () => idle;
+  receive({type: "device", from: "pi", name: "Ouverture", state});
+  receive({type: "device", from: "phone", name: "iPhone", state: idle});
+  follow();
+  expect(live.target).toBe("pi");
+  expect(hooks.shown).toHaveBeenCalled();
+
+  setTarget(SELF);
+  receive({type: "device", from: "phone", name: "iPhone", state});
+  follow();
+  expect(live.target).toBe(SELF); // two playing: chosen by hand
+
+  receive({type: "device", from: "phone", name: "iPhone", state: idle});
+  hooks.share = () => state;
+  follow();
+  expect(live.target).toBe(SELF); // playing here: stays
+});
+
+test("a device chosen before and there: kept, not followed away from", () => {
+  hooks.share = () => ({...state, playing: false});
+  receive({type: "device", from: "pi", name: "Ouverture", state});
+  receive({type: "device", from: "phone", name: "iPhone", state: {...state, playing: false}});
+  setTarget("phone");
+  follow();
+  expect(live.target).toBe("phone");
 });
 
 test("a bye: gone at once", () => {

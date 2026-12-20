@@ -20,6 +20,7 @@ export const BEAT_MS = 60000; // a device says it is there this often
 export const GONE_MS = 90000; // silent this long: gone
 const RETRY_MS = 5000; // the stream lost: again after
 const RENEW_MS = 5 * 60000; // the token renewed this long before it ends
+export const FOLLOW_MS = 2000; // after joining: the others' answers to the hello in, the one playing followed
 
 /** What a device shows of itself: what the display and the keys need. */
 export type Shared = Pick<State, "source" | "preset" | "on" | "playing" | "airplay" | "title" | "muted" | "volume">;
@@ -114,6 +115,18 @@ export function receive(m: Message, now = Date.now()) {
   }
 }
 
+/** Just joined, this browser not playing, controlling itself (or one not
+ * there): the one device playing, if there is just one, is the one the page
+ * controls, as walking into the room where the radio plays. Two or more
+ * playing: this one still, to choose. */
+export function follow() {
+  if (hooks.share()?.playing || (live.target !== SELF && deviceOf(live.target))) return;
+  const playing = live.devices.filter(d => d.state.playing);
+  if (playing.length !== 1) return;
+  setTarget(playing[0].id);
+  hooks.shown();
+}
+
 /** The devices silent too long, gone; the one controlled among them: this one again. */
 export function prune(now = Date.now()) {
   drop(d => now - d.at > GONE_MS);
@@ -146,6 +159,7 @@ export async function startLive() {
     prune();
     announce(true);
   }, BEAT_MS);
+  setTimeout(follow, FOLLOW_MS);
   // the device controlled not heard from soon after: this one
   setTimeout(() => {
     if (live.target !== SELF && !deviceOf(live.target)) setTarget(SELF);
@@ -227,6 +241,7 @@ export function localChannel(deliver: (m: Message) => void) {
   local = deliver;
   live.on = true;
   announce(true);
+  setTimeout(follow, FOLLOW_MS);
 }
 
 async function publish(m: Message, keepalive = false) {
