@@ -25,7 +25,8 @@ export default async (req: Request): Promise<Response> => {
   const sent = parse(text);
   if (!sent) return new Response("not notes", {status: 400});
 
-  const store = getStore("account");
+  // strong: read right after another device wrote (it says so on the live channel), not a copy up to a minute old
+  const store = getStore({name: "account", consistency: "strong"});
   // read, change, write only if no other device wrote meanwhile: else again
   for (let tries = 0; tries < 5; tries++) {
     const kept = await store.getWithMetadata(user.id, {type: "json"});
