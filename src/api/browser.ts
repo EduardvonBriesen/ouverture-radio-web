@@ -31,7 +31,14 @@ const TITLE_MS = 60000; // the station's title asked of the relay this often, pl
 const FAVORITES_KEY = "radio-web-demo-favorites";
 const NOTES_KEY = "radio-web-demo-notes";
 
-const stations = STATIONS as (Station & {url: string; titles?: boolean})[];
+// every station (stations.json, the Pi's too: it fetches the file from the
+// site), less those a browser cannot play: http:// is blocked on the https
+// page, HLS plays only in Safari
+// shortcut: DOWN failed from here on 2026-12-18 (502, TLS); try them again when the stations change
+const DOWN = new Set(["KEXP", "SomaFM Groove Salad", "CKUT 90.3"]);
+const stations = (STATIONS as (Station & {url: string; titles?: boolean; volume_db?: number})[]).filter(
+  s => s.url.startsWith("https://") && !s.url.includes(".m3u8") && !DOWN.has(s.name),
+);
 const presets = stations.map(s => s.preset);
 const byPreset = (preset: number | null) => stations.find(s => s.preset === preset);
 
@@ -231,7 +238,10 @@ function command(cmd: string): CommandResult {
 }
 
 export async function fetchStations(): Promise<Station[]> {
-  return stations.map(({url: _url, titles: _titles, ...s}) => ({...s, favorite: favorites.has(s.name)}));
+  return stations.map(({url: _url, titles: _titles, volume_db: _volume, ...s}) => ({
+    ...s,
+    favorite: favorites.has(s.name),
+  }));
 }
 
 export async function fetchNotes(): Promise<Note[]> {

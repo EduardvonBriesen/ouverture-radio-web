@@ -83,7 +83,7 @@ export async function sendCommand(cmd: string): Promise<CommandResult> {
 
 /**
  * The stations, in preset order: [{preset, name, city, lat, lon, continent,
- * website, description, favorite, played (ms)}].
+ * website, instagram, description, favorite, played (ms)}].
  */
 export async function fetchStations(): Promise<Station[]> {
   const response = await fetch("api/stations", {cache: "no-store"});

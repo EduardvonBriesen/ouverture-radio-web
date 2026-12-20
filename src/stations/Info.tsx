@@ -1,5 +1,5 @@
 // The station's info, in the globe's place: the one typed, hovered or
-// pointed at, else the one playing; its place, its words, its website.
+// pointed at, else the one playing; its place, its words, its Instagram, its website.
 
 import "./Info.css";
 import type {HTMLAttributes} from "preact";
@@ -26,6 +26,7 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
   const body = useRef<HTMLDivElement>(null);
   const station = stationOf(typedPreset() ?? page.hoveredPreset ?? page.pointedPreset ?? preset());
   const website = station && /^https?:\/\//.test(station.website ?? "") ? station.website : "";
+  const instagram = /^[\w.]{1,30}$/.test(station?.instagram ?? "") ? station!.instagram : ""; // a handle: letters, digits, _ and .
   useEffect(() => {
     // another station: from its top
     body.current!.scrollTop = 0;
@@ -43,9 +44,21 @@ export function Info(props: HTMLAttributes<HTMLElement>) {
           <span>{station ? `${playTime(station.played ?? playedMs(station.name))}` : ""}</span>
         </p>
         <p class="info-text">{station?.description ?? ""}</p>
-        <a class="info-link" target="_blank" rel="noopener" hidden={!website} href={website || "#"}>
-          {website ? shortUrl(website) : ""}
-        </a>
+        {(instagram || website) && (
+          <p class="info-links">
+            {instagram && (
+              <a class="info-link" target="_blank" rel="noopener" href={`https://www.instagram.com/${instagram}/`}>
+                @{instagram}
+              </a>
+            )}
+            {instagram && website && " / "}
+            {website && (
+              <a class="info-link" target="_blank" rel="noopener" href={website}>
+                {shortUrl(website)}
+              </a>
+            )}
+          </p>
+        )}
       </div>
     </section>
   );

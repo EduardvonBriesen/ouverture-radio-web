@@ -7,6 +7,7 @@
   "lon": -0.13,
   "continent": "Europe",
   "website": "https://www.nts.live",
+  "instagram": "nts_radio",
   "description": "NTS is a global radio platform broadcasting music from over 50 cities around the globe, live 24/7.",
   "url": "https://stream-relay-geo.ntslive.net/stream?client=direct"
  },
@@ -18,6 +19,7 @@
   "lon": 13.4,
   "continent": "Europe",
   "website": "https://refugeworldwide.com",
+  "instagram": "refugeworldwide",
   "description": "Refuge Worldwide is a community radio station and fundraising platform based in Berlin.",
   "url": "https://streaming.radio.co/s3699c5e49/listen"
  },
@@ -29,6 +31,7 @@
   "lon": 9.19,
   "continent": "Europe",
   "website": "https://www.radioraheem.it",
+  "instagram": "radioraheem.milano",
   "description": "Radio Raheem is an independent online radio station streaming 24/7 music and visuals from Milan with a cosmic perspective. The platform aims to support and elevate a genuine and diverse local scene while keeping an eye to the moon and the galaxies far away.",
   "url": "https://radioraheem.out.airtime.pro/radioraheem_a"
  },
@@ -40,6 +43,7 @@
   "lon": 16.37,
   "continent": "Europe",
   "website": "https://fm4.orf.at",
+  "instagram": "radiofm4",
   "description": "Reports and commentary on music, pop culture, film, literature, games and politics.",
   "url": "https://orf-live.ors-shoutcast.at/fm4-q2a"
  },
@@ -51,6 +55,7 @@
   "lon": 4.35,
   "continent": "Europe",
   "website": "https://www.kioskradio.com",
+  "instagram": "kiosk.radio",
   "description": "Kiosk Radio is a community web radio station and streaming platform broadcasting 24/7 from a wooden kiosk in the heart of Brussels' historic 'Parc Royal'. Since 2017, it's been a place where music drifts between genres without boundaries or rules.",
   "url": "https://kioskradiobxl.out.airtime.pro/kioskradiobxl_a"
  },
@@ -62,6 +67,7 @@
   "lon": 2.35,
   "continent": "Europe",
   "website": "https://www.radiofrance.fr/fip",
+  "instagram": "fipradio",
   "description": "The whole musical world of FIP: a selection of jazz, electro, rock, pop, groove and much more. Listen to the radio live and to the themed stations.",
   "url": "https://icecast.radiofrance.fr/fip-hifi.aac"
  },
@@ -73,6 +79,7 @@
   "lon": -9.14,
   "continent": "Europe",
   "website": "https://www.radioquantica.com",
+  "instagram": "quanticaonline",
   "description": "Online community radio station based in Lisbon, Portugal. Rádio Quântica is a new platform that aims to be a safe, communal haven for underground artists and activists to make their voice heard.",
   "url": "https://libretime.radioquantica.com/main.mp3"
  },
@@ -84,6 +91,7 @@
   "lon": 11.58,
   "continent": "Europe",
   "website": "https://www.radio80k.de",
+  "instagram": "radio80000",
   "description": "Radio 80000 is a non-commercial community radio, streaming live every day from 8am till midnight from ZIRKA in the north of Munich.",
   "url": "https://radio80k.out.airtime.pro/radio80k_a"
  },
@@ -95,6 +103,7 @@
   "lon": 13.4,
   "continent": "Europe",
   "website": "https://cashmereradio.com",
+  "instagram": "cashmere_radio",
   "description": "Cashmere Radio is a community experimental radio station based in Lichtenberg, Berlin - broadcasting underground music, talk shows and live performative arts.",
   "url": "https://cashmereradio.out.airtime.pro/cashmereradio_a"
  },
@@ -117,6 +126,7 @@
   "lon": 4.3,
   "continent": "Europe",
   "website": "https://intergalactic.fm",
+  "instagram": "intergalacticfm",
   "description": "Music For The Galaxy",
   "url": "https://radio.intergalactic.fm/1"
  },
@@ -128,6 +138,7 @@
   "lon": -6.26,
   "continent": "Europe",
   "website": "https://dublindigitalradio.com",
+  "instagram": "dublindigitalradio",
   "description": "Dublin Digital Radio (ddr) is an award-winning, online community radio station representing a wealth of alternative music, art and politics across Ireland, since 2016.",
   "url": "https://dublin-digital-radio.radiocult.fm/stream"
  },
@@ -139,6 +150,7 @@
   "lon": -2.59,
   "continent": "Europe",
   "website": "https://noodsradio.com",
+  "instagram": "noodsradio",
   "description": "Noods Radio. Bristol based online radio station broadcasting from around the world through the digital airwaves.",
   "url": "https://noods-radio.radiocult.fm/stream"
  },
@@ -150,6 +162,7 @@
   "lon": -4.25,
   "continent": "Europe",
   "website": "https://subcity.org",
+  "instagram": "subcityradio",
   "description": "Subcity Radio is a non-profit, volunteer-run freeform radio station, arts collective, and events promoter based in Glasgow.",
   "url": "https://stream.subcity.org/listen"
  },
@@ -161,6 +174,7 @@
   "lon": 2.35,
   "continent": "Europe",
   "website": "https://www.nova.fr",
+  "instagram": "laradionova",
   "description": "The radio of the Grand Mix. Radio Nova: articles, podcasts, live radio, videos and cultural selections.",
   "url": "https://novazz.ice.infomaniak.ch/novazz-128.mp3"
  },
@@ -172,6 +186,7 @@
   "lon": 4.84,
   "continent": "Europe",
   "website": "https://lyl.live",
+  "instagram": "lyl_radio",
   "description": "We're an independent webradio streaming from two physical studios in Lyon and Paris, and a worldwide network of contributors, listen to the rest now.",
   "url": "https://icecast.lyl.live/live"
  },
@@ -183,6 +198,7 @@
   "lon": 4.48,
   "continent": "Europe",
   "website": "https://operator-radio.com",
+  "instagram": "operator.radio",
   "description": "Online radio station and cultural platform from Rotterdam. We broadcast a variety of live shows, from music to science and sports, featuring international DJ's, artists and guest speakers weekly since 2017. We are committed to support emerging talents and to engage the local community and beyond.",
   "url": "https://origin.streamnerd.nl/operator/operator/icecast.audio"
  },
@@ -194,6 +210,7 @@
   "lon": 9.99,
   "continent": "Europe",
   "website": "https://www.byte.fm",
+  "instagram": "bytefm",
   "description": "Hosted internet radio with a hand-picked music selection. ByteFM brings everything that matters in modern pop music – put together and presented by journalists, musicians and connoisseurs of the scene.",
   "url": "https://bytefm.stream14.radiohost.de/bytefm-mainhq_mp3-320"
  },
@@ -205,8 +222,21 @@
   "lon": 8.54,
   "continent": "Europe",
   "website": "https://www.lora.ch",
+  "instagram": "radiolora97.5",
   "description": "Radio LoRa is a non-commercial local radio station for the greater Zurich area and the oldest community radio station in Switzerland. Around 300 committed programme makers broadcast 24 hours a day from our studios in Kreis 4 – in 20 different languages.",
   "url": "https://livestream.lora.ch/lora.mp3"
+ },
+ {
+  "preset": 20,
+  "name": "The Lake Radio",
+  "city": "Copenhagen",
+  "lat": 55.68,
+  "lon": 12.57,
+  "continent": "Europe",
+  "website": "https://thelakeradio.com",
+  "instagram": "thelakeradio",
+  "description": "The Lake is a place for music and sounds. The radio stream runs all hours of the day and is randomized. No-one knows what The Lake plays next.",
+  "url": "http://hyades.shoutca.st:8627/stream"
  },
  {
   "preset": 21,
@@ -216,6 +246,7 @@
   "lon": 21.01,
   "continent": "Europe",
   "website": "https://radiokapital.pl",
+  "instagram": "radio_kapital",
   "description": "The first community radio station in Poland. Radio Kapitał emerged from the need to create an independent space of expression, a grassroots action - not for profit, but for personal satisfaction and social benefit. It is jointly created by various collectives operating at the junction of music, culture and activism, cultural initiatives, clubs and publishers, but also individuals, radio enthusiasts, sound engineers, artists and DJs.",
   "url": "https://radiokapitalpl.out.airtime.pro/radiokapitalpl_a"
  },
@@ -227,6 +258,7 @@
   "lon": 25.28,
   "continent": "Europe",
   "website": "https://palanga.live",
+  "instagram": "palanga_street_radio",
   "description": "An independent DIY community radio based in Vilnius, Lithuania",
   "url": "https://stream.palanga.live:8443/palanga128.mp3"
  },
@@ -238,6 +270,7 @@
   "lon": 26.1,
   "continent": "Europe",
   "website": "https://www.blackrhinoradio.com",
+  "instagram": "blackrhino_radio",
   "description": "Black Rhino Radio is a project promoting artists, music, and sound culture, emphasising diversity in all forms.",
   "url": "https://blackrhinoradio.out.airtime.pro/blackrhinoradio_a"
  },
@@ -249,9 +282,22 @@
   "lon": 23.73,
   "continent": "Europe",
   "website": "https://stegi.radio",
+  "instagram": "stegiradio",
   "description": "stegi.radio is an international radio station based in Athens.",
   "url": "https://movementathens.out.airtime.pro/movementathens_a",
   "titles": false
+ },
+ {
+  "preset": 25,
+  "name": "dinamo.fm smog",
+  "city": "Istanbul",
+  "lat": 41.01,
+  "lon": 28.98,
+  "continent": "Europe",
+  "website": "https://dinamo.fm",
+  "instagram": "dinamo",
+  "description": "Independent radio from Istanbul since 2003. Listen live to electronic, dance, indie and urban music, selected by humans.",
+  "url": "http://channels.dinamo.fm/smog-mp3"
  },
  {
   "preset": 26,
@@ -261,6 +307,7 @@
   "lon": -0.19,
   "continent": "Africa",
   "website": "https://www.oroko.live",
+  "instagram": "orokoradio",
   "description": "Oroko is a not-for-profit independent internet radio station based in Accra, Ghana. We aim to connect, inspire and empower through conversation, collaboration and community.",
   "url": "https://oroko-radio.radiocult.fm/stream"
  },
@@ -272,6 +319,7 @@
   "lon": 18.42,
   "continent": "Africa",
   "website": "https://bushradio.wordpress.com",
+  "instagram": "bushradio",
   "description": "Bush Radio is Africa's oldest community radio station. A dynamic incubator of media talent and consciousness. Located at the foot of Africa in the Mother City.",
   "url": "https://zas4.ndx.co.za:9100/stream"
  },
@@ -283,6 +331,7 @@
   "lon": 28.05,
   "continent": "Africa",
   "website": "https://www.kaya959.co.za",
+  "instagram": "kayaon959",
   "description": "From the heart of Gauteng wherever you may be, Kaya 959 connects with our loyal listeners through a range of digital and on-air platforms. At the core of their listening experience is a variety of familiar songs that they love including soul and R&B, kwaito, jazz, chart-toppers and old school jams.",
   "url": "https://edge.iono.fm/xice/82_high.aac"
  },
@@ -298,6 +347,18 @@
   "url": "https://stream.radiothiossane.com/"
  },
  {
+  "preset": 30,
+  "name": "Trace FM Côte d'Ivoire",
+  "city": "Abidjan",
+  "lat": 5.36,
+  "lon": -4.01,
+  "continent": "Africa",
+  "website": "https://trace.ci",
+  "instagram": "tracecotedivoire",
+  "description": "Trace FM began in 1985 as a private music radio station in Guadeloupe; its Côte d'Ivoire station, for young listeners, opened in Abidjan in November 2015. First on the hits.",
+  "url": "http://stream.trace.tv/trace_fm_ci-midfi.aac"
+ },
+ {
   "preset": 31,
   "name": "Radio Aswat",
   "city": "Casablanca",
@@ -305,6 +366,7 @@
   "lon": -7.59,
   "continent": "Africa",
   "website": "https://www.radioaswat.ma",
+  "instagram": "radioaswat_officiel",
   "description": "Radio Aswat is an Arabic-language general-interest Moroccan radio station, licensed in 2006 by the HACA. It understands me and benefits me.",
   "url": "https://broadcast.ice.infomaniak.ch/aswat-high.mp3"
  },
@@ -316,6 +378,7 @@
   "lon": 10.18,
   "continent": "Africa",
   "website": "https://www.mosaiquefm.net",
+  "instagram": "mosaiquefm",
   "description": "Mosaïque FM is Tunisia's first private radio station. Its Tarab channel plays classical Arabic song.",
   "url": "https://radio.mosaiquefm.net/mosatarab"
  },
@@ -327,6 +390,7 @@
   "lon": 3.38,
   "continent": "Africa",
   "website": "https://www.coolfm.ng",
+  "instagram": "coolfmlagos",
   "description": "Your Number One Hit Music Station!",
   "url": "https://coolfmlagos969-atunwadigital.streamguys1.com/coolfmlagos969"
  },
@@ -338,8 +402,21 @@
   "lon": 36.82,
   "continent": "Africa",
   "website": "",
+  "instagram": "homeboyzradio",
   "description": "Homeboyz Radio is a Nairobi urban music station for young listeners: hip hop, R&B, dancehall and Kenyan music.",
   "url": "https://homeboyzradio-atunwadigital.streamguys1.com/homeboyzradio"
+ },
+ {
+  "preset": 35,
+  "name": "Beat FM 96.3",
+  "city": "Kampala",
+  "lat": 0.35,
+  "lon": 32.58,
+  "continent": "Africa",
+  "website": "https://beatradio.co.ug",
+  "instagram": "beat_fm_uganda",
+  "description": "Uganda's premier radio station playing the hottest beats and entertainment. Ekintabuli Ky'Omuziki - Fresh music, news, and shows 24/7.",
+  "url": "http://5230.cloudrad.io:8354/live"
  },
  {
   "preset": 36,
@@ -371,6 +448,7 @@
   "lon": 35.2,
   "continent": "Asia",
   "website": "https://radioalhara.net",
+  "instagram": "radioalhara",
   "description": "Radio alHara راديو الحارة — music broadcast to the world from Bethlehem, Palestine.",
   "url": "https://stream.radioalhara.net/ra"
  },
@@ -382,8 +460,21 @@
   "lon": 44.79,
   "continent": "Asia",
   "website": "https://www.mutantradio.net",
+  "instagram": "mutantradiotbilisi",
   "description": "Mutant Radio is a media platform that focuses on various directions: mixes, interviews, educational shows, live performances and discusssion broadcasts",
   "url": "https://listen.radioking.com/radio/282820/stream/328621"
+ },
+ {
+  "preset": 40,
+  "name": "Hong Kong Community Radio",
+  "city": "Hong Kong",
+  "lat": 22.32,
+  "lon": 114.17,
+  "continent": "Asia",
+  "website": "https://hkcr.live",
+  "instagram": "hkcronline",
+  "description": "Hong Kong Community Radio, community platform and Chinese independent radio station featuring underground music from Hong Kong, China, Asia and around the world.",
+  "url": "https://stream-test.hkcr.live/hls/main.m3u8"
  },
  {
   "preset": 41,
@@ -393,6 +484,7 @@
   "lon": 100.27,
   "continent": "Asia",
   "website": "https://www.shirleyandspinoza.radio",
+  "instagram": "llamamammalia",
   "description": "Shirley & Spinoza Radio is a long-running, eclectic audio stream of far-flung obscurities and concoctions from all earthly times and places. Shirley & Spinoza has existed in some form for over three decades - originally an art school radio show, then on community and pirate FM in the 1990s.",
   "url": "https://s2.radio.co/sec5fa6199/listen"
  },
@@ -404,6 +496,7 @@
   "lon": 100.5,
   "continent": "Asia",
   "website": "https://bangkokcommunityradio.com",
+  "instagram": "bangkokcommunityradio",
   "description": "Community led, independent Thai radio station. Broadcasting the sounds of Siam from the heart of the city",
   "url": "https://bcr.radiocult.fm/stream"
  },
@@ -415,6 +508,7 @@
   "lon": 105.85,
   "continent": "Asia",
   "website": "https://www.hanoicommunityradio.com",
+  "instagram": "hanoicommunityradio",
   "description": "Hà Nội Community Radio is established to bring communities together. With shows from local artists', musicians and creatives.",
   "url": "https://ha-noi-community-radio.radiocult.fm/stream"
  },
@@ -426,6 +520,7 @@
   "lon": 35.5,
   "continent": "Asia",
   "website": "https://wa3.live",
+  "instagram": "radiowa3",
   "description": "Free Arabic & electronic music radio from Beirut, run from the Paris region",
   "url": "https://stream.wa3.live/wa3.mp3"
  },
@@ -441,6 +536,17 @@
   "url": "https://tcc117.jp/fmyy/asx/simulbroadcast.mp3"
  },
  {
+  "preset": 46,
+  "name": "Jam 88.3",
+  "city": "Manila",
+  "lat": 14.6,
+  "lon": 120.98,
+  "continent": "Asia",
+  "website": "",
+  "description": "DWJM, broadcasting as Jam 88.3, is a radio station owned and operated by Raven Broadcasting Corporation, one of the partner stations of Tiger 22 Media. In 2013, the station became the home of playing songs from local and unsigned Filipino independent artists/bands through its supplemental program Fresh Filter.",
+  "url": "http://sg-icecast.eradioportal.com:8000/jam883"
+ },
+ {
   "preset": 47,
   "name": "Radio Udaan",
   "city": "Hyderabad",
@@ -448,6 +554,7 @@
   "lon": 78.49,
   "continent": "Asia",
   "website": "https://www.radioudaan.com",
+  "instagram": "radioudaan",
   "description": "Together with government bodies, corporates, NGOs and technology partners, Radio Udaan is building a more inclusive and accessible future.",
   "url": "https://stream.radioudaan.com/listen/radio_udaan/radio.mp3"
  },
@@ -459,6 +566,7 @@
   "lon": 76.0,
   "continent": "Asia",
   "website": "https://www.radiomattoli.com",
+  "instagram": "radiomattoli",
   "description": "Empowering tribal communities, farmers, women, and children in Wayanad through community radio, local voices, and grassroots communication.",
   "url": "https://cast1.my-control-panel.com/proxy/radiomattoli/stream"
  },
@@ -470,6 +578,7 @@
   "lon": 151.21,
   "continent": "Oceania",
   "website": "https://www.fbi.radio",
+  "instagram": "fbiradio",
   "description": "At fbi.radio we champion Sydney's independent Music, Art and Culture. The voices our city needs to hear, have a home here.",
   "url": "https://streamer.fbiradio.com/stream"
  },
@@ -481,6 +590,7 @@
   "lon": 144.96,
   "continent": "Oceania",
   "website": "https://www.pbsfm.org.au",
+  "instagram": "pbsfm",
   "description": "PBS amplifies under-represented music and supports the local music community",
   "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/3PBS_FMAACHIGH.aac"
  },
@@ -492,8 +602,21 @@
   "lon": -118.24,
   "continent": "North America",
   "website": "https://www.dublab.com",
+  "instagram": "dublab",
   "description": "dublab is a non-profit community radio station broadcasting from Los Angeles since 1999.",
   "url": "https://dublab.out.airtime.pro/dublab_a"
+ },
+ {
+  "preset": 52,
+  "name": "KEXP",
+  "city": "Seattle",
+  "lat": 47.61,
+  "lon": -122.33,
+  "continent": "North America",
+  "website": "https://www.kexp.org",
+  "instagram": "kexp",
+  "description": "KEXP is a nonprofit arts organization serving music lovers through in-person, broadcast and online programming.",
+  "url": "https://kexp-mp3-128.streamguys1.com/kexp128.mp3"
  },
  {
   "preset": 53,
@@ -503,6 +626,7 @@
   "lon": -99.13,
   "continent": "North America",
   "website": "https://www.radionopal.com",
+  "instagram": "radionopal",
   "description": "Radio Nopal is a collective internet radio station located in Mexico City. Using free technology, we have developed a broadcasting device called mensajito.mx, which makes it possible to set up an internet radio station without a conventional computer. Radio Nopal is a meeting place that creates bonds of collaboration and encourages the forming of communities through the free exchange of a multiplicity of content.",
   "url": "https://radio.mensajito.mx/nopalA"
  },
@@ -514,6 +638,7 @@
   "lon": -74.01,
   "continent": "North America",
   "website": "https://wfmu.org",
+  "instagram": "wfmu",
   "description": "WFMU-FM is a listener-supported, non-commercial radio station broadcasting at 91.1 Mhz FM in Jersey City, NJ, right across the Hudson from lower Manhattan. It is currently the longest running freeform radio station in the United States.",
   "url": "https://stream0.wfmu.org/freeform-128k"
  },
@@ -525,6 +650,7 @@
   "lon": -90.07,
   "continent": "North America",
   "website": "https://www.wwoz.org",
+  "instagram": "wwoz_neworleans",
   "description": "WWOZ is a listener-supported, non-commercial radio station for New Orleans and the surrounding community. Jazz, Blues, Latin, Cajun, Funk and more.",
   "url": "https://wwoz-sc.streamguys1.com/wwoz-hi.mp3"
  },
@@ -536,8 +662,32 @@
   "lon": -118.24,
   "continent": "North America",
   "website": "https://www.kcrw.com/music/shows/eclectic24",
+  "instagram": "kcrw",
   "description": "KCRW is your always-on connection to music, news, culture, and each other — on the radio, online, and in-person. We belong to Los Angeles, connecting diverse perspectives and the sounds of Southern California with curious communities around the corner and around the world.",
   "url": "https://streams.kcrw.com/e24_mp3"
+ },
+ {
+  "preset": 57,
+  "name": "SomaFM Groove Salad",
+  "city": "San Francisco",
+  "lat": 37.77,
+  "lon": -122.42,
+  "continent": "North America",
+  "website": "https://somafm.com/groovesalad/",
+  "description": "A nicely chilled plate of ambient/downtempo beats and grooves.",
+  "url": "https://ice2.somafm.com/groovesalad-128-mp3"
+ },
+ {
+  "preset": 58,
+  "name": "CKUT 90.3",
+  "city": "Montreal",
+  "lat": 45.5,
+  "lon": -73.57,
+  "continent": "North America",
+  "website": "https://ckut.ca",
+  "instagram": "ckutmtl",
+  "description": "CKUT is a non-profit, campus-community radio station based in Montreal",
+  "url": "https://delray.ckut.ca:8001/903fm-192-stereo"
  },
  {
   "preset": 59,
@@ -547,6 +697,7 @@
   "lon": -87.63,
   "continent": "North America",
   "website": "https://lumpenradio.com",
+  "instagram": "lumpenradio",
   "description": "Lumpen Radio is a project of Public Media Institute a registered 501 (c) non-profit organization. We are committed to the spread of knowledge and positive vibrations on the public airwaves.",
   "url": "https://radio.mensajito.mx/lumpenradio",
   "titles": false
@@ -581,6 +732,7 @@
   "lon": -58.38,
   "continent": "South America",
   "website": "https://fmlatribu.com",
+  "instagram": "fmlatribu",
   "description": "FM La Tribu is an FM radio station founded in the city of Buenos Aires in 1989. La Tribu began broadcasting at 88.7 on the dial as a community radio station.",
   "url": "https://icecast.zeclogiccloud.com.de/fmlatribu"
  },
@@ -592,6 +744,7 @@
   "lon": -58.38,
   "continent": "South America",
   "website": "https://www.radionacional.com.ar",
+  "instagram": "folkloricafm987",
   "description": "LRA 339 FM Radio Nacional, operating as Nacional Folklórica, is an Argentine radio station broadcasting on 98.7 MHz FM from the city of Buenos Aires. It is part of LRA Radio Nacional.",
   "url": "https://sa.mp3.icecast.magma.edge-access.net/sc_rad38"
  },
@@ -607,6 +760,18 @@
   "url": "https://radios.iwstreaming.uy/8030/stream"
  },
  {
+  "preset": 65,
+  "name": "Radio Universidad de Chile",
+  "city": "Santiago",
+  "lat": -33.45,
+  "lon": -70.67,
+  "continent": "South America",
+  "website": "https://radio.uchile.cl",
+  "instagram": "radiouchile",
+  "description": "Analysis, opinion and news: a digital news outlet and live radio.",
+  "url": "http://streamuchile.teslati.com/liveruch"
+ },
+ {
   "preset": 66,
   "name": "Radio Filarmonía",
   "city": "Lima",
@@ -616,5 +781,17 @@
   "website": "https://www.filarmonia.org",
   "description": "Peru's cultural radio station. We help enrich people's inner world through inspiring music that keeps them company, awakens the senses and gives moments of calm and tranquillity amid the whirl of everyday life, fostering cultural development through our radio programming and the organisation of cultural events.",
   "url": "https://c22.radioboss.fm:18100/live"
+ },
+ {
+  "preset": 67,
+  "name": "Radiónica",
+  "city": "Bogotá",
+  "lat": 4.71,
+  "lon": -74.07,
+  "continent": "South America",
+  "website": "https://www.radionica.rocks",
+  "instagram": "radionicafm",
+  "description": "Radiónica, a Colombian public radio station, was born on 15 October 2005. From the start its aim has been to support Colombia's independent music market.",
+  "url": "https://streaming.rtvc.gov.co/Radio_Radionica/Radionica.stream/playlist.m3u8"
  }
 ]

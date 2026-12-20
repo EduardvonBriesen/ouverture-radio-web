@@ -1,5 +1,5 @@
 /* the station's info (a .panel): its name and star, then its place, its own
-   words and its website, a paragraph each */
+   words, then its Instagram and its website together, a paragraph each */
 .info p {
   margin: 0 0 var(--line);
 }

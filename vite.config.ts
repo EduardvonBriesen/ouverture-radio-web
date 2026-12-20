@@ -1,5 +1,6 @@
 import {defineConfig, lazyPlugins, type Plugin} from "vite-plus";
 import {fileURLToPath} from "node:url";
+import {readFileSync} from "node:fs";
 import preact from "@preact/preset-vite";
 
 // Two builds: the browser's (the default, Netlify's: the stations play in the
@@ -27,6 +28,15 @@ const relay: Plugin = {
   },
 };
 
+// the browser build: the stations served as /stations.json too, for the Pi
+// (beo-sat-radio's stations_url fetches them from the site)
+const stationsFile: Plugin = {
+  name: "stations-file",
+  generateBundle() {
+    this.emitFile({type: "asset", fileName: "stations.json", source: readFileSync("src/api/stations.json")});
+  },
+};
+
 // the site's address for index.html's link previews (%VITE_SITE_URL%): Netlify
 // sets URL in its builds; elsewhere none, the image's path alone
 process.env.VITE_SITE_URL ??= process.env.URL ?? "";
@@ -38,7 +48,7 @@ export default defineConfig(({mode}) => ({
     printWidth: 120,
     bracketSpacing: false,
     arrowParens: "avoid",
-    // stations.json: tools/make-stations.py writes it
+    // stations.json: a station a line, as written
     ignorePatterns: ["dist/**", "dist-browser/**", "pnpm-lock.yaml", "src/api/stations.json"],
   },
   lint: {
@@ -47,7 +57,7 @@ export default defineConfig(({mode}) => ({
     rules: {"vite-plus/prefer-vite-plus-imports": "error"},
     options: {typeAware: true, typeCheck: true},
   },
-  plugins: lazyPlugins(() => [preact(), ...(mode === "pi" ? [] : [relay])]),
+  plugins: lazyPlugins(() => [preact(), ...(mode === "pi" ? [] : [relay, stationsFile])]),
   resolve: {
     alias: {
       "@api": fileURLToPath(new URL(mode === "pi" ? "src/api/pi.ts" : "src/api/browser.ts", import.meta.url)),

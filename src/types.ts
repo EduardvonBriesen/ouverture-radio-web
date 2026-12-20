@@ -8,6 +8,7 @@ export interface Station {
   lon: number | null;
   continent: string;
   website: string;
+  instagram?: string; // the handle, no @
   description: string;
   favorite?: boolean;
   /** the Pi's: ms played, counted there (the browser build's: lib/played.ts) */
