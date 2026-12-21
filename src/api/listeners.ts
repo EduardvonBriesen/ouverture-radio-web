@@ -44,6 +44,7 @@ export async function startListeners(id: string) {
   device = id;
   addEventListener("pagehide", leave);
   addEventListener("pageshow", back);
+  document.addEventListener("visibilitychange", visible);
   beat = window.setInterval(() => station && say(station), HERE_BEAT_MS);
   // the stale gone from the map between syncs, though no message says so;
   // a missed message (one came while this page's stream was away) no
@@ -69,6 +70,11 @@ export async function syncListeners() {
   mockHere();
 }
 
+// back from another tab, the screen locked or the laptop's lid, however long: the snapshot fetched again at once
+function visible() {
+  if (!document.hidden) void syncListeners();
+}
+
 /** No one real on the map yet (local testing): the made up ones, fresh. */
 function mockHere() {
   if (!MOCK_HERE.length || listeners.here.some(e => !e.id.startsWith("mock-"))) return;
@@ -81,6 +87,7 @@ export function stopListeners() {
   leave();
   removeEventListener("pagehide", leave);
   removeEventListener("pageshow", back);
+  document.removeEventListener("visibilitychange", visible);
   clearInterval(beat);
   clearInterval(prune);
   Object.assign(listeners, {here: [], on: false, self: ""});
