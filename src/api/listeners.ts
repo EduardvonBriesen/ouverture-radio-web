@@ -10,6 +10,17 @@
 import {store} from "../lib/store";
 import {HERE_BEAT_MS, HERE_GONE_MS, placed, shown, type Here} from "../lib/listeners";
 
+// local testing (pnpm run dev, no Netlify functions running): api/here
+// answers nothing, so a few others are made up, on real stations, to see on
+// the map and the globe (Live, GlobeView) without a backend
+const MOCK_HERE: Omit<Here, "at">[] = import.meta.env.DEV
+  ? [
+      {id: "mock-1", who: "mock-1", handle: "ana", station: "NTS 1"},
+      {id: "mock-2", who: "mock-2", handle: "ben", station: "FIP"},
+      {id: "mock-3", who: "mock-3", handle: "chris", station: "Refuge Worldwide"},
+    ]
+  : [];
+
 export const listeners = store({
   here: [] as Here[],
   handle: "",
@@ -34,11 +45,12 @@ export async function startListeners(id: string) {
   addEventListener("pagehide", leave);
   addEventListener("pageshow", back);
   beat = window.setInterval(() => station && say(station), HERE_BEAT_MS);
-  // the stale gone from the map, though no message says so
-  prune = window.setInterval(
-    () => (listeners.here = listeners.here.filter(e => Date.now() - e.at <= HERE_GONE_MS)),
-    60000,
-  );
+  // the stale gone from the map, though no message says so; the made up
+  // ones kept fresh instead (no channel to hear them from again)
+  prune = window.setInterval(() => {
+    listeners.here = listeners.here.filter(e => Date.now() - e.at <= HERE_GONE_MS);
+    mockHere();
+  }, 60000);
   try {
     const response = await fetch("api/here", {cache: "no-store"});
     const here: unknown = response.ok ? await response.json() : null;
@@ -46,7 +58,14 @@ export async function startListeners(id: string) {
   } catch {
     // the channel's messages still come
   }
+  mockHere();
   if (station) say(station);
+}
+
+/** No one real on the map yet (local testing): the made up ones, fresh. */
+function mockHere() {
+  if (!MOCK_HERE.length || listeners.here.some(e => !e.id.startsWith("mock-"))) return;
+  listeners.here = MOCK_HERE.map(e => ({...e, at: Date.now()}));
 }
 
 /** Off it: off the others' maps, theirs forgotten. */

@@ -188,7 +188,7 @@ export function App() {
       chosen={!noneChosen()}
       hovered={typedPreset() ?? page.hoveredPreset}
       listening={listening()}
-      labelled={typedPreset() ?? page.hoveredPreset ?? page.pointedPreset}
+      labelled={typedPreset() ?? page.hoveredPreset ?? page.pointedPreset ?? page.explore?.preset ?? null}
       grid={() => display.current?.grid() ?? null}
       onExplore={exploreCity}
       onPoint={point}

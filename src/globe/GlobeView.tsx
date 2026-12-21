@@ -1,8 +1,9 @@
 // The dot-matrix globe (globe.ts) on its canvas, on the display's grid of
 // dots (grid), with the station cities; told the station playing,
 // hovered, chosen, and those others listen to: their cities blinking red; the
-// station hovered (here or in the list), its listeners' handles beside its
-// city, following it as the globe turns (over the page: fixed, placed each frame). Hidden, and the page works on, without WebGL. Its ref:
+// station hovered (here or in the list), typed, or held by a finger, its
+// listeners' handles beside its city, following it as the globe turns (over
+// the page: fixed, placed each frame). Hidden, and the page works on, without WebGL. Its ref:
 // artwork(preset), a station's lock screen picture.
 
 import "./GlobeView.css";
@@ -30,7 +31,7 @@ type Props = Omit<CanvasHTMLAttributes<HTMLCanvasElement>, "hidden" | "ref"> & {
   hovered: number | null;
   /** who listens to which station (preset: handles): their cities blink */
   listening: Record<number, string[]>;
-  /** the station hovered, typed or pointed at: its listeners' handles beside its city */
+  /** the station hovered, typed, pointed at, or held by a finger: its listeners' handles beside its city */
   labelled: number | null;
   /** the display's dots, for the globe's on the same grid */
   grid: () => Grid | null;
