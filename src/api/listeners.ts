@@ -45,12 +45,20 @@ export async function startListeners(id: string) {
   addEventListener("pagehide", leave);
   addEventListener("pageshow", back);
   beat = window.setInterval(() => station && say(station), HERE_BEAT_MS);
-  // the stale gone from the map, though no message says so; the made up
-  // ones kept fresh instead (no channel to hear them from again)
+  // the stale gone from the map between syncs, though no message says so;
+  // a missed message (one came while this page's stream was away) no
+  // reason to miss another for good, so the snapshot fetched again here too
   prune = window.setInterval(() => {
     listeners.here = listeners.here.filter(e => Date.now() - e.at <= HERE_GONE_MS);
-    mockHere();
+    void syncListeners();
   }, 60000);
+  await syncListeners();
+  if (station) say(station);
+}
+
+/** The snapshot fetched again, this browser's channel reconnected or not:
+ * a "here" message missed while away is caught up on here instead. */
+export async function syncListeners() {
   try {
     const response = await fetch("api/here", {cache: "no-store"});
     const here: unknown = response.ok ? await response.json() : null;
@@ -59,7 +67,6 @@ export async function startListeners(id: string) {
     // the channel's messages still come
   }
   mockHere();
-  if (station) say(station);
 }
 
 /** No one real on the map yet (local testing): the made up ones, fresh. */

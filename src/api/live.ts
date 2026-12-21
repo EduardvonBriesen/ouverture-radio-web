@@ -14,7 +14,7 @@
 import {store} from "../lib/store";
 import {load} from "../lib/stored";
 import {LISTENERS} from "../lib/listeners";
-import {receiveHere, startListeners, stopListeners} from "./listeners";
+import {receiveHere, startListeners, stopListeners, syncListeners} from "./listeners";
 import type {State} from "../types";
 
 const ABLY = "https://main.realtime.ably.net";
@@ -214,6 +214,7 @@ async function connect() {
       sent = "";
       void publish({type: "hello", from: selfId()});
       announce(true);
+      void syncListeners(); // a "here" message lost in the gap, missed for good otherwise
     };
     stream.onmessage = event => {
       try {
