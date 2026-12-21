@@ -94,7 +94,9 @@ export function Account() {
       <>
         <p class="account">
           Signed in as <span class="account-user">{user.email}</span>, do you want to{" "}
-          <Key text="log out" onClick={() => void logout()} />?
+          <span class="keep">
+            <Key text="log out" onClick={() => void logout()} />?
+          </span>
         </p>
       </>
     );
