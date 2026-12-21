@@ -144,11 +144,11 @@ async function pollTitle() {
 }
 setInterval(pollTitle, TITLE_MS);
 document.addEventListener("visibilitychange", () => void pollTitle());
-// paused from outside the page (the system, a call, headphones out): stopped,
-// as the page's stop
+// paused from outside the page (the system, a call, headphones out): paused,
+// as the page's pause (a quick resume still in place, its player kept)
 audio.addEventListener("pause", () => {
   if (!audio.getAttribute("src") || !state.playing) return; // stopped here already
-  stop();
+  pause();
   changed();
 });
 // a stream that will not play (down, moved): the display shows STOP
@@ -162,10 +162,28 @@ audio.addEventListener("error", () => {
 // the play time: this browser's own audio only, not a device it controls (that one counts its own)
 countPlayed(() => (state.playing ? byPreset(state.preset)?.name : undefined));
 
-function stop() {
+// paused briefly: the stream kept loaded, so the system's play button (the
+// lock screen's too) still has a player to resume at once; PAUSE_KEEP_MS on
+// it, cut like a full stop (it would otherwise keep downloading)
+const PAUSE_KEEP_MS = 20000;
+let keep = 0;
+
+function pause() {
   audio.pause();
+  Object.assign(state, {playing: false, title: ""});
+  clearTimeout(keep);
+  keep = window.setTimeout(detach, PAUSE_KEEP_MS);
+}
+
+function detach() {
   audio.removeAttribute("src"); // a live stream keeps downloading while paused
   audio.load();
+}
+
+function stop() {
+  clearTimeout(keep);
+  audio.pause();
+  detach();
   Object.assign(state, {playing: false, title: ""});
 }
 
@@ -173,8 +191,10 @@ function stop() {
 // from one stream to the next in place, not stopped between: the lock screen
 // keeps its player (the pause the switch fires is ignored: not playing yet)
 function tune(preset: number) {
+  clearTimeout(keep);
+  const url = byPreset(preset)!.url;
   Object.assign(state, {preset, on: true, playing: false, title: ""});
-  audio.src = byPreset(preset)!.url;
+  if (audio.getAttribute("src") !== url) audio.src = url; // paused briefly, the same stream: resumed in place
   audio.play().catch(() => {}); // a failure comes as the error event
 }
 
@@ -212,7 +232,7 @@ function command(cmd: string): CommandResult {
   } else if (cmd === "go") {
     tune(state.preset ?? presets[0]);
   } else if (cmd === "pause") {
-    stop();
+    pause();
   } else if (cmd === "mute") {
     audio.muted = state.muted = !state.muted;
   } else if (cmd === "standby") {
