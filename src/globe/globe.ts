@@ -10,7 +10,7 @@
 // station playing too); with no station the globe turns slowly. A city
 // where others listen (setHeard): its dot blinking red with the REC dot, its place on the
 // screen told (onPlaces) for their names beside it. A city
-// pointed at or chosen: its station playing, else its favorite, else its first.
+// pointed at or chosen: its station playing, else one another listens to, else its favorite, else its first.
 //
 // The mouse over it points at a station city (the nearest within POINT_PX):
 // that one is shown as hovered (the red dot; the page lights it in the list
@@ -520,11 +520,12 @@ export class Globe {
     return this.playing && this.active != null && this.index.get(this.active) === index;
   }
 
-  /** A city's preset: the one playing if it is there, else its favorite, else its first. */
+  /** A city's preset: the one playing if it is there, else one another
+   * listens to, else a favorite, else its first. */
   cityPreset(index: number): number | null {
     const presets = this.presets[index] || [];
     if (this.active != null && presets.includes(this.active)) return this.active;
-    return presets.find(p => this.favorites.has(p)) ?? presets[0] ?? null;
+    return presets.find(p => this.heard.includes(p)) ?? presets.find(p => this.favorites.has(p)) ?? presets[0] ?? null;
   }
 
   /** Tell onPoint, when the station pointed at changes. */

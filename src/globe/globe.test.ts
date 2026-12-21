@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 // A city's station, pointed at or chosen on the globe: the one playing
-// there, else its favorite, else its first. (The globe itself needs WebGL.)
+// there, else one another listens to, else its favorite, else its first.
+// (The globe itself needs WebGL.)
 
 import {expect, test} from "vite-plus/test";
 import {Globe} from "./globe";
 
-const city = (active: number | null, favorites: number[]) =>
+const city = (active: number | null, favorites: number[], heard: number[] = []) =>
   Globe.prototype.cityPreset.call(
     Object.assign(Object.create(Globe.prototype) as Globe, {
       presets: [[3, 5, 9]],
       active,
       favorites: new Set(favorites),
+      heard,
     }),
     0,
   );
@@ -20,6 +22,12 @@ test("a city's station: playing, else favorite, else first", () => {
   expect(city(null, [5, 9])).toBe(5);
   expect(city(9, [5])).toBe(9);
   expect(city(42, [9])).toBe(9); // playing elsewhere
+});
+
+test("a city's station: another listens there before a favorite or the first", () => {
+  expect(city(null, [], [9])).toBe(9);
+  expect(city(null, [5], [9])).toBe(9); // heard before favorite
+  expect(city(9, [5], [3])).toBe(9); // playing wins over heard
 });
 
 test("the red dot blinks only on the city playing: steady on another pointed at", () => {
@@ -43,6 +51,7 @@ test("let go: the station explored chosen only once held steady LOCK_MS (1 s), n
     presets: [[3]],
     active: null,
     favorites: new Set(),
+    heard: [],
     explored: 0,
     steady: {x: 0, y: 0, since: 1000},
   });
