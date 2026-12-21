@@ -105,8 +105,8 @@ test("first here: anonymous, asked no more; a handle, a setting of this browser'
   fireEvent.input(field, {target: {value: "a b"}});
   expect(field.closest("p")!.textContent).toBe("Hi there , sorry but a name can only have letters, digits and _.");
   fireEvent.input(field, {target: {value: "Ana"}});
-  expect(field.closest("p")!.textContent).toBe("Hi there , let's start.");
-  fireEvent.click(screen.getByText("start")); // kept by start, not the pause
+  expect(field.closest("p")!.textContent).toBe("Hi there , please enter.");
+  fireEvent.click(screen.getByText("enter")); // kept by enter, not the pause
   await waitFor(() => expect(done).toHaveBeenCalled());
   expect(changeSettings).toHaveBeenCalledWith({handle: "Ana"});
   expect(joinAsGuest).toHaveBeenCalled();

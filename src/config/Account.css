@@ -1,7 +1,7 @@
-/* the account: signed in, the email and LOG OUT; else a sentence, the email
-   and password in it, then "log in", what is wrong at its end, then who to
-   ask for an account; invited (Join) and first here (HandleStart), a
-   sentence as well */
+/* the account: a sentence, signed in with the email in it, asking "do you
+   want to log out?"; else a sentence, the email and password in it, then
+   "log in", what is wrong at its end, then who to ask for an account;
+   invited (Join) and first here (HandleStart), a sentence as well */
 .account {
   display: flex;
   flex-direction: column;

@@ -1,7 +1,8 @@
 // In the config (the browser build): signed in (Netlify Identity), the notes,
 // favorites and settings are the same on every device signed in
-// (api/account.ts sends them); the email and LOG OUT. Signed out, a line
-// saying so: "With ___ and ___, you can log in.", "log in" sending them.
+// (api/account.ts sends them); a sentence of its own: "Signed in as ___, do
+// you want to log out?" Signed out, a line saying so: "With ___ and ___,
+// you can log in.", "log in" sending them.
 // Accounts are by invitation only (ask ED): its link
 // (Netlify's invitation email) opens a page of its own for a password, to log in with (Join).
 // The handle the others see on their maps (a setting, anyone's, the same as
@@ -92,8 +93,8 @@ export function Account() {
     return (
       <>
         <p class="account">
-          <span class="account-user">{user.email}</span>
-          <Key text="LOG OUT" onClick={() => void logout()} />
+          Signed in as <span class="account-user">{user.email}</span>, do you want to{" "}
+          <Key text="log out" onClick={() => void logout()} />?
         </p>
       </>
     );
@@ -253,7 +254,7 @@ export function Live({onDone}: {onDone?: () => void}) {
   );
   if (!onDone) return sentence;
   // first here (HandleStart), a sentence of its own, the field where it was
-  // ("Set your " and "Hi there ", 9 characters): "start" keeps what is typed
+  // ("Set your " and "Hi there ", 9 characters): "enter" keeps what is typed
   return (
     <form
       class="account"
@@ -288,9 +289,9 @@ export function Live({onDone}: {onDone?: () => void}) {
           </>
         ) : (
           <>
-            let's{" "}
+            please{" "}
             <span class="keep">
-              <Key type="submit" text="start" />.
+              <Key type="submit" text="enter" />.
             </span>
           </>
         )}
@@ -309,7 +310,7 @@ export const askHandle = async () =>
  * (api/account.ts): a page of its own as Join's, the config's
  * sentence (Live) for a handle to be seen by on the others' maps (kept in
  * this browser): "Set your ___ or stay anonymous.", typed "Hi there ___,
- * let's start." (wrong: "Hi there ___, sorry but what is wrong."); anonymous:
+ * please enter." (wrong: "Hi there ___, sorry but what is wrong."); anonymous:
  * unseen, seeing none (a handle can be chosen in the config later). Asked once. */
 export function HandleStart({onDone}: {onDone: () => void}) {
   useEffect(() => document.getElementById("live-handle")?.focus(), []);
