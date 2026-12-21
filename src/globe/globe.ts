@@ -34,7 +34,9 @@
 // as a canvas is moved about: the land follows the fingers (and the
 // trackpad's own momentum after them). When the swiping stops it turns on
 // from there as before, easing into it: slowly round over EASE_IN_MS, back
-// to the station over SWIPE_RETURN_MS (very slowly at first: time to look around). A pinch (ctrlKey) is left to the browser.
+// to the station over SWIPE_RETURN_MS (very slowly at first: time to look around);
+// a station playing, not turned back to at all until PLAYING_RETURN_DELAY_MS has passed
+// (time to look around before the globe starts moving). A pinch (ctrlKey) is left to the browser.
 //
 // Turning slowly round (SPIN a second), on from wherever a station or a hand
 // left it: its angle and its tilt kept, not sprung back.
@@ -62,6 +64,7 @@ const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
 const MAX_TILT = 80; // degrees, turning by hand
 const EASE_IN_MS = 600; // after a swipe: back to full motion in this long
 const SWIPE_RETURN_MS = 4000; // after a swipe: back to the station at full speed in this long
+const PLAYING_RETURN_DELAY_MS = 3000; // a station playing: wait this long after a swipe before turning back to it at all
 const POINT_PX = 8; // CSS pixels: the mouse this near a city points at it
 const EXPLORE_PX = 16; // CSS pixels: a city this near the centre, held, is explored
 const EXPLORE_CHOSEN_PX = 8; // the same, held when a station is chosen: turned off it sooner
@@ -659,9 +662,10 @@ export class Globe {
     // held: turned by hand only; the mouse on a city: still, the
     // city stays under it
     // after a swipe, from still to full motion (smoothstep): no jolt; back
-    // to a station the slower
+    // to a station the slower; one playing, not turned back to at all for a while first
     const target = this.target();
-    const k = Math.min(1, Math.max(0, (now - this.swiped) / (target >= 0 ? SWIPE_RETURN_MS : EASE_IN_MS)));
+    const delay = target >= 0 && this.playingAt(target) ? PLAYING_RETURN_DELAY_MS : 0;
+    const k = Math.min(1, Math.max(0, (now - this.swiped - delay) / (target >= 0 ? SWIPE_RETURN_MS : EASE_IN_MS)));
     const motion = k * k * (3 - 2 * k);
     if (!this.drag && this.pointed < 0 && motion > 0) this.turn(dt * motion, target);
   }
