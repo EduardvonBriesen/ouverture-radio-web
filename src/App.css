@@ -86,8 +86,12 @@
   overflow: hidden;
 }
 
-/* below the list and a rule: the globe, or a view; the height the list leaves */
-.globe-box {
+/* below the list and a rule: the globe, or a view; the height the list
+   leaves. CONFIG (#config, App.tsx) takes the same place when it is shown,
+   but in place of the list and its rule too, not beside them: mounted only
+   then, so it needs no data-view toggle of its own, unlike the panels below */
+.globe-box,
+#config {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
@@ -96,7 +100,8 @@
 }
 
 @media (--phone) {
-  .globe-box {
+  .globe-box,
+  #config {
     margin-bottom: 0;
   }
 }
@@ -109,8 +114,11 @@
 }
 
 :root[data-view="info"] #info,
-:root[data-view="notes"] #notes,
-:root[data-view="config"] #config {
+:root[data-view="notes"] #notes {
+  display: flex;
+}
+
+#config {
   display: flex;
 }
 

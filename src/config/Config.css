@@ -1,5 +1,12 @@
-/* the config (a .panel): a sentence each, its keys in it, the one chosen lit
-   (styles/global.css); the account (Account.css) below */
+/* the config (a .panel, the whole column now: App.css): a sentence each,
+   its keys in it, the one chosen lit (styles/global.css); the account
+   (Account.css) below. Its head: CONFIG and the close key, not the
+   GLOBE/INFO/NOTES tabs' corner (App.css's .panel-head room for them: unused here) */
+.config .panel-head {
+  justify-content: space-between;
+  padding-right: 0;
+}
+
 .config-body {
   display: flex;
   flex-direction: column;

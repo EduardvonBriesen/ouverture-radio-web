@@ -96,6 +96,11 @@ const release = (p: number) => {
   chooseOnGlobe(p);
 };
 
+/** Out of CONFIG (it took the whole column, App.tsx): INFO on a wide screen, else GLOBE, as before it did. */
+function closeConfig() {
+  setView(page.wide ? "info" : "globe");
+}
+
 export function App() {
   const display = useRef<DisplayHandle>(null);
   const globe = useRef<GlobeHandle>(null);
@@ -228,7 +233,7 @@ export function App() {
             class="head-config"
             text="CONFIG"
             aria-pressed={page.view === "config"}
-            onClick={() => setView(page.view === "config" ? (page.wide ? "info" : "globe") : "config")}
+            onClick={() => (page.view === "config" ? closeConfig() : setView("config"))}
           />
         </header>
 
@@ -237,29 +242,37 @@ export function App() {
         <div class="rule" aria-hidden="true">
           {RULE}
         </div>
-        <Filters />
-        <StationList />
-        <div class="rule" aria-hidden="true">
-          {RULE}
-        </div>
+        {/* CONFIG, the whole column below this rule now, not one of the
+            tabs below the list any more; closed (its own key, or the
+            head's again), the list and the rest come back */}
+        {page.view === "config" ? (
+          <Config role="region" aria-labelledby="view-config" onClose={closeConfig} />
+        ) : (
+          <>
+            <Filters />
+            <StationList />
+            <div class="rule" aria-hidden="true">
+              {RULE}
+            </div>
 
-        {/* below the list, the rest: the globe with the station cities (on a
-            wide screen beside the page), the station's info, or the notes;
-            the tabs in its corner choose */}
-        <div class="globe-box">
-          {!page.wide && globeView}
-          <Info role="tabpanel" aria-labelledby="view-info" />
-          <NoteList role="tabpanel" aria-labelledby="view-notes" />
-          <Config role="region" aria-labelledby="view-config" />
-          <Tabs
-            class="views"
-            aria-label="View"
-            prefix="view"
-            tabs={page.wide ? WIDE_TABS : TABS}
-            selected={page.view}
-            onSelect={setView}
-          />
-        </div>
+            {/* below the list, the rest: the globe with the station cities (on a
+                wide screen beside the page), the station's info, or the notes;
+                the tabs in its corner choose */}
+            <div class="globe-box">
+              {!page.wide && globeView}
+              <Info role="tabpanel" aria-labelledby="view-info" />
+              <NoteList role="tabpanel" aria-labelledby="view-notes" />
+              <Tabs
+                class="views"
+                aria-label="View"
+                prefix="view"
+                tabs={page.wide ? WIDE_TABS : TABS}
+                selected={page.view}
+                onSelect={setView}
+              />
+            </div>
+          </>
+        )}
       </main>
       {page.wide && globeView}
     </>
