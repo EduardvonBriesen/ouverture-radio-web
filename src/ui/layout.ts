@@ -102,10 +102,12 @@ export function scrollOnDots(el: HTMLElement, dot = textDot()) {
 
 /** The element's vertical middle (client CSS px) in a property of the root
  * (CSS lines something else up with it): now, and again whenever it or
- * the page moves it (a resize, the font loaded); the cleanup returned. */
+ * the page moves it (a resize, the font loaded); the cleanup returned. Hidden
+ * (CONFIG shown instead, App.css): left as it was, not collapsed to 0. */
 export const followMiddle = (el: HTMLElement, name: string) => {
   const set = () => {
     const box = el.getBoundingClientRect();
+    if (!box.height) return;
     document.documentElement.style.setProperty(name, `${box.top + box.height / 2}px`);
   };
   const sizes = new ResizeObserver(set);

@@ -86,12 +86,31 @@
   overflow: hidden;
 }
 
-/* below the list and a rule: the globe, or a view; the height the list
-   leaves. CONFIG (#config, App.tsx) takes the same place when it is shown,
-   but in place of the list and its rule too, not beside them: mounted only
-   then, so it needs no data-view toggle of its own, unlike the panels below */
-.globe-box,
+/* the filters, the list, a rule and below it the globe, or a view: .browse
+   (App.tsx), below the first rule; CONFIG (#config) takes its place
+   instead, the whole column, below that same rule, when it is shown. Both
+   kept mounted always (only data-view toggles which shows, below): .list's
+   own middle (--list-mid, ui/layout.ts followMiddle) stays tracked on the
+   one element then, so the globe beside the page (on a wide screen) does
+   not lose it and jump */
+.browse,
 #config {
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.browse {
+  display: flex;
+}
+
+#config {
+  margin-top: calc(2 * var(--pitch)); /* as .globe-box, below a rule */
+  margin-bottom: env(safe-area-inset-bottom); /* clear of a phone's home bar */
+}
+
+/* below the list and a rule: the globe, or a view; the height the list leaves */
+.globe-box {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
@@ -114,12 +133,13 @@
 }
 
 :root[data-view="info"] #info,
-:root[data-view="notes"] #notes {
+:root[data-view="notes"] #notes,
+:root[data-view="config"] #config {
   display: flex;
 }
 
-#config {
-  display: flex;
+:root[data-view="config"] .browse {
+  display: none;
 }
 
 /* the GLOBE, INFO and NOTES keys: side by side in the top right

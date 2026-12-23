@@ -243,36 +243,37 @@ export function App() {
           {RULE}
         </div>
         {/* CONFIG, the whole column below this rule now, not one of the
-            tabs below the list any more; closed (its own key, or the
-            head's again), the list and the rest come back */}
-        {page.view === "config" ? (
-          <Config role="region" aria-labelledby="view-config" onClose={closeConfig} />
-        ) : (
-          <>
-            <Filters />
-            <StationList />
-            <div class="rule" aria-hidden="true">
-              {RULE}
-            </div>
+            tabs below the list any more: .browse (data-view toggles which
+            of the two shows, App.css) kept mounted throughout, not
+            unmounted and mounted again each time - .list's own middle
+            (--list-mid, ui/layout.ts followMiddle) stays tracked on the
+            one element, so the globe beside the page does not lose it
+            and jump while CONFIG is shown */}
+        <div class="browse">
+          <Filters />
+          <StationList />
+          <div class="rule" aria-hidden="true">
+            {RULE}
+          </div>
 
-            {/* below the list, the rest: the globe with the station cities (on a
-                wide screen beside the page), the station's info, or the notes;
-                the tabs in its corner choose */}
-            <div class="globe-box">
-              {!page.wide && globeView}
-              <Info role="tabpanel" aria-labelledby="view-info" />
-              <NoteList role="tabpanel" aria-labelledby="view-notes" />
-              <Tabs
-                class="views"
-                aria-label="View"
-                prefix="view"
-                tabs={page.wide ? WIDE_TABS : TABS}
-                selected={page.view}
-                onSelect={setView}
-              />
-            </div>
-          </>
-        )}
+          {/* below the list, the rest: the globe with the station cities (on a
+              wide screen beside the page), the station's info, or the notes;
+              the tabs in its corner choose */}
+          <div class="globe-box">
+            {!page.wide && globeView}
+            <Info role="tabpanel" aria-labelledby="view-info" />
+            <NoteList role="tabpanel" aria-labelledby="view-notes" />
+            <Tabs
+              class="views"
+              aria-label="View"
+              prefix="view"
+              tabs={page.wide ? WIDE_TABS : TABS}
+              selected={page.view}
+              onSelect={setView}
+            />
+          </div>
+        </div>
+        <Config role="region" aria-labelledby="view-config" onClose={closeConfig} />
       </main>
       {page.wide && globeView}
     </>
