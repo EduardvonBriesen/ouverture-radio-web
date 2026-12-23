@@ -136,16 +136,10 @@
     --globe-w: min(var(--page-max), calc((var(--screen-h, 100dvh) - 2 * var(--page-margin)) * 10 / 9));
   }
 
-  /* its top where 800px of it, centred, would have it (the list a third of
-     the screen), INFO, NOTES or CONFIG down to the screen's bottom (the page's
-     margin above and below) */
+  /* from the screen's top (the page's margin above it only), down to its
+     bottom: INFO, NOTES or CONFIG fill what the list leaves */
   .page {
-    --page-top: max(
-      0px,
-      calc((var(--screen-h, 100dvh) - 2 * var(--page-margin) - round(down, 800px, var(--pitch))) / 2)
-    );
-    margin-top: var(--page-top);
-    height: round(down, calc(100% - var(--page-top)), var(--pitch));
+    height: round(down, 100%, var(--pitch));
   }
 
   @supports (width: round(down, 1px, 1px)) {
