@@ -62,8 +62,9 @@ const audio = new Audio();
 
 // controlling another device (the Ouverture): nothing plays in this browser
 // for the system's media keys (and the lock screen) to hold onto, so they
-// would reach no page at all. A silent loop here instead, playing as long as
-// a device is controlled: this page's media session stays the one they
+// would reach no page at all. A silent loop here instead, playing while the
+// device controlled plays and paused while it is (the system sends play or
+// pause by what plays here): this page's media session stays the one they
 // reach (mediaSession.ts), its keys sent on (radio.ts onKey, live.ts sendTo)
 const SILENCE =
   "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
@@ -116,7 +117,7 @@ function changed() {
 function shown() {
   const other = remote();
   const copy: State = other ? {...state, ...other.state, beo4note: null} : {...state};
-  syncKeepAlive(Boolean(other));
+  syncKeepAlive(Boolean(other?.state.playing));
   setTimeout(() => listeners.forEach(f => f(copy)));
 }
 
