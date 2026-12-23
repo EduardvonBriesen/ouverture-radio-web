@@ -18,17 +18,22 @@
 // globe to it; the globe stops there, and turns on as it was when the mouse
 // leaves the city. A click there chooses it (onChoose).
 //
-// It can be turned by hand, by touch only (on a phone; a mouse leaves it
-// be): while held, the station city nearest the aim, the middle of the view
-// (not of the globe) (within EXPLORE_PX,
-// EXPLORE_CHOSEN_PX if one was chosen when it was touched)
-// is explored, the red dot on it as the mouse's (none near: on the aim,
-// the aim; the page plays it while none
-// is chosen); held steady (within STEADY_PX) for
-// LOCK_MS, it is locked; moved, and the wait starts again. Let go when
-// locked, and that station is chosen (onRelease); before (played or not),
-// and nothing is (the globe turns back to the station playing, as after a
-// swipe: very slowly at first). The land in the middle follows the finger 1:1.
+// It can be turned by hand, by touch (on a phone): while held, the station
+// city nearest the aim, the middle of the view (not of the globe) (within
+// EXPLORE_PX, EXPLORE_CHOSEN_PX if one was chosen when it was touched) is
+// explored, the red dot on it as the mouse's (none near: on the aim, the
+// aim; the page plays it while none is chosen); held steady (within
+// STEADY_PX) for LOCK_MS, it is locked; moved, and the wait starts again.
+// Let go when locked, and that station is chosen (onRelease); before
+// (played or not), and nothing is (the globe turns back to the station
+// playing, as after a swipe: very slowly at first). The land in the middle
+// follows the finger 1:1.
+//
+// A mouse held and moved turns it the same way (a plain click still
+// chooses, above: only once it has moved does a mouse's hold turn it, so a
+// click is not mistaken for the start of a drag), but only turns it: no
+// centred dot explored, no choosing by letting go - on a computer, the
+// list or a click on the globe itself is there to choose from.
 //
 // On a computer, two fingers on the trackpad (wheel events) swipe it round
 // as a canvas is moved about: the land follows the fingers (and the
@@ -61,6 +66,7 @@ const DRAG_TURN = 1; // radians a finger turns it per radius dragged: the land i
 const MAX_STEP = 2; // seconds the globe turns on at most in one go
 const LOCK_MS = 1000; // held steady this long: locked (let go before: nothing chosen)
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
+const DRAG_START_PX = 4; // CSS pixels the mouse must move, held, before a click becomes a drag
 const MAX_TILT = 80; // degrees, turning by hand
 const EASE_IN_MS = 600; // after a swipe: back to full motion in this long
 const SWIPE_RETURN_MS = 4000; // after a swipe: back to the station at full speed in this long
@@ -212,7 +218,8 @@ export class Globe {
   radiusCss: number;
   centreY: number;
   aimTilt: number;
-  drag: {id: number; x: number; y: number; yaw: number; tilt: number} | null;
+  drag: {id: number; x: number; y: number; yaw: number; tilt: number; touch: boolean} | null;
+  pending: {id: number; x: number; y: number; yaw: number; tilt: number; touch: boolean} | null;
   swiped: number;
   explored: number;
   steady: {x: number; y: number; since: number} | null;
@@ -276,6 +283,7 @@ export class Globe {
     this.centreY = 0; // its centre, device px from the canvas's bottom
     this.aimTilt = 0; // the aim's angle above the globe's centre (below: negative)
     this.drag = null; // {id, x, y, yaw, tilt}: held at the pointer
+    this.pending = null; // a mouse held, not yet moved enough to be a drag
     this.swiped = -Infinity; // when last swiped with the trackpad (performance.now()): never yet
     this.explored = -1; // index in stations: nearest the centre while held
     this.steady = null; // {x, y, since}: where and since when held still
@@ -412,21 +420,25 @@ export class Globe {
   listen() {
     const canvas = this.canvas;
     canvas.addEventListener("pointerdown", event => {
-      // by touch only: on a computer the list is there to choose from
-      if (event.pointerType !== "touch" || this.drag) return;
+      if (this.drag || this.pending) return; // held already (another finger, say)
       canvas.setPointerCapture(event.pointerId);
       const now = performance.now();
-      this.drag = {
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        yaw: this.yaw,
-        tilt: this.tilt,
-      };
+      const touch = event.pointerType === "touch";
+      const held = {id: event.pointerId, x: event.clientX, y: event.clientY, yaw: this.yaw, tilt: this.tilt, touch};
+      // touch turns it at once; a mouse only once it has moved (below): so a
+      // click still chooses, above, rather than being mistaken for a drag
+      if (touch) this.drag = held;
+      else this.pending = held;
       this.steady = {x: event.clientX, y: event.clientY, since: now};
       this.explorePx = this.chosen ? EXPLORE_CHOSEN_PX : EXPLORE_PX;
     });
     canvas.addEventListener("pointermove", event => {
+      const pending = this.pending;
+      if (pending && event.pointerId === pending.id) {
+        if (Math.hypot(event.clientX - pending.x, event.clientY - pending.y) <= DRAG_START_PX) return;
+        this.drag = pending;
+        this.pending = null;
+      }
       const drag = this.drag;
       if (!drag || event.pointerId !== drag.id) return;
       // a radius dragged turns it DRAG_TURN radians: any place within reach of the middle
@@ -446,6 +458,7 @@ export class Globe {
         };
     });
     const letGo = (chosen: boolean) => (event: PointerEvent) => {
+      if (this.pending && event.pointerId === this.pending.id) this.pending = null;
       if (!this.drag || event.pointerId !== this.drag.id) return;
       const preset = chosen ? this.releasedPreset(performance.now()) : null;
       this.drag = null;
@@ -756,7 +769,10 @@ export class Globe {
       y: Math.min(height / dpr, screenBottom) / 2,
     };
     this.aimTilt = Math.asin(Math.max(-1, Math.min(1, ((height - centreY) / dpr - aim.y) / this.radiusCss)));
-    if (this.drag) this.explored = this.nearest(m, width, height, radius, dpr, aim, this.explorePx);
+    // a mouse only turns it (above): no centred dot held toward, no choosing by release,
+    // on a computer - the list, or a click on the globe itself, is there to choose from
+    if (this.drag)
+      this.explored = this.drag.touch ? this.nearest(m, width, height, radius, dpr, aim, this.explorePx) : -1;
     canvas.classList.toggle("pointing", this.pointed >= 0); // no cursor over its blinking
     this.tellPoint(this.pointed >= 0 ? this.cityPreset(this.pointed) : null);
     const selected = this.selected();
@@ -807,7 +823,7 @@ export class Globe {
     if (selected >= 0) {
       const [x, y, seen] = cellOf(selected);
       gl.uniform3f(u.uRedDot, x, y, seen && recOn ? dotCells : 0);
-    } else if (this.drag) {
+    } else if (this.drag?.touch) {
       gl.uniform3f(u.uRedDot, first(aim.x * dpr - ox), first(height - aim.y * dpr - oy), dotCells);
     } else {
       gl.uniform3f(u.uRedDot, 0, 0, 0);
