@@ -98,7 +98,7 @@ export class GlobeIcon {
     const {ctx, globe} = this;
     const m = globe.rotation(); // view -> world, column-major
     const selected = globe.selected();
-    this.paint(ctx, SIZE, DOTS, m, selected, {fill: 1, rounded: true, plain: false});
+    this.paint(ctx, SIZE, DOTS, m, selected, {fill: 1, rounded: true, plain: false, cities: false});
     // the red dot in the middle (the top left of the four), as favicon.svg
     const centre = cell(SIZE, DOTS, DOTS / 2 - 1, DOTS / 2 - 1);
     ctx.fillStyle = css(this.red);
@@ -135,7 +135,12 @@ export class GlobeIcon {
     canvas.width = canvas.height = ART_SIZE;
     const ctx = canvas.getContext("2d")!;
     // square: the lock screen rounds it as it likes
-    this.paint(ctx, ART_SIZE, ART_DOTS, rotationFor(lon, lat), index, {fill: ART_GLOBE, rounded: false, plain: true});
+    this.paint(ctx, ART_SIZE, ART_DOTS, rotationFor(lon, lat), index, {
+      fill: ART_GLOBE,
+      rounded: false,
+      plain: true,
+      cities: false,
+    });
     // the station faces us: the four dots round the middle
     ctx.fillStyle = css(this.red);
     for (const i of [ART_DOTS / 2 - 1, ART_DOTS / 2])
@@ -148,16 +153,16 @@ export class GlobeIcon {
 
   /** The globe as dots x dots on a black size x size (rounded corners or
    * not), turned by m (view -> world), `fill` of it across: land lit and
-   * shaded to the edge, cities bright, all but the station `selected` (an
-   * index, or -1: the red dot goes there); plain, the land unshaded and no
-   * cities. */
+   * shaded to the edge; plain, unshaded. Cities bright, all but the station
+   * `selected` (an index, or -1: the red dot goes there), unless `cities`
+   * is false (none shown, not even it - the tab icon's a red dot alone). */
   paint(
     ctx: CanvasRenderingContext2D,
     size: number,
     dots: number,
     m: number[],
     selected: number,
-    {fill, rounded, plain}: {fill: number; rounded: boolean; plain: boolean},
+    {fill, rounded, plain, cities}: {fill: number; rounded: boolean; plain: boolean; cities: boolean},
   ) {
     const {globe} = this;
     const stations = globe.stations;
@@ -187,7 +192,7 @@ export class GlobeIcon {
         const land = globe.isLand(Math.asin(Math.max(-1, Math.min(1, wy))), Math.atan2(wx, wz));
         const near = (cellAngle / Math.max(pz, 0.3)) * 0.5;
         let city = false;
-        for (let k = 0; !plain && !city && k < stations.length; k++) {
+        for (let k = 0; cities && !city && k < stations.length; k++) {
           if (k === selected) continue;
           const v = stations[k].vector;
           city = Math.acos(Math.max(-1, Math.min(1, wx * v[0] + wy * v[1] + wz * v[2]))) < near;
