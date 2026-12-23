@@ -43,6 +43,28 @@ export function keepUnsent() {
 
 const PLAYED_SYNC_MS = 60_000; // the time heard, sent this often while it plays
 
+// @netlify/identity's getUser() treats its own "nf_jwt" cookie as the source
+// of truth: if that cookie is gone it wipes the still-good session kept in
+// localStorage ("gotrue.user") and reports signed out. Mobile Safari evicts
+// that cookie (no Max-Age: it's session-only) far more often than it clears
+// localStorage, so a backgrounded/relaunched tab loses the login for no real
+// reason. Re-plant the cookies from localStorage first so getUser() finds
+// them and keeps the session; a token that's actually expired still gets
+// caught later by the 401 + refreshSession() retry in sync().
+function repairAuthCookie() {
+  if (document.cookie.includes("nf_jwt=")) return;
+  let stored: {token?: {access_token?: string; refresh_token?: string}} | null = null;
+  try {
+    stored = JSON.parse(localStorage.getItem("gotrue.user") ?? "null");
+  } catch {
+    return;
+  }
+  const {access_token, refresh_token} = stored?.token ?? {};
+  if (!access_token) return;
+  document.cookie = `nf_jwt=${encodeURIComponent(access_token)}; path=/; secure; samesite=lax`;
+  if (refresh_token) document.cookie = `nf_refresh=${encodeURIComponent(refresh_token)}; path=/; secure; samesite=lax`;
+}
+
 let local: () => Local = () => ({notes: [], favorites: new Set(), settings: {}});
 let take: (kept: Local) => void = () => {};
 let signedIn = false;
@@ -143,12 +165,16 @@ export function startAccount(get: () => Local, put: (kept: Local) => void) {
     history.replaceState(null, "", "#config");
   }
   // the link in a confirmation's email lands here (#confirmation_token=...): signed in
+  repairAuthCookie();
   void handleAuthCallback()
     .catch(error => console.warn("sign in:", error))
     .then(getUser)
     .then(signIn);
   // back on the page: what the other devices changed meanwhile; leaving it: the time heard
-  document.addEventListener("visibilitychange", () => void sync());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") repairAuthCookie();
+    void sync();
+  });
   setInterval(() => {
     if (Object.keys(playedUnsent.value).length) void sync();
   }, PLAYED_SYNC_MS);
