@@ -6,14 +6,11 @@
   "scripts": {
     "dev": "netlify dev",
     "dev:vite": "vp dev",
-    "dev:pi": "vp dev --mode pi",
     "typecheck": "vp check",
     "test": "vp test run",
     "test:visual": "playwright test",
     "test:visual:update": "playwright test --update-snapshots",
     "build": "pnpm run typecheck && vp test run && vp build",
-    "build:pi": "pnpm run typecheck && vp test run && vp build --mode pi",
-    "release": "pnpm run build:pi && git add -A dist && git commit -m 'dist: build' -- dist",
     "prepare": "vp config"
   },
   "dependencies": {

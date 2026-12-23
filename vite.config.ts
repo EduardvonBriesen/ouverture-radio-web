@@ -2,9 +2,7 @@ import {defineConfig, lazyPlugins, type Plugin} from "vite-plus";
 import {fileURLToPath} from "node:url";
 import preact from "@preact/preset-vite";
 
-// Two builds: the browser's (the default, Netlify's: the stations play in the
-// browser, no Pi) into dist-browser/, and the Pi's (--mode pi: the API on the
-// page's own server, beo-radio-web) into dist/, which the Pi serves
+// The build: Netlify's, into dist-browser/ (the stations play in the browser)
 // pnpm run dev: the relay (netlify/functions/identify.mts) on /api/identify,
 // as Netlify serves it
 const relay: Plugin = {
@@ -60,7 +58,7 @@ const identityRelay: Plugin = {
 // sets URL in its builds; elsewhere none, the image's path alone
 process.env.VITE_SITE_URL ??= process.env.URL ?? "";
 
-export default defineConfig(({mode}) => ({
+export default defineConfig({
   staged: {"*": "vp check --fix"},
   // the code's own style: long lines, {a} without spaces, x => without parentheses
   fmt: {
@@ -68,25 +66,21 @@ export default defineConfig(({mode}) => ({
     bracketSpacing: false,
     arrowParens: "avoid",
     // stations.json: a station a line, as written
-    ignorePatterns: ["dist/**", "dist-browser/**", "pnpm-lock.yaml", "src/api/stations.json"],
+    ignorePatterns: ["dist-browser/**", "pnpm-lock.yaml", "src/api/stations.json"],
   },
   lint: {
-    ignorePatterns: ["dist/**", "dist-browser/**"],
+    ignorePatterns: ["dist-browser/**"],
     jsPlugins: [{name: "vite-plus", specifier: "vite-plus/oxlint-plugin"}],
     rules: {"vite-plus/prefer-vite-plus-imports": "error"},
     options: {typeAware: true, typeCheck: true},
   },
-  plugins: lazyPlugins(() => [preact(), ...(mode === "pi" ? [] : [relay, identityRelay])]),
+  plugins: lazyPlugins(() => [preact(), relay, identityRelay]),
   resolve: {
     alias: {
-      "@api": fileURLToPath(new URL(mode === "pi" ? "src/api/pi.ts" : "src/api/browser.ts", import.meta.url)),
+      "@api": fileURLToPath(new URL("src/api/browser.ts", import.meta.url)),
     },
   },
   // Lightning CSS: the breakpoints (styles/media.css) as @custom-media
   css: {transformer: "lightningcss", lightningcss: {drafts: {customMedia: true}}},
-  build: {target: "es2022", cssMinify: "lightningcss", outDir: mode === "pi" ? "dist" : "dist-browser"},
-  server: {
-    // pnpm run dev:pi talks to a Pi: PI=192.168.77.35 pnpm run dev:pi
-    proxy: process.env.PI ? {"/api": {target: `http://${process.env.PI}`, ws: true}} : undefined,
-  },
-}));
+  build: {target: "es2022", cssMinify: "lightningcss", outDir: "dist-browser"},
+});

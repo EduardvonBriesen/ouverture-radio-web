@@ -11,8 +11,6 @@ import type {Note, Service, Song} from "../types";
 
 const FOUND_MS = 8000; // a song identified: its title on the display
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-// a note's text, or its title (the browser build): beo-radio-web edits only the note
-export const EDIT_TITLES = import.meta.env.MODE !== "pi";
 
 export const notes = store({
   list: [] as Note[], // the songs noted, newest first (/api/notes)

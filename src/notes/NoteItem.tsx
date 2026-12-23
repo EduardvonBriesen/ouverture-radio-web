@@ -11,17 +11,7 @@ import {choose, hoverStation, page} from "../radio/radio";
 import {SERVICES, type Note, type Service} from "../types";
 import {Key} from "../ui/Key";
 import {usePress} from "../ui/press";
-import {
-  EDIT_TITLES,
-  STREAMING,
-  chooseService,
-  editNote,
-  noteText,
-  noteTime,
-  notes,
-  openSong,
-  removeNote,
-} from "./notes";
+import {STREAMING, chooseService, editNote, noteText, noteTime, notes, openSong, removeNote} from "./notes";
 
 const FIELD_SIZED = CSS.supports("field-sizing", "content");
 
@@ -98,7 +88,7 @@ export function NoteItem({note, hidden}: {note: Note; hidden: boolean}) {
           aria-label="Title"
           ref={title}
           placeholder={identifying ? "identifying..." : "not recognised"}
-          readonly={!EDIT_TITLES || identifying}
+          readonly={identifying}
           onChange={e => editNote(note.id, "title", e.currentTarget.value)}
           onKeyDown={e => fieldKey(e, note, "title")}
         />

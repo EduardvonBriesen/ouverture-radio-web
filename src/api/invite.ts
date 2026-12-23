@@ -1,7 +1,6 @@
 // The token of the invitation's link (Netlify's invitation email) followed
 // here (api/account.ts reads it): CONFIG asks for a password to accept it with
-// (config/Account.tsx). Its own module, nothing done on loading: the Pi's
-// build, which has no accounts, keeps none of api/account.ts.
+// (config/Account.tsx).
 
 import {signal} from "@preact/signals";
 

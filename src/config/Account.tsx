@@ -28,7 +28,6 @@ import {load, loadSettings} from "../lib/stored";
 import {RESERVED_HANDLE, asHandle, handleError} from "../lib/listeners";
 import {Key} from "../ui/Key";
 
-// functions, not constants: made at the top, the Pi's build would keep them (and Zod)
 // a sentence's end: "…, you cannot log in, that's not an email address."
 const email = () => z.email("that's not an email address");
 const password = () => z.string().check(z.minLength(1, "the password is missing"));

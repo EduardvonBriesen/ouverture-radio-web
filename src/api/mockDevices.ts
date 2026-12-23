@@ -1,27 +1,24 @@
 // Mock devices for `pnpm run dev` (?devices; browser.ts imports this only in
 // dev): an Ouverture and an iPhone on a channel in the page (live.ts's
 // localChannel), there being no account in dev. They act on the commands as
-// the real ones do: play, pause, next and prev, the volume, mute, standby. The
-// Ouverture, as the Pi: off the radio's source (standby) it says bye, and comes
-// back after OFF_MS, as if switched on again with the Beo4.
+// the real ones do: play, pause, next and prev, the volume, mute, standby (the
+// Ouverture, as the Pi, stays there in standby, a station wakes it).
 
 import {localChannel, receive, type Message, type Shared} from "./live";
 import STATIONS from "./stations.json";
 
-const OFF_MS = 10000;
 const presets = (STATIONS as {preset: number}[]).map(s => s.preset);
 
 interface Mock {
   id: string;
   name: string;
   state: Shared;
-  online: boolean;
 }
 
 const idle: Shared = {source: "SAT", preset: 5, on: true, playing: false, airplay: false, title: "", muted: false};
 const mocks: Mock[] = [
-  {id: "mock-ouverture", name: "Ouverture", state: {...idle, playing: true, title: "Mock show"}, online: true},
-  {id: "mock-iphone", name: "iPhone", state: {...idle, preset: 12, volume: 14}, online: true},
+  {id: "mock-ouverture", name: "Ouverture", state: {...idle, playing: true, title: "Mock show"}},
+  {id: "mock-iphone", name: "iPhone", state: {...idle, preset: 12, volume: 14}},
 ];
 
 const say = (mock: Mock) =>
@@ -41,27 +38,16 @@ function run(mock: Mock, cmd: string) {
     s.volume = Math.min(20, Math.max(0, s.volume + (cmd === "volup" ? 1 : -1)));
   else if (cmd === "standby") Object.assign(s, {on: false, playing: false, title: "", muted: false});
   else return;
-  if (mock.id === "mock-ouverture" && !s.on) {
-    // as the Pi: off the radio's source, gone; back on it later
-    mock.online = false;
-    setTimeout(() => receive({type: "bye", from: mock.id}), 150);
-    setTimeout(() => {
-      Object.assign(s, {on: true});
-      mock.online = true;
-      say(mock);
-    }, OFF_MS);
-    return;
-  }
   say(mock);
 }
 
 localChannel((m: Message) => {
-  for (const mock of mocks.filter(x => x.online)) {
+  for (const mock of mocks) {
     if (m.type === "hello") say(mock);
     else if (m.type === "cmd" && m.to === mock.id) run(mock, m.cmd);
   }
 });
 for (const mock of mocks) say(mock);
 // as the real ones: said again every minute, or the page drops them
-setInterval(() => mocks.filter(x => x.online).forEach(say), 60000);
+setInterval(() => mocks.forEach(say), 60000);
 console.info("mock devices: Ouverture and iPhone (?devices)");

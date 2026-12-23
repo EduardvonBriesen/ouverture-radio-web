@@ -1,5 +1,5 @@
 // What the page keeps in the browser (localStorage): a value as JSON, and the
-// page's settings (api/pi.ts, api/browser.ts; the browser build's, signed in,
+// page's settings (api/browser.ts; signed in,
 // also for the user on every device: api/account.ts).
 
 import {SERVICES, type Service, type Settings} from "../types";

@@ -15,7 +15,7 @@
     "skipLibCheck": true,
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
-    "paths": {"@api": ["./src/api/pi.ts"]}
+    "paths": {"@api": ["./src/api/browser.ts"]}
   },
   "include": ["src", "netlify", "e2e", "vite.config.ts", "playwright.config.ts"]
 }

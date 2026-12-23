@@ -15,9 +15,6 @@ import {Stations} from "./Stations";
 import {SERVICES} from "../types";
 import {STREAMING, notes, setService} from "../notes/notes";
 
-// signing in: the browser build's (on the Pi, the notes and favorites are the Pi's)
-const ACCOUNTS = import.meta.env.MODE !== "pi";
-
 export function Config({onClose, ...props}: HTMLAttributes<HTMLElement> & {onClose: () => void}) {
   return (
     <section id="config" class="panel config" {...props}>
@@ -41,9 +38,9 @@ export function Config({onClose, ...props}: HTMLAttributes<HTMLElement> & {onClo
           Key sounds <Key text="on" aria-pressed={sounds.value} onClick={() => setSounds(true)} /> or{" "}
           <Key text="off" aria-pressed={!sounds.value} onClick={() => setSounds(false)} />.
         </p>
-        {ACCOUNTS && <Live />}
-        {ACCOUNTS && <Account />}
-        {ACCOUNTS && isAdmin.value && <Stations />}
+        <Live />
+        <Account />
+        {isAdmin.value && <Stations />}
       </div>
     </section>
   );

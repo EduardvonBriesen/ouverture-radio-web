@@ -24,8 +24,8 @@ const STATIONS_RETRY_MS = 2000; // /api/stations failed: asked again this soon
 export const ENTRY_MS = 5000; // a preset number typed, without Enter, this long
 export const ENTRY_DIGITS = 2;
 const PREVIEW_MS = 100; // the mouse on a city this long: it plays (not every city brushed past)
-// the browser's build has no radio to put in standby: the key is RESET there
-export const STANDBY = import.meta.env.MODE === "pi" ? "STANDBY" : "RESET";
+// the browser has no radio to put in standby: the key is RESET
+export const STANDBY = "RESET";
 const FLASH = {voldown: "VOLUME -", volup: "VOLUME +", standby: STANDBY};
 
 // a wide screen: two columns, the globe on the right of the page, INFO or
@@ -232,8 +232,8 @@ export function onKey(cmd: string) {
   // after a preview the radio is on the station previewed: START plays the one chosen
   if (cmd === "go" && page.returnTo != null && page.returnTo !== page.state?.preset) return choose(page.returnTo);
   if (cmd in FLASH) flashText(FLASH[cmd as keyof typeof FLASH], FLASH_MS, cmd.startsWith("vol"));
-  // RESET (the browser's): no station chosen any more (the Pi's STANDBY keeps it)
-  if (cmd === "standby" && STANDBY === "RESET") setParams({station: null});
+  // RESET: no station chosen any more
+  if (cmd === "standby") setParams({station: null});
   void send(cmd);
 }
 

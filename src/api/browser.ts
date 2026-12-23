@@ -1,5 +1,5 @@
-// The browser's API: the radio in the browser, no Pi (the default build,
-// Netlify's; pnpm run dev). The same functions as pi.ts; the stations'
+// The page's API (@api): the radio in the browser (Netlify's build; pnpm run
+// dev), the Ouverture's Pi a device on the live channel (live.ts); the stations'
 // streams play in an <audio> element, favorites, notes and settings are kept
 // in this browser (signed in, also for the user: account.ts). A browser
 // cannot read a stream's ICY metadata: the station's title comes from the
@@ -8,7 +8,6 @@
 // (netlify/functions/identify.mts), which also reads the station's title,
 // the program when nothing is found.
 
-import type * as Real from "./pi";
 import type {CommandResult, Note, NotesChange, Settings, State, Station} from "../types";
 import {looksLikeSong} from "../lib/text";
 import {load, loadSettings, saveSettings} from "../lib/stored";
@@ -444,9 +443,3 @@ async function identify(id: string, preset: number) {
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("devices")) void import("./mockDevices");
 // ... with ?listeners: others on the map (mockListeners.ts)
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("listeners")) void import("./mockListeners");
-
-// the same functions as the real API, or this does not compile
-({watchState, sendCommand, fetchStations, fetchNotes, changeNotes, fetchSettings, changeSettings}) satisfies Pick<
-  typeof Real,
-  "watchState" | "sendCommand" | "fetchStations" | "fetchNotes" | "changeNotes" | "fetchSettings" | "changeSettings"
->;

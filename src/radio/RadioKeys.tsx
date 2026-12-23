@@ -1,5 +1,5 @@
 // The radio's keys, as words, spread over the row: START or STOP, the
-// volume, MUTE, STANDBY (RESET in the browser build), and NOTE: the song
+// volume, MUTE, RESET (standby), and NOTE: the song
 // playing noted, or no longer. A key's name starts with the text it shows.
 
 import "./RadioKeys.css";

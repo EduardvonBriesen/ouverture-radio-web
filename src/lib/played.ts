@@ -1,7 +1,7 @@
 // How long each station has played (by name, ms): the account's totals as
 // last sent back (api/account.ts), and the time heard here not sent yet; the
 // account adds what each device sends, so no device's time is lost to
-// another's. Not signed in (and the Pi's build, no account): all of it unsent.
+// another's. Not signed in: all of it unsent.
 
 import {signal} from "@preact/signals";
 import {load} from "./stored";

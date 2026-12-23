@@ -48,8 +48,7 @@ export const SELF = "";
 
 let id = "";
 /** This browser's id on the channel, kept: the same device after a reload. Made
- * when first needed (nothing at import: the Pi's page imports this too, on
- * http, where crypto.randomUUID is not). */
+ * when first needed. */
 export function selfId() {
   id ||= load<string>(ID_KEY, "");
   if (!id) {

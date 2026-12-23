@@ -11,7 +11,7 @@ import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
 import type {Explored} from "./globe/globe";
 import {NoteList} from "./notes/NoteList";
-import {Devices, TITLE, controlledName} from "./config/Devices";
+import {Devices, controlledName} from "./config/Devices";
 import {Config} from "./config/Config";
 import {HandleStart, Join, askHandle} from "./config/Account";
 import {handleWanted, invite} from "./api/invite";
@@ -59,10 +59,8 @@ const SCROLLED = ".stations, .panel-body"; // their content moved by --scroll-of
 const TABS = VIEWS.filter(id => id !== "config").map(id => ({id, text: id.toUpperCase()}));
 const WIDE_TABS = TABS.filter(tab => tab.id !== "globe"); // the globe beside the page
 const RULE = "-".repeat(120); // cut to the page's width (App.css)
-// signed in, the devices in the head (the browser build's; the Pi's page is the Pi's)
-const DEVICES = import.meta.env.MODE !== "pi";
 // the device the page plays on, on the idle display too (MAC/N.RADIO)
-if (DEVICES) effect(() => void (page.device = controlledName()));
+effect(() => void (page.device = controlledName()));
 
 // the mouse on the globe points at a station: shown as hovered (lit in the
 // list, brought into view there, in the info); the globe turns on. Played
@@ -112,7 +110,7 @@ export function App() {
   // settled within the same microtask on the usual path)
   const [askingHandle, setAskingHandle] = useState(false);
   useLayoutEffect(() => {
-    if (DEVICES) void askHandle().then(setAskingHandle);
+    void askHandle().then(setAskingHandle);
   }, []);
   const lines = describe();
   const sounding = Boolean(page.state?.playing || page.state?.airplay);
@@ -218,14 +216,14 @@ export function App() {
         />
       )}
       {/* invited: a password, on a page of its own */}
-      {DEVICES && invite.value && <Join />}
+      {invite.value && <Join />}
       <main class="page" inert={askingHandle || handleWanted.value} ref={pageEl}>
         {/* the red dot before it blinks while something plays: the radio or AirPlay */}
         <header class={sounding ? "head playing" : "head"} ref={head}>
           <span class="head-title">
             <span class="rec" ref={rec} />
             {/* signed in, the devices in the name's place: the one playing, the others beside (Devices.tsx) */}
-            {DEVICES ? <Devices /> : TITLE}
+            <Devices />
           </span>
           {/* CONFIG below the list, lit while shown; again, the default view back */}
           <Key

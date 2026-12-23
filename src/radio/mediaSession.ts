@@ -11,7 +11,7 @@ import type {Station} from "../types";
 import {onKey} from "./radio";
 
 const RETRY_MS = 500; // the picture comes once the globe's land does
-const MEDIA = import.meta.env.MODE !== "pi" && "mediaSession" in navigator;
+const MEDIA = "mediaSession" in navigator;
 const ACTIONS: [MediaSessionAction, string][] = [
   ["play", "go"],
   ["pause", "pause"],
