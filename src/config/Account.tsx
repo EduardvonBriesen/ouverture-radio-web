@@ -91,14 +91,14 @@ export function Account() {
 
   if (user)
     return (
-      <>
-        <p class="account">
+      <div class="account">
+        <p>
           Signed in as <span class="account-user">{user.email}</span>, do you want to{" "}
           <span class="keep">
             <Key text="log out" onClick={() => void logout()} />?
           </span>
         </p>
-      </>
+      </div>
     );
   return (
     <>
