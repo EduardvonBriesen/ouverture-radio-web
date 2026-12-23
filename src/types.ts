@@ -15,6 +15,18 @@ export interface Station {
   played?: number;
 }
 
+/** A station as the admin store keeps it (netlify/stationsStore.ts): every
+ * field above but favorite and played (a listener's own), and the ones no
+ * listener sees: its stream (url), whether a browser can read its title
+ * (titles: false, as some HLS streams), Beocreate's level for it
+ * (volume_db), and hidden (kept, but off every list). */
+export interface StoredStation extends Omit<Station, "favorite" | "played"> {
+  url: string;
+  titles?: boolean;
+  volume_db?: number;
+  hidden?: boolean;
+}
+
 /** The streaming services a song noted opens in. */
 export const SERVICES = ["apple", "spotify"] as const;
 export type Service = (typeof SERVICES)[number];

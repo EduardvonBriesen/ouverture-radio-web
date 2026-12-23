@@ -9,6 +9,8 @@ import {Fragment, type HTMLAttributes} from "preact";
 import {Key} from "../ui/Key";
 import {setSounds, sounds} from "../ui/sound";
 import {Account, Live} from "./Account";
+import {isAdmin} from "./admin";
+import {Stations} from "./Stations";
 import {SERVICES} from "../types";
 import {STREAMING, notes, setService} from "../notes/notes";
 
@@ -37,6 +39,7 @@ export function Config(props: HTMLAttributes<HTMLElement>) {
         </p>
         {ACCOUNTS && <Live />}
         {ACCOUNTS && <Account />}
+        {ACCOUNTS && isAdmin.value && <Stations />}
       </div>
     </section>
   );

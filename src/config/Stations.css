@@ -1,0 +1,62 @@
+/* the admin role's own section (config/Stations.tsx): a row a station,
+   its name opening its fields; hide and delete beside it */
+.admin-stations {
+  margin: var(--line) 0 0;
+  padding: var(--line) 0 0;
+  border-top: 1px solid var(--dim);
+}
+
+.admin-head {
+  color: var(--lcd);
+}
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin: 0 0 var(--line);
+  padding: 0;
+  list-style: none;
+}
+
+.admin-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  margin: 0;
+}
+
+.admin-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-hidden .admin-name {
+  color: var(--dim);
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin: 0.5em 0;
+  padding: 0.5em 0 0 2ch;
+  border-left: 1px solid var(--dim);
+}
+
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  color: var(--dim);
+}

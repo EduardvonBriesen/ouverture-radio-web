@@ -14,12 +14,11 @@
 import {createHash} from "node:crypto";
 import {getStore} from "@netlify/blobs";
 import {getUser} from "@netlify/identity";
-import STATIONS from "../../src/api/stations.json" with {type: "json"};
 import {HERE_GONE_MS, LISTENERS, asHandle, handleError, placed, type Here} from "../../src/lib/listeners";
 import {DEVICE} from "../live";
+import {readStations} from "../stationsStore";
 
 const ABLY = "https://main.realtime.ably.net";
-const NAMES = new Set((STATIONS as {name: string}[]).map(s => s.name));
 const NOW = "now"; // the snapshot's key
 
 /** Opaque: no one learns an account's id, nor a device's. */
@@ -45,7 +44,7 @@ export default async (req: Request): Promise<Response> => {
   }
   const {device, station} = body;
   if (typeof device !== "string" || !DEVICE.test(device)) return new Response("no device", {status: 400});
-  if (typeof station !== "string" || (station && !NAMES.has(station)))
+  if (typeof station !== "string" || (station && !(await readStations()).some(s => s.name === station && !s.hidden)))
     return new Response("no such station", {status: 400});
   const handle = typeof body.handle === "string" ? asHandle(body.handle) : "";
   if (handle && handleError(handle)) return new Response(handleError(handle), {status: 400});

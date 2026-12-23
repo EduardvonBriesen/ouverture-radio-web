@@ -37,10 +37,15 @@ const NOTES_KEY = "radio-web-demo-notes";
 // page, HLS plays only in Safari
 // shortcut: DOWN failed from here on 2026-12-18 (502, TLS); try them again when the stations change
 const DOWN = new Set(["KEXP", "SomaFM Groove Salad", "CKUT 90.3"]);
-const stations = (STATIONS as (Station & {url: string; titles?: boolean; volume_db?: number})[]).filter(
-  s => s.url.startsWith("https://") && !s.url.includes(".m3u8") && !DOWN.has(s.name),
-);
-const presets = stations.map(s => s.preset);
+type RawStation = Station & {url: string; titles?: boolean; volume_db?: number};
+const playable = (list: RawStation[]) =>
+  list.filter(s => s.url.startsWith("https://") && !s.url.includes(".m3u8") && !DOWN.has(s.name));
+
+// the file bundled with the page, at once; refreshStations (below) asks the
+// site again shortly after, and again every minute: an admin's edit
+// (netlify/functions/adminStations.mts) reaches an open tab without a reload
+let stations = playable(STATIONS as RawStation[]);
+let presets = stations.map(s => s.preset);
 const byPreset = (preset: number | null) => stations.find(s => s.preset === preset);
 
 let favorites = new Set<string>(load<string[]>(FAVORITES_KEY, []));
@@ -144,6 +149,27 @@ async function pollTitle() {
 }
 setInterval(pollTitle, TITLE_MS);
 document.addEventListener("visibilitychange", () => void pollTitle());
+
+const STATIONS_REFRESH_MS = 60000; // the admin's edit reaches this tab about this soon
+/** The site's own stations.json again (the bundled file's baseline, at
+ * first): an admin's edit (netlify/functions/adminStations.mts), hidden,
+ * added, removed or changed, without a reload. Offline: the baseline stays. */
+async function refreshStations() {
+  try {
+    const response = await fetch("/stations.json", {cache: "no-store"});
+    if (!response.ok) return;
+    const next = playable((await response.json()) as RawStation[]);
+    if (JSON.stringify(next) === JSON.stringify(stations)) return;
+    stations = next;
+    presets = stations.map(s => s.preset);
+    state.stations = String(++rev);
+    changed();
+  } catch {
+    // offline: the baseline stays
+  }
+}
+void refreshStations();
+setInterval(() => void refreshStations(), STATIONS_REFRESH_MS);
 // paused from outside the page (the system, a call, headphones out): paused,
 // as the page's pause (a quick resume still in place, its player kept)
 audio.addEventListener("pause", () => {

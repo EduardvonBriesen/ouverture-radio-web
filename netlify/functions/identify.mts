@@ -11,18 +11,16 @@
 //   200 {"title": "Artist - Title" | null, "heard": "the station's title" | ""}
 
 import {Shazam, s16LEToSamplesArray} from "shazam-api";
-import STATIONS from "../../src/api/stations.json" with {type: "json"};
 import {clean, streamTitle} from "../icy";
+import {readStations} from "../stationsStore";
 
 const MAX_CLIP = 16000 * 2 * 15; // bytes: 15 s, at most
-
-const stations = STATIONS as {preset: number; url: string; titles?: boolean}[];
 
 export default async (req: Request): Promise<Response> => {
   if (req.method !== "POST") return new Response("POST only", {status: 405});
   const preset = Number(new URL(req.url).searchParams.get("preset"));
   // only the stations' streams: this is no proxy to any url
-  const station = stations.find(s => s.preset === preset);
+  const station = (await readStations()).find(s => s.preset === preset);
   if (!station) return new Response("no such station", {status: 400});
   if (Number(req.headers.get("content-length") ?? 0) > MAX_CLIP) return new Response("clip too long", {status: 413});
   const clip = new Uint8Array(await req.arrayBuffer());
