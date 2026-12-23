@@ -1,7 +1,8 @@
 // The admin's own calls (netlify/functions/adminStations.mts): every
-// station, hidden ones included; one added or edited; one removed for good.
-// config/Stations.tsx uses these. Nothing here checks the admin role, the
-// function does (a non-admin's call: 403, thrown).
+// station, preset ascending, hidden ones included; one added or edited;
+// one removed for good; two, swapped. config/Stations.tsx uses these.
+// Nothing here checks the admin role, the function does (a non-admin's
+// call: 403, thrown).
 
 import type {StoredStation} from "../types";
 
@@ -21,3 +22,7 @@ export const saveStation = (station: Omit<StoredStation, "preset"> & {preset?: n
 
 export const removeStation = (preset: number): Promise<StoredStation[]> =>
   call({method: "DELETE", url: `/api/admin/stations?preset=${preset}`});
+
+/** `a` and `b`'s presets traded: each still where its number says. */
+export const swapStations = (a: number, b: number): Promise<StoredStation[]> =>
+  call({method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify({a, b})});

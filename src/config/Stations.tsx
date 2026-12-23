@@ -1,11 +1,13 @@
 // The admin role's own section, under the account (Config.tsx; shown only
-// when config/admin.ts's isAdmin is true): every station, as the list above
-// shows them (stations/StationList.tsx, StationRow.tsx), hidden ones too,
-// dimmed. A row opens below the list (as a station's own does:
-// stations/Info.tsx): its fields editable, "hide" (kept, off every
-// listener's list, reversible) or "delete" (gone for good) there too.
-// "add a station" the same, blank: the server gives it the next preset
-// (netlify/functions/adminStations.mts).
+// when config/admin.ts's isAdmin is true): every station, preset
+// ascending, as the list above shows them (stations/StationList.tsx,
+// StationRow.tsx), hidden ones too, dimmed. A row opens below the list (as
+// a station's own does: stations/Info.tsx): its fields editable, moved up
+// or down past the one next to it there (its preset traded with that
+// one's: the number and its place are always the same), "hide" (kept, off
+// every listener's list, reversible) or "delete" (gone for good) there
+// too. "add a station" the same, blank: the server gives it the next
+// preset (netlify/functions/adminStations.mts).
 
 import "./Stations.css";
 import "../stations/StationList.css";
@@ -13,7 +15,7 @@ import "../stations/StationRow.css";
 import type {TargetedEvent, TargetedKeyboardEvent} from "preact";
 import {useEffect, useState} from "preact/hooks";
 import type {StoredStation} from "../types";
-import {fetchAdminStations, removeStation, saveStation} from "../api/adminStations";
+import {fetchAdminStations, removeStation, saveStation, swapStations} from "../api/adminStations";
 import {pad} from "../lib/text";
 import {CONTINENTS} from "../radio/radio";
 import {Key} from "../ui/Key";
@@ -124,10 +126,12 @@ export function Stations() {
     setEditing(station.preset);
     setDraft(station);
   }
-  function add() {
+  /** Blank; a number clicked empty (DELETE leaves its gap, still shown):
+   * that one, kept if it still is when saved. */
+  function add(preset?: number) {
     setMessage("");
     setEditing(-1);
-    setDraft(BLANK);
+    setDraft(preset ? {...BLANK, preset} : BLANK);
   }
   async function save() {
     try {
@@ -152,12 +156,31 @@ export function Stations() {
       setMessage("not removed");
     }
   }
+  /** A station a row up or down: its preset traded with the one it passes
+   * (list is always preset ascending: the server sends it that way); still
+   * the one shown below, under its new preset now. */
+  async function move(preset: number, by: -1 | 1) {
+    const other = list![list!.findIndex(s => s.preset === preset) + by];
+    if (!other) return;
+    try {
+      setList(await swapStations(preset, other.preset));
+      if (editing === preset) setEditing(other.preset);
+    } catch {
+      setMessage("not moved");
+    }
+  }
 
   if (!list) return <p class="config-line">{message || "loading the stations..."}</p>;
 
   const selected = editing != null && editing !== -1 ? list.find(s => s.preset === editing) : undefined;
+  const at = selected ? list.indexOf(selected) : -1;
   const typed = search.toLowerCase();
-  const shown = list.filter(s => matches(s, typed));
+  // every number up to the highest kept: a station's row, or its gap (DELETE's,
+  // or never taken yet), left empty, not closed up - the number still shown
+  const maxPreset = list.reduce((m, s) => Math.max(m, s.preset), 0);
+  const rows = Array.from({length: maxPreset}, (_, i) => list.find(s => s.preset === i + 1));
+  const visible = (station: StoredStation | undefined) => (station ? matches(station, typed) : !search);
+  const anyShown = rows.some(visible);
 
   return (
     <div class="admin-stations">
@@ -177,25 +200,36 @@ export function Stations() {
           onInput={e => setSearch(e.currentTarget.value)}
           onKeyDown={e => searchKey(e, search, setSearch)}
         />
-        <Key text="NEW" aria-pressed={editing === -1} onClick={add} />
+        <Key text="NEW" aria-pressed={editing === -1} onClick={() => add()} />
       </p>
       <ol class="stations">
-        {list.map(station => (
-          <li key={station.preset} hidden={!shown.includes(station)}>
-            <button
-              type="button"
-              class={editing === station.preset ? "station lit" : station.hidden ? "station dim" : "station"}
-              onClick={() => edit(station)}
-            >
-              <span class="name">
-                <span class="num">{pad(station.preset)} </span>
-                {station.name}
-              </span>
-              <span class="city">{station.city}</span>
-            </button>
-          </li>
-        ))}
-        <li class="stations-empty" hidden={shown.length > 0}>
+        {rows.map((station, i) => {
+          const preset = i + 1;
+          return (
+            <li key={preset} hidden={!visible(station)}>
+              <button
+                type="button"
+                class={
+                  station
+                    ? editing === preset
+                      ? "station lit"
+                      : station.hidden
+                        ? "station dim"
+                        : "station"
+                    : "station dim"
+                }
+                onClick={() => (station ? edit(station) : add(preset))}
+              >
+                <span class="name">
+                  <span class="num">{pad(preset)} </span>
+                  {station?.name ?? "empty"}
+                </span>
+                <span class="city">{station?.city}</span>
+              </button>
+            </li>
+          );
+        })}
+        <li class="stations-empty" hidden={anyShown}>
           No station matches.
         </li>
       </ol>
@@ -219,6 +253,8 @@ export function Stations() {
               <Key text="CANCEL" onClick={() => setEditing(null)} />
               {selected && (
                 <>
+                  <Key text="UP" disabled={at <= 0} onClick={() => void move(selected.preset, -1)} />
+                  <Key text="DOWN" disabled={at === list.length - 1} onClick={() => void move(selected.preset, 1)} />
                   <Key
                     text={selected.hidden ? "SHOW" : "HIDE"}
                     aria-pressed={selected.hidden}

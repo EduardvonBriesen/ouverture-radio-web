@@ -61,12 +61,37 @@ export function parseStation(body: unknown): (Omit<StoredStation, "preset"> & {p
   };
 }
 
+/** Every station, its preset ascending: the order a listener sees them in
+ * and steps through (src/api/browser.ts's presets). The number and its
+ * place are always the same - storage order itself does not matter, only
+ * this does. */
+export function byPreset(list: StoredStation[]): StoredStation[] {
+  return [...list].sort((a, b) => a.preset - b.preset);
+}
+
+/** The admin's up or down (config/Stations.tsx): `a` and `b`'s presets
+ * traded, so each is still exactly where its number says - the station
+ * swaps place with the one whose number it takes. Null: either is not a
+ * kept preset, or they are the same one. */
+export function swapPresets(list: StoredStation[], a: number, b: number): StoredStation[] | null {
+  if (a === b) return null;
+  const ai = list.findIndex(s => s.preset === a);
+  const bi = list.findIndex(s => s.preset === b);
+  if (ai === -1 || bi === -1) return null;
+  const next = [...list];
+  next[ai] = {...next[ai], preset: b};
+  next[bi] = {...next[bi], preset: a};
+  return next;
+}
+
 /** Every station not hidden, in the shape the file (src/api/stations.json)
  * always had (GET /stations.json, netlify/functions/stations.mts): url and
  * titles/volume_db stay (a listener needs the stream; beo-sat-radio and
  * src/api/browser.ts already read them from there), only hidden itself goes. */
 export function publicFields(list: StoredStation[]): Omit<StoredStation, "hidden">[] {
-  return list.filter(s => !s.hidden).map(({hidden: _hidden, ...s}) => s);
+  return byPreset(list)
+    .filter(s => !s.hidden)
+    .map(({hidden: _hidden, ...s}) => s);
 }
 
 /** The admin role (app_metadata.roles, set in the Netlify Identity dashboard
