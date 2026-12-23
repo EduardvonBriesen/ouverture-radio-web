@@ -6,7 +6,7 @@
 import "./App.css";
 import {watchState} from "@api";
 import {effect} from "@preact/signals";
-import {useEffect, useRef, useState} from "preact/hooks";
+import {useEffect, useLayoutEffect, useRef, useState} from "preact/hooks";
 import {DotMatrixDisplay, type DisplayHandle} from "./display/DotMatrixDisplay";
 import {GlobeView, type GlobeHandle} from "./globe/GlobeView";
 import type {Explored} from "./globe/globe";
@@ -102,9 +102,11 @@ export function App() {
   const head = useRef<HTMLElement>(null);
   const rec = useRef<HTMLSpanElement>(null);
   const pageEl = useRef<HTMLElement>(null);
-  // first here, signed out: a handle asked for, on a page of its own
+  // first here, signed out: a handle asked for, on a page of its own (before
+  // the first paint, else the radio flashes first: getUser is a cookie read,
+  // settled within the same microtask on the usual path)
   const [askingHandle, setAskingHandle] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (DEVICES) void askHandle().then(setAskingHandle);
   }, []);
   const lines = describe();
