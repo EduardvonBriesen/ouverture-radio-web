@@ -1,62 +1,112 @@
-/* the admin role's own section (config/Stations.tsx): a row a station,
-   its name opening its fields; hide and delete beside it */
-.admin-stations {
-  margin: var(--line) 0 0;
-  padding: var(--line) 0 0;
-  border-top: 1px solid var(--dim);
+/* the admin role's own section (config/Stations.tsx): the stations, as the
+   station list's own rows (stations/StationRow.css); the one chosen (or a
+   new one) below a rule, as a station's own info opens below the list
+   (stations/Info.tsx) */
+
+/* Config.css's .config-line: its own gap below, for the sentences stacked
+   in .config-body (its own gap too, so both at once: too much here) */
+.admin-stations .config-line {
+  margin-bottom: 0;
 }
 
-.admin-head {
-  color: var(--lcd);
-}
-
-.admin-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
-  margin: 0 0 var(--line);
-  padding: 0;
-  list-style: none;
-}
-
-.admin-row-head {
+/* the search and NEW, side by side (as NoteList.tsx's panel-head, its
+   search the same up to its own view keys' corner) */
+.admin-search-row {
   display: flex;
   align-items: baseline;
   gap: 1ch;
-  margin: 0;
+  margin: calc(2 * var(--pitch)) 0 0;
 }
 
-.admin-name {
-  flex: 1 1 auto;
+.admin-search {
+  flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: left;
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
+  text-transform: uppercase;
 }
 
-.admin-hidden .admin-name {
+.admin-search::-webkit-search-decoration,
+.admin-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* unlike the station list's own (StationList.css, a third of the screen:
+   there is no screen-relative height to take here), a fixed number of
+   lines, scrolled past that (its own scrollbar hidden, as that list's) */
+.admin-stations .stations {
+  max-height: calc(10 * var(--line));
+}
+
+/* no .list around it (not screen-relative height here): the message where
+   the first row would be, not over it (StationList.css's own: absolute,
+   for a list that is already as tall as it will be) */
+.admin-stations .stations-empty {
+  position: static;
+}
+
+/* a hidden station's row: dimmed, not the text's usual colour (StationRow.css) */
+.station.dim,
+.station.dim .city {
   color: var(--dim);
+}
+
+.admin-detail-head {
+  margin: 0 0 var(--line);
+  color: var(--lcd);
+}
+
+/* save, cancel, hide/show, delete: together on the left, not spread (as
+   .key-row's own would) nor centred, wrapped if they do not all fit */
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 1ch;
 }
 
 .admin-form {
   display: flex;
   flex-direction: column;
   gap: 0.5em;
-  margin: 0.5em 0;
-  padding: 0.5em 0 0 2ch;
-  border-left: 1px solid var(--dim);
+  margin: 0 0 var(--line);
 }
 
 .admin-field {
   display: flex;
-  flex-direction: column;
-  gap: 0.25em;
+  align-items: baseline;
+  gap: 1ch;
   color: var(--dim);
+}
+
+/* every label the same width (the longest, "cont.", 5 characters): the
+   fields after them all start on the same column */
+.admin-field span {
+  flex: none;
+  min-width: 5ch;
+}
+
+.admin-field .field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* cont.: its key-row beside the label, as the other fields, filling what
+   it leaves (as .admin-field .field does); the keys kept together, not
+   spread to the row's far edge as Filters.tsx's own is */
+.admin-continent-field .key-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0 1ch;
+}
+
+/* desc: as long as it needs to be, not one line cut short (NoteItem.css's
+   own note-text, the same idea); the label at its top, not its middle */
+.admin-field-area {
+  align-items: flex-start;
+}
+
+.admin-field-area .field {
+  resize: none;
+  field-sizing: content;
 }

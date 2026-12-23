@@ -1,16 +1,38 @@
 // The admin role's own section, under the account (Config.tsx; shown only
-// when config/admin.ts's isAdmin is true): every station, hidden ones too,
-// a row each. A row's name opens it, its fields editable; "hide" (kept, off
-// every listener's list, reversible) or "delete" (gone for good) beside it.
-// "add a station" below the list, the same fields, no preset: the server
-// gives it the next one (netlify/functions/adminStations.mts).
+// when config/admin.ts's isAdmin is true): every station, as the list above
+// shows them (stations/StationList.tsx, StationRow.tsx), hidden ones too,
+// dimmed. A row opens below the list (as a station's own does:
+// stations/Info.tsx): its fields editable, "hide" (kept, off every
+// listener's list, reversible) or "delete" (gone for good) there too.
+// "add a station" the same, blank: the server gives it the next preset
+// (netlify/functions/adminStations.mts).
 
 import "./Stations.css";
-import type {TargetedEvent} from "preact";
+import "../stations/StationList.css";
+import "../stations/StationRow.css";
+import type {TargetedEvent, TargetedKeyboardEvent} from "preact";
 import {useEffect, useState} from "preact/hooks";
 import type {StoredStation} from "../types";
 import {fetchAdminStations, removeStation, saveStation} from "../api/adminStations";
+import {pad} from "../lib/text";
+import {CONTINENTS} from "../radio/radio";
 import {Key} from "../ui/Key";
+
+const RULE = "-".repeat(120); // cut to the column's width (App.tsx's own)
+
+const matches = (station: StoredStation, search: string) =>
+  !search || station.name.toLowerCase().includes(search) || station.city.toLowerCase().includes(search);
+
+/** Escape clears the search, then leaves it; Enter leaves it (as NoteList.tsx's own). */
+function searchKey(event: TargetedKeyboardEvent<HTMLInputElement>, search: string, setSearch: (v: string) => void) {
+  if (event.isComposing || event.keyCode === 229) return; // 229: Safari's composing Enter
+  if (event.key === "Escape" && search) {
+    setSearch("");
+    event.preventDefault();
+  } else if (event.key === "Enter" || event.key === "Escape") {
+    event.currentTarget.blur();
+  }
+}
 
 type Draft = Omit<StoredStation, "preset"> & {preset?: number};
 
@@ -25,18 +47,35 @@ function Field({
   label: string;
   value: string;
   onInput: (value: string) => void;
-  type?: "text" | "number";
+  type?: "text" | "number" | "textarea";
 }) {
-  const onChange = (e: TargetedEvent<HTMLInputElement>) => onInput(e.currentTarget.value);
+  const onChange = (e: TargetedEvent<HTMLInputElement | HTMLTextAreaElement>) => onInput(e.currentTarget.value);
   return (
-    <label class="admin-field">
-      {label}
-      {type === "number" ? (
+    <label class={type === "textarea" ? "admin-field admin-field-area" : "admin-field"}>
+      <span>{label}</span>
+      {type === "textarea" ? (
+        <textarea class="field" rows={3} value={value} onInput={onChange} />
+      ) : type === "number" ? (
         <input class="field" type="number" value={value} onInput={onChange} />
       ) : (
         <input class="field" type="text" value={value} onInput={onChange} />
       )}
     </label>
+  );
+}
+
+/** One continent, picked as the filters' own are (stations/Filters.tsx):
+ * a key each, the one chosen lit; always one of them, so no toggling off. */
+function ContinentField({value, onChange}: {value: string; onChange: (v: string) => void}) {
+  return (
+    <div class="admin-field admin-continent-field">
+      <span>cont.</span>
+      <div class="key-row">
+        {CONTINENTS.map(([name, label]) => (
+          <Key key={name} text={label} spelledOut={name} aria-pressed={value === name} onClick={() => onChange(name)} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -46,11 +85,11 @@ function StationForm({draft, onChange}: {draft: Draft; onChange: (next: Draft) =
     <div class="admin-form">
       <Field label="name" value={draft.name} onInput={v => set("name", v)} />
       <Field label="city" value={draft.city} onInput={v => set("city", v)} />
-      <Field label="continent" value={draft.continent} onInput={v => set("continent", v)} />
-      <Field label="website" value={draft.website} onInput={v => set("website", v)} />
-      <Field label="instagram" value={draft.instagram ?? ""} onInput={v => set("instagram", v || undefined)} />
-      <Field label="description" value={draft.description} onInput={v => set("description", v)} />
-      <Field label="stream url" value={draft.url} onInput={v => set("url", v)} />
+      <ContinentField value={draft.continent} onChange={v => set("continent", v)} />
+      <Field label="web" value={draft.website} onInput={v => set("website", v)} />
+      <Field label="insta" value={draft.instagram ?? ""} onInput={v => set("instagram", v || undefined)} />
+      <Field label="desc" type="textarea" value={draft.description} onInput={v => set("description", v)} />
+      <Field label="url" value={draft.url} onInput={v => set("url", v)} />
       <Field
         label="lat"
         type="number"
@@ -69,9 +108,10 @@ function StationForm({draft, onChange}: {draft: Draft; onChange: (next: Draft) =
 
 export function Stations() {
   const [list, setList] = useState<StoredStation[] | null>(null);
-  const [editing, setEditing] = useState<number | null>(null); // a preset, -1 adding, null: no form open
+  const [editing, setEditing] = useState<number | null>(null); // a preset, -1 adding, null: none
   const [draft, setDraft] = useState<Draft>(BLANK);
   const [message, setMessage] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     void fetchAdminStations()
@@ -115,49 +155,84 @@ export function Stations() {
 
   if (!list) return <p class="config-line">{message || "loading the stations..."}</p>;
 
+  const selected = editing != null && editing !== -1 ? list.find(s => s.preset === editing) : undefined;
+  const typed = search.toLowerCase();
+  const shown = list.filter(s => matches(s, typed));
+
   return (
     <div class="admin-stations">
-      <p class="config-line admin-head">Stations, the admin role's: {list.length}.</p>
-      <ul class="admin-list">
+      <div class="rule" aria-hidden="true">
+        {RULE}
+      </div>
+      <p class="admin-search-row">
+        <input
+          type="search"
+          class="field admin-search"
+          placeholder="search"
+          autocomplete="off"
+          spellcheck={false}
+          enterkeyhint="search"
+          aria-label="Search the stations: name, city"
+          value={search}
+          onInput={e => setSearch(e.currentTarget.value)}
+          onKeyDown={e => searchKey(e, search, setSearch)}
+        />
+        <Key text="NEW" aria-pressed={editing === -1} onClick={add} />
+      </p>
+      <ol class="stations">
         {list.map(station => (
-          <li key={station.preset} class={station.hidden ? "admin-row admin-hidden" : "admin-row"}>
-            <p class="admin-row-head">
-              <button type="button" class="admin-name" onClick={() => edit(station)}>
-                {station.preset}. {station.name} — {station.city}
-              </button>
-              <Key
-                text={station.hidden ? "show" : "hide"}
-                aria-pressed={station.hidden}
-                onClick={() => void toggleHidden(station)}
-              />
-              <Key text="delete" onClick={() => void remove(station.preset)} />
-            </p>
-            {editing === station.preset && (
-              <>
-                <StationForm draft={draft} onChange={setDraft} />
-                <p class="config-line">
-                  <Key text="save" onClick={() => void save()} /> <Key text="cancel" onClick={() => setEditing(null)} />
-                </p>
-              </>
-            )}
+          <li key={station.preset} hidden={!shown.includes(station)}>
+            <button
+              type="button"
+              class={editing === station.preset ? "station lit" : station.hidden ? "station dim" : "station"}
+              onClick={() => edit(station)}
+            >
+              <span class="name">
+                <span class="num">{pad(station.preset)} </span>
+                {station.name}
+              </span>
+              <span class="city">{station.city}</span>
+            </button>
           </li>
         ))}
-      </ul>
-      <p class="config-line">
-        {editing === -1 ? (
-          <Key text="cancel" onClick={() => setEditing(null)} />
+        <li class="stations-empty" hidden={shown.length > 0}>
+          No station matches.
+        </li>
+      </ol>
+
+      <div class="rule" aria-hidden="true">
+        {RULE}
+      </div>
+
+      {/* the one chosen above, or a new one: its fields, as a station's own
+          info opens below the list (stations/Info.tsx); hide (kept,
+          reversible) and delete (gone for good) here too, not in its row */}
+      <div class="admin-detail">
+        {editing === -1 || selected ? (
+          <>
+            <p class="admin-detail-head">
+              {editing === -1 ? "a new station" : `${pad(selected!.preset)} ${selected!.name}`}
+            </p>
+            <StationForm draft={draft} onChange={setDraft} />
+            <div class="config-line admin-actions">
+              <Key text="SAVE" onClick={() => void save()} />
+              <Key text="CANCEL" onClick={() => setEditing(null)} />
+              {selected && (
+                <>
+                  <Key
+                    text={selected.hidden ? "SHOW" : "HIDE"}
+                    aria-pressed={selected.hidden}
+                    onClick={() => void toggleHidden(selected)}
+                  />
+                  <Key text="DELETE" onClick={() => void remove(selected.preset)} />
+                </>
+              )}
+            </div>
+          </>
         ) : (
-          <Key text="add a station" onClick={add} />
+          <p class="config-line">Choose a station above to edit it, or add a new one.</p>
         )}
-      </p>
-      {editing === -1 && (
-        <>
-          <StationForm draft={draft} onChange={setDraft} />
-          <p class="config-line">
-            <Key text="save" onClick={() => void save()} />
-          </p>
-        </>
-      )}
+      </div>
       <p class="account-error" role="status">
         {message}
       </p>

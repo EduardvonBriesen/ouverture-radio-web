@@ -42,7 +42,7 @@ if (location.hash === "#globe") history.replaceState(null, "", location.pathname
 // the list's filters, each on its own, together (the favorites of one
 // continent): a continent ("" for all) and the favorites only; in the
 // address as ?continent=eu (the key's label) and ?fav=1, none for all
-const CONTINENTS: [string, string][] = [
+export const CONTINENTS: [string, string][] = [
   ["Europe", "EU"],
   ["North America", "NA"],
   ["South America", "SA"],

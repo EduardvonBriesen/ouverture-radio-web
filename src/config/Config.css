@@ -10,11 +10,11 @@
 .config-body {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
+  gap: 1em;
 }
 
 .config-line {
-  margin: 0 0 var(--line);
+  margin: 0;
   color: var(--dim);
 }
 
