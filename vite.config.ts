@@ -27,6 +27,35 @@ const relay: Plugin = {
   },
 };
 
+// pnpm run dev: Netlify Dev answers nothing at /.netlify/identity itself
+// (@netlify/identity calls it at window.location.origin, here localhost: it
+// has no setting for another one); netlify.toml cannot redirect it there
+// either (Netlify refuses a rule whose path starts with /.netlify). Sent to
+// the deployed site instead, the only one that actually has it
+const IDENTITY_SITE = "https://ouverture-radio.netlify.app";
+const identityRelay: Plugin = {
+  name: "identity-relay",
+  configureServer(server) {
+    server.middlewares.use("/.netlify/identity", async (req, res) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const sent = new Headers();
+      for (const [key, value] of Object.entries(req.headers))
+        if (typeof value === "string" && !["host", "connection", "content-length"].includes(key)) sent.set(key, value);
+      const response = await fetch(new URL(req.originalUrl!, IDENTITY_SITE), {
+        method: req.method,
+        headers: sent,
+        body: req.method !== "GET" && req.method !== "HEAD" ? Buffer.concat(chunks) : undefined,
+      });
+      const back = new Headers(response.headers);
+      back.delete("content-encoding"); // fetch already decoded the body; its own length, below
+      back.delete("content-length");
+      res.writeHead(response.status, Object.fromEntries(back));
+      res.end(Buffer.from(await response.arrayBuffer()));
+    });
+  },
+};
+
 // the site's address for index.html's link previews (%VITE_SITE_URL%): Netlify
 // sets URL in its builds; elsewhere none, the image's path alone
 process.env.VITE_SITE_URL ??= process.env.URL ?? "";
@@ -47,7 +76,7 @@ export default defineConfig(({mode}) => ({
     rules: {"vite-plus/prefer-vite-plus-imports": "error"},
     options: {typeAware: true, typeCheck: true},
   },
-  plugins: lazyPlugins(() => [preact(), ...(mode === "pi" ? [] : [relay])]),
+  plugins: lazyPlugins(() => [preact(), ...(mode === "pi" ? [] : [relay, identityRelay])]),
   resolve: {
     alias: {
       "@api": fileURLToPath(new URL(mode === "pi" ? "src/api/pi.ts" : "src/api/browser.ts", import.meta.url)),

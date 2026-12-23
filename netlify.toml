@@ -2,3 +2,9 @@
 [build]
 command = "pnpm run build"
 publish = "dist-browser"
+
+# pnpm run dev: Netlify Dev (functions, blobs and identity too, not just
+# Vite's own server); dev:vite, underneath, so this does not call itself
+[dev]
+command = "pnpm run dev:vite"
+targetPort = 5173

@@ -4,7 +4,8 @@
   "license": "CC-BY-NC-SA-4.0",
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
+    "dev": "netlify dev",
+    "dev:vite": "vp dev",
     "dev:pi": "vp dev --mode pi",
     "typecheck": "vp check",
     "test": "vp test run",
@@ -33,6 +34,7 @@
     "@testing-library/preact": "^3.2.6",
     "@types/node": "^26.6.12",
     "jsdom": "^31.3.0",
+    "netlify-cli": "^27.33.0",
     "typescript": "^7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
