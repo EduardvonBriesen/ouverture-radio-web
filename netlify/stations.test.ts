@@ -1,5 +1,5 @@
 import {expect, test} from "vite-plus/test";
-import {byPreset, fillGap, isAdmin, moveToPreset, parseStation, publicFields} from "./stations";
+import {byPreset, fillGap, isAdmin, moveToPreset, parseStation} from "./stations";
 
 const STATION = {
   name: "FIP",
@@ -16,12 +16,11 @@ test("a station's own fields, cut to length; anything else refused", () => {
   expect(parseStation(STATION)).toEqual(STATION);
   expect(parseStation({...STATION, name: "x".repeat(200)})?.name).toBe("x".repeat(100));
   expect(parseStation({...STATION, preset: 3})).toEqual({...STATION, preset: 3});
-  expect(parseStation({...STATION, instagram: "fip_radio", titles: false, volume_db: -2, hidden: true})).toEqual({
+  expect(parseStation({...STATION, instagram: "fip_radio", titles: false, volume_db: -2})).toEqual({
     ...STATION,
     instagram: "fip_radio",
     titles: false,
     volume_db: -2,
-    hidden: true,
   });
   expect(parseStation({...STATION, lat: null, lon: null})).toEqual({...STATION, lat: null, lon: null});
 
@@ -32,21 +31,8 @@ test("a station's own fields, cut to length; anything else refused", () => {
   expect(parseStation({...STATION, lat: 91})).toBeNull();
   expect(parseStation({...STATION, lon: -181})).toBeNull();
   expect(parseStation({...STATION, titles: "no"})).toBeNull();
-  expect(parseStation({...STATION, hidden: "yes"})).toBeNull();
   expect(parseStation({...STATION, preset: 0})).toBeNull();
   expect(parseStation({...STATION, preset: 1.5})).toBeNull();
-});
-
-test("public fields: preset ascending, hidden stations left out, hidden itself gone (url and titles stay: a listener needs them)", () => {
-  const list = [
-    {...STATION, preset: 2, name: "Off air", hidden: true},
-    {...STATION, preset: 3, titles: false},
-    {...STATION, preset: 1, name: "First"},
-  ];
-  expect(publicFields(list)).toEqual([
-    {...STATION, preset: 1, name: "First"},
-    {...STATION, preset: 3, titles: false},
-  ]);
 });
 
 test("every station, its preset ascending - storage order does not matter", () => {

@@ -1,14 +1,12 @@
 // The admin role's own section, under the account (Config.tsx; shown only
 // when config/admin.ts's isAdmin is true): every station, preset
 // ascending, as the list above shows them (stations/StationList.tsx,
-// StationRow.tsx), hidden ones too, dimmed. A row opens below the list (as
-// a station's own does: stations/Info.tsx): its fields editable (its
-// number among them, typed or moved up/down past the one next to it:
-// either way traded with whichever station has it already, the number and
-// its place always the same), "hide" (kept, off every listener's list,
-// reversible) or "delete" (gone for good) there too. "add a station" the
-// same, blank: the server gives it the next preset
-// (netlify/functions/adminStations.mts).
+// StationRow.tsx). A row opens below the list (as a station's own does:
+// stations/Info.tsx): its fields editable (its number among them, typed or
+// moved up/down past the one next to it: either way traded with whichever
+// station has it already, the number and its place always the same), or
+// "delete" (gone for good) there too. "add a station" the same, blank: the
+// server gives it the next preset (netlify/functions/adminStations.mts).
 
 import "./Stations.css";
 import "../stations/StationList.css";
@@ -198,13 +196,6 @@ export function Stations() {
       setMessage("not saved");
     }
   }
-  async function toggleHidden(station: StoredStation) {
-    try {
-      setList(await saveStation({...station, hidden: !station.hidden}));
-    } catch {
-      setMessage("not changed");
-    }
-  }
   async function remove(preset: number) {
     try {
       setList(await removeStation(preset));
@@ -277,15 +268,7 @@ export function Stations() {
             <li key={preset} hidden={!visible(station)}>
               <button
                 type="button"
-                class={
-                  station
-                    ? editing === preset
-                      ? "station lit"
-                      : station.hidden
-                        ? "station dim"
-                        : "station"
-                    : "station dim"
-                }
+                class={station ? (editing === preset ? "station lit" : "station") : "station dim"}
                 onClick={() => (station ? edit(station) : add(preset))}
               >
                 <span class="name">
@@ -316,8 +299,8 @@ export function Stations() {
       </div>
 
       {/* the one chosen above, or a new one: its fields, as a station's own
-          info opens below the list (stations/Info.tsx); hide (kept,
-          reversible) and delete (gone for good) here too, not in its row */}
+          info opens below the list (stations/Info.tsx); delete (gone for
+          good) here too, not in its row */}
       <div class="admin-detail">
         {editing === -1 || selected ? (
           <>
@@ -334,16 +317,7 @@ export function Stations() {
             <div class="config-line admin-actions">
               <Key text="SAVE" onClick={() => void save()} />
               <Key text="CANCEL" onClick={() => setEditing(null)} />
-              {selected && (
-                <>
-                  <Key
-                    text={selected.hidden ? "SHOW" : "HIDE"}
-                    aria-pressed={selected.hidden}
-                    onClick={() => void toggleHidden(selected)}
-                  />
-                  <Key text="DELETE" onClick={() => void remove(selected.preset)} />
-                </>
-              )}
+              {selected && <Key text="DELETE" onClick={() => void remove(selected.preset)} />}
             </div>
           </>
         ) : (

@@ -43,7 +43,7 @@
   position: static;
 }
 
-/* a hidden station's row: dimmed, not the text's usual colour (StationRow.css) */
+/* an empty slot's row: dimmed, not the text's usual colour (StationRow.css) */
 .station.dim,
 .station.dim .city {
   color: var(--dim);

@@ -1,6 +1,6 @@
 // Station editing, the admin role only (app_metadata.roles, Netlify
-// Identity): every station, preset ascending, hidden ones included (GET);
-// one added or edited in place (PUT, matched by its preset when it has one
+// Identity): every station, preset ascending (GET); one added or edited in
+// place (PUT, matched by its preset when it has one
 // already; a free preset sent with it kept, a number clicked empty in the
 // gaps DELETE leaves - else the next after the highest); one removed for
 // good (DELETE, its number left empty, not renumbered past it); one moved

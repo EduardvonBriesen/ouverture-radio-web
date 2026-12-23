@@ -44,7 +44,7 @@ export default async (req: Request): Promise<Response> => {
   }
   const {device, station} = body;
   if (typeof device !== "string" || !DEVICE.test(device)) return new Response("no device", {status: 400});
-  if (typeof station !== "string" || (station && !(await readStations()).some(s => s.name === station && !s.hidden)))
+  if (typeof station !== "string" || (station && !(await readStations()).some(s => s.name === station)))
     return new Response("no such station", {status: 400});
   const handle = typeof body.handle === "string" ? asHandle(body.handle) : "";
   if (handle && handleError(handle)) return new Response(handleError(handle), {status: 400});

@@ -1,9 +1,8 @@
 // The admin's own calls (netlify/functions/adminStations.mts): every
-// station, preset ascending, hidden ones included; one added or edited;
-// one removed for good; one moved to another number; an empty number
-// filled, every station after it moved up one. config/Stations.tsx uses
-// these. Nothing here checks the admin role, the function does (a
-// non-admin's call: 403, thrown).
+// station, preset ascending; one added or edited; one removed for good;
+// one moved to another number; an empty number filled, every station
+// after it moved up one. config/Stations.tsx uses these. Nothing here
+// checks the admin role, the function does (a non-admin's call: 403, thrown).
 
 import type {StoredStation} from "../types";
 

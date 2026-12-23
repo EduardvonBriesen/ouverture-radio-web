@@ -41,7 +41,6 @@ export function parseStation(body: unknown): (Omit<StoredStation, "preset"> & {p
   if (b.instagram !== undefined && text(b.instagram, MAX_FIELD) === null) return null;
   if (b.titles !== undefined && typeof b.titles !== "boolean") return null;
   if (b.volume_db !== undefined && typeof b.volume_db !== "number") return null;
-  if (b.hidden !== undefined && typeof b.hidden !== "boolean") return null;
   if (b.preset !== undefined && (typeof b.preset !== "number" || !Number.isInteger(b.preset) || b.preset < 1))
     return null;
   return {
@@ -56,7 +55,6 @@ export function parseStation(body: unknown): (Omit<StoredStation, "preset"> & {p
     ...(b.instagram !== undefined && {instagram: text(b.instagram, MAX_FIELD)!}),
     ...(b.titles !== undefined && {titles: b.titles as boolean}),
     ...(b.volume_db !== undefined && {volume_db: b.volume_db as number}),
-    ...(b.hidden !== undefined && {hidden: b.hidden as boolean}),
     ...(b.preset !== undefined && {preset: b.preset as number}),
   };
 }
@@ -85,16 +83,6 @@ export function moveToPreset(list: StoredStation[], from: number, to: number): S
 export function fillGap(list: StoredStation[], at: number): StoredStation[] | null {
   if (list.some(s => s.preset === at)) return null;
   return list.map(s => (s.preset > at ? {...s, preset: s.preset - 1} : s));
-}
-
-/** Every station not hidden, in the shape the file (src/api/stations.json)
- * always had (GET /stations.json, netlify/functions/stations.mts): url and
- * titles/volume_db stay (a listener needs the stream; beo-sat-radio and
- * src/api/browser.ts already read them from there), only hidden itself goes. */
-export function publicFields(list: StoredStation[]): Omit<StoredStation, "hidden">[] {
-  return byPreset(list)
-    .filter(s => !s.hidden)
-    .map(({hidden: _hidden, ...s}) => s);
 }
 
 /** The admin role (app_metadata.roles, set in the Netlify Identity dashboard
