@@ -61,6 +61,29 @@ setHandle(settings.handle, settings.offline); // the others' maps: under it
 let rev = 0; // stations' and notes' revision: changes with them
 const audio = new Audio();
 
+// controlling another device (the Ouverture): nothing plays in this browser
+// for the system's media keys (and the lock screen) to hold onto, so they
+// would reach no page at all. A silent loop here instead, playing as long as
+// a device is controlled: this page's media session stays the one they
+// reach (mediaSession.ts), its keys sent on (radio.ts onKey, live.ts sendTo)
+const SILENCE =
+  "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA";
+const keepAlive = new Audio(SILENCE);
+keepAlive.loop = true;
+let wantKeepAlive = false;
+function syncKeepAlive(want: boolean) {
+  wantKeepAlive = want;
+  if (want && keepAlive.paused) keepAlive.play().catch(() => {});
+  else if (!want) keepAlive.pause();
+}
+// no gesture yet when the page loaded already controlling the Ouverture
+// (play() refused till one comes): tried again on the first click or key
+const retryKeepAlive = () => {
+  if (wantKeepAlive && keepAlive.paused) keepAlive.play().catch(() => {});
+};
+document.addEventListener("pointerdown", retryKeepAlive, {capture: true});
+document.addEventListener("keydown", retryKeepAlive, {capture: true});
+
 // the station the page was left on (?station=6, radio.ts keeps it there), else the first
 const fromAddress = Number(new URLSearchParams(location.search).get("station"));
 const state: State = {
@@ -94,6 +117,7 @@ function changed() {
 function shown() {
   const other = remote();
   const copy: State = other ? {...state, ...other.state, beo4note: null} : {...state};
+  syncKeepAlive(Boolean(other));
   setTimeout(() => listeners.forEach(f => f(copy)));
 }
 

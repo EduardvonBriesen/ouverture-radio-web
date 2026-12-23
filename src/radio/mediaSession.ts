@@ -34,7 +34,11 @@ export function useMediaSession(
   const preset = station?.preset ?? null;
 
   useEffect(() => {
-    if (MEDIA) navigator.mediaSession.playbackState = preset != null ? (playing ? "playing" : "paused") : "none";
+    if (!MEDIA) return;
+    navigator.mediaSession.playbackState = preset != null ? (playing ? "playing" : "paused") : "none";
+    // no defined end (a live station, not a track): LIVE, not a scrubber, on the lock screen and Control Center
+    if (preset != null) navigator.mediaSession.setPositionState({duration: Infinity, position: 0, playbackRate: 1});
+    else navigator.mediaSession.setPositionState();
   }, [preset, playing]);
 
   // a new state brings new station objects: set again only when what is shown changes
