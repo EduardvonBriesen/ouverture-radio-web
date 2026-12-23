@@ -37,7 +37,7 @@ export interface Device {
 }
 
 export type Message =
-  | {type: "device"; from: string; name: string; state: Shared}
+  | {type: "device"; from: string; name: string; state: Shared; nets?: string[]}
   | {type: "hello"; from: string}
   | {type: "bye"; from: string}
   | {type: "notes"; from: string}
@@ -111,6 +111,8 @@ export function receive(m: Message, now = Date.now()) {
   if ((m as {type?: string})?.type === "here") return receiveHere(m); // the listeners channel's
   if (!m || typeof m !== "object" || typeof m.from !== "string" || m.from === selfId()) return; // its own, back
   if (m.type === "device") {
+    // one that says its networks (the Ouverture): listed only on one of them, as a remote in the room
+    if (Array.isArray(m.nets) && !m.nets.includes(net)) return drop(d => d.id === m.from);
     const device: Device = {id: m.from, name: String(m.name).slice(0, 60), state: m.state, at: now};
     live.devices = [...live.devices.filter(d => d.id !== m.from), device].sort((a, b) => a.name.localeCompare(b.name));
     if (live.target === m.from) hooks.shown();
@@ -154,6 +156,7 @@ function drop(gone: (d: Device) => boolean) {
 // the connection: one at a time, signed in
 let channel = "",
   token = "",
+  net = "", // this browser's network, hashed (netlify/live.ts netOf)
   stream: EventSource | null = null,
   renew = 0,
   retry = 0,
@@ -205,8 +208,9 @@ async function connect() {
   try {
     const response = await fetch(`api/live?device=${selfId()}`, {cache: "no-store"});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const got: {token: string; expires: number; channel: string} = await response.json();
+    const got: {token: string; expires: number; channel: string; net?: string} = await response.json();
     ({token, channel} = got);
+    net = got.net ?? "";
     if (!live.on) return;
     const at = `${ABLY}/sse?v=1.2&enveloped=false&channels=${encodeURIComponent(channel ? `${channel},${LISTENERS}` : LISTENERS)}&accessToken=${encodeURIComponent(token)}`;
     stream = new EventSource(at);

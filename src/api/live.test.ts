@@ -34,6 +34,15 @@ test("a device heard is kept, and heard again replaced; its own messages back ig
   expect(live.devices).toEqual([{id: "pi", name: "Ouverture", state: {...state, preset: 8}, at: 2000}]);
 });
 
+test("a device that says its networks: listed only on one of them, dropped once it is not", () => {
+  receive({type: "device", from: "pi", name: "Ouverture", state, nets: ["elsewhere"]}, 1000);
+  expect(live.devices).toEqual([]);
+  receive({type: "device", from: "pi", name: "Ouverture", state, nets: [""]}, 1000); // this one's ("", not connected here)
+  expect(live.devices.map(d => d.id)).toEqual(["pi"]);
+  receive({type: "device", from: "pi", name: "Ouverture", state, nets: ["elsewhere"]}, 2000);
+  expect(live.devices).toEqual([]);
+});
+
 test("a command is run only by the device it is sent to", () => {
   receive({type: "cmd", from: "phone", to: "pi", cmd: "pause"});
   expect(hooks.run).not.toHaveBeenCalled();
