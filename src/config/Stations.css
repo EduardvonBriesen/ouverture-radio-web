@@ -78,10 +78,12 @@
 }
 
 /* every label the same width (the longest, "cont.", 5 characters): the
-   fields after them all start on the same column */
+   fields after them all start on the same column; in capitals, as the
+   keys' own (SAVE, CANCEL, ...) */
 .admin-field span {
   flex: none;
   min-width: 5ch;
+  text-transform: uppercase;
 }
 
 .admin-field .field {
@@ -100,13 +102,18 @@
   gap: 0 1ch;
 }
 
-/* desc: as long as it needs to be, not one line cut short (NoteItem.css's
-   own note-text, the same idea); the label at its top, not its middle */
+/* desc: six lines fixed, scrolled past that, not grown; the label at its
+   top, not its middle */
 .admin-field-area {
   align-items: flex-start;
 }
 
 .admin-field-area .field {
   resize: none;
-  field-sizing: content;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.admin-field-area .field::-webkit-scrollbar {
+  display: none;
 }

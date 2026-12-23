@@ -1,5 +1,5 @@
 import {expect, test} from "vite-plus/test";
-import {byPreset, isAdmin, parseStation, publicFields, swapPresets} from "./stations";
+import {byPreset, fillGap, isAdmin, moveToPreset, parseStation, publicFields} from "./stations";
 
 const STATION = {
   name: "FIP",
@@ -58,19 +58,38 @@ test("every station, its preset ascending - storage order does not matter", () =
   expect(byPreset(list).map(s => s.name)).toEqual(["A", "B", "C"]);
 });
 
-test("swapPresets: two stations trade numbers; anything else refused", () => {
+test("moveToPreset: moved to another's number, the two trade; moved to a free one, its old is simply left empty", () => {
   const list = [
     {...STATION, preset: 1, name: "A"},
     {...STATION, preset: 2, name: "B"},
     {...STATION, preset: 3, name: "C"},
   ];
-  expect(swapPresets(list, 1, 2)).toEqual([
+  expect(moveToPreset(list, 1, 2)).toEqual([
     {...STATION, preset: 2, name: "A"},
     {...STATION, preset: 1, name: "B"},
     {...STATION, preset: 3, name: "C"},
   ]);
-  expect(swapPresets(list, 1, 1)).toBeNull(); // the same one
-  expect(swapPresets(list, 1, 4)).toBeNull(); // not a kept preset
+  expect(moveToPreset(list, 1, 9)).toEqual([
+    {...STATION, preset: 9, name: "A"},
+    {...STATION, preset: 2, name: "B"},
+    {...STATION, preset: 3, name: "C"},
+  ]);
+  expect(moveToPreset(list, 1, 1)).toBeNull(); // the same number
+  expect(moveToPreset(list, 9, 1)).toBeNull(); // nothing at 9
+});
+
+test("fillGap: every station after it moved up one; refused when it is not empty", () => {
+  const list = [
+    {...STATION, preset: 1, name: "A"},
+    {...STATION, preset: 3, name: "C"},
+    {...STATION, preset: 4, name: "D"},
+  ];
+  expect(fillGap(list, 2)).toEqual([
+    {...STATION, preset: 1, name: "A"},
+    {...STATION, preset: 2, name: "C"},
+    {...STATION, preset: 3, name: "D"},
+  ]);
+  expect(fillGap(list, 1)).toBeNull(); // not empty
 });
 
 test("the admin role, from app_metadata.roles; none, or no user: not an admin", () => {

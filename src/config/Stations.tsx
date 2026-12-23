@@ -2,20 +2,22 @@
 // when config/admin.ts's isAdmin is true): every station, preset
 // ascending, as the list above shows them (stations/StationList.tsx,
 // StationRow.tsx), hidden ones too, dimmed. A row opens below the list (as
-// a station's own does: stations/Info.tsx): its fields editable, moved up
-// or down past the one next to it there (its preset traded with that
-// one's: the number and its place are always the same), "hide" (kept, off
-// every listener's list, reversible) or "delete" (gone for good) there
-// too. "add a station" the same, blank: the server gives it the next
-// preset (netlify/functions/adminStations.mts).
+// a station's own does: stations/Info.tsx): its fields editable (its
+// number among them, typed or moved up/down past the one next to it:
+// either way traded with whichever station has it already, the number and
+// its place always the same), "hide" (kept, off every listener's list,
+// reversible) or "delete" (gone for good) there too. "add a station" the
+// same, blank: the server gives it the next preset
+// (netlify/functions/adminStations.mts).
 
 import "./Stations.css";
 import "../stations/StationList.css";
 import "../stations/StationRow.css";
+import "../stations/FavStar.css";
 import type {TargetedEvent, TargetedKeyboardEvent} from "preact";
 import {useEffect, useState} from "preact/hooks";
 import type {StoredStation} from "../types";
-import {fetchAdminStations, removeStation, saveStation, swapStations} from "../api/adminStations";
+import {fetchAdminStations, fillGap, moveStation, removeStation, saveStation} from "../api/adminStations";
 import {pad} from "../lib/text";
 import {CONTINENTS} from "../radio/radio";
 import {Key} from "../ui/Key";
@@ -56,9 +58,10 @@ function Field({
     <label class={type === "textarea" ? "admin-field admin-field-area" : "admin-field"}>
       <span>{label}</span>
       {type === "textarea" ? (
-        <textarea class="field" rows={3} value={value} onInput={onChange} />
+        <textarea class="field" rows={6} value={value} onInput={onChange} />
       ) : type === "number" ? (
-        <input class="field" type="number" value={value} onInput={onChange} />
+        // text, not number: a number field tells no caret's place either (ui/Caret.tsx)
+        <input class="field" type="text" inputmode="decimal" value={value} onInput={onChange} />
       ) : (
         <input class="field" type="text" value={value} onInput={onChange} />
       )}
@@ -81,29 +84,72 @@ function ContinentField({value, onChange}: {value: string; onChange: (v: string)
   );
 }
 
-function StationForm({draft, onChange}: {draft: Draft; onChange: (next: Draft) => void}) {
+/** lat and lon, one line: a place's two halves, not two fields of their own. */
+function LatLonField({draft, onChange}: {draft: Draft; onChange: (next: Draft) => void}) {
+  const set = <K extends "lat" | "lon">(key: K, value: Draft[K]) => onChange({...draft, [key]: value});
+  return (
+    <div class="admin-field">
+      <span>lat</span>
+      <input
+        class="field"
+        type="text"
+        inputmode="decimal"
+        value={draft.lat == null ? "" : String(draft.lat)}
+        onInput={e => set("lat", e.currentTarget.value === "" ? null : Number(e.currentTarget.value))}
+      />
+      <span>lon</span>
+      <input
+        class="field"
+        type="text"
+        inputmode="decimal"
+        value={draft.lon == null ? "" : String(draft.lon)}
+        onInput={e => set("lon", e.currentTarget.value === "" ? null : Number(e.currentTarget.value))}
+      />
+    </div>
+  );
+}
+
+function StationForm({
+  draft,
+  onChange,
+  onMove,
+  canMoveUp,
+  canMoveDown,
+}: {
+  draft: Draft;
+  onChange: (next: Draft) => void;
+  /** Only an existing station (its own place among the others) can be moved. */
+  onMove?: (by: -1 | 1) => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+}) {
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => onChange({...draft, [key]: value});
   return (
     <div class="admin-form">
+      <label class="admin-field">
+        <span>num</span>
+        <input
+          class="field"
+          type="text"
+          inputmode="numeric"
+          value={draft.preset == null ? "" : String(draft.preset)}
+          onInput={e => set("preset", e.currentTarget.value === "" ? undefined : Number(e.currentTarget.value))}
+        />
+        {onMove && (
+          <>
+            <Key text="UP" disabled={!canMoveUp} onClick={() => onMove(-1)} />
+            <Key text="DOWN" disabled={!canMoveDown} onClick={() => onMove(1)} />
+          </>
+        )}
+      </label>
       <Field label="name" value={draft.name} onInput={v => set("name", v)} />
+      <Field label="url" value={draft.url} onInput={v => set("url", v)} />
       <Field label="city" value={draft.city} onInput={v => set("city", v)} />
       <ContinentField value={draft.continent} onChange={v => set("continent", v)} />
+      <LatLonField draft={draft} onChange={onChange} />
       <Field label="web" value={draft.website} onInput={v => set("website", v)} />
       <Field label="insta" value={draft.instagram ?? ""} onInput={v => set("instagram", v || undefined)} />
       <Field label="desc" type="textarea" value={draft.description} onInput={v => set("description", v)} />
-      <Field label="url" value={draft.url} onInput={v => set("url", v)} />
-      <Field
-        label="lat"
-        type="number"
-        value={draft.lat == null ? "" : String(draft.lat)}
-        onInput={v => set("lat", v === "" ? null : Number(v))}
-      />
-      <Field
-        label="lon"
-        type="number"
-        value={draft.lon == null ? "" : String(draft.lon)}
-        onInput={v => set("lon", v === "" ? null : Number(v))}
-      />
     </div>
   );
 }
@@ -134,8 +180,19 @@ export function Stations() {
     setDraft(preset ? {...BLANK, preset} : BLANK);
   }
   async function save() {
+    // adding: a number typed must still be free (else PUT would edit that
+    // station in place instead of adding this one under it)
+    if (editing === -1 && draft.preset != null && list!.some(s => s.preset === draft.preset)) {
+      setMessage("that number is taken");
+      return;
+    }
     try {
-      setList(await saveStation(editing != null && editing > 0 ? {...draft, preset: editing} : draft));
+      // an existing station: its other fields first, under its own number
+      // still (PUT matches by preset); moved after, if the number itself changed
+      let next = await saveStation(editing != null && editing > 0 ? {...draft, preset: editing} : draft);
+      if (editing != null && editing > 0 && draft.preset != null && draft.preset !== editing)
+        next = await moveStation(editing, draft.preset);
+      setList(next);
       setEditing(null);
     } catch {
       setMessage("not saved");
@@ -163,10 +220,21 @@ export function Stations() {
     const other = list![list!.findIndex(s => s.preset === preset) + by];
     if (!other) return;
     try {
-      setList(await swapStations(preset, other.preset));
+      setList(await moveStation(preset, other.preset));
       if (editing === preset) setEditing(other.preset);
     } catch {
       setMessage("not moved");
+    }
+  }
+  /** An empty number closed: every station after it moved up one past it,
+   * so whichever was next now fills it - the one being edited among them,
+   * if it was, still selected under its new number. */
+  async function fill(at: number) {
+    try {
+      setList(await fillGap(at));
+      if (editing != null && editing > at) setEditing(editing - 1);
+    } catch {
+      setMessage("not filled");
     }
   }
 
@@ -226,6 +294,15 @@ export function Stations() {
                 </span>
                 <span class="city">{station?.city}</span>
               </button>
+              {!station && (
+                <Key
+                  class="fav"
+                  text="fill"
+                  aria-label={`Fill ${pad(preset)}: move every station after it up one`}
+                  disabled={preset >= maxPreset}
+                  onClick={() => void fill(preset)}
+                />
+              )}
             </li>
           );
         })}
@@ -247,14 +324,18 @@ export function Stations() {
             <p class="admin-detail-head">
               {editing === -1 ? "a new station" : `${pad(selected!.preset)} ${selected!.name}`}
             </p>
-            <StationForm draft={draft} onChange={setDraft} />
+            <StationForm
+              draft={draft}
+              onChange={setDraft}
+              onMove={selected && (by => void move(selected.preset, by))}
+              canMoveUp={at > 0}
+              canMoveDown={at < list.length - 1}
+            />
             <div class="config-line admin-actions">
               <Key text="SAVE" onClick={() => void save()} />
               <Key text="CANCEL" onClick={() => setEditing(null)} />
               {selected && (
                 <>
-                  <Key text="UP" disabled={at <= 0} onClick={() => void move(selected.preset, -1)} />
-                  <Key text="DOWN" disabled={at === list.length - 1} onClick={() => void move(selected.preset, 1)} />
                   <Key
                     text={selected.hidden ? "SHOW" : "HIDE"}
                     aria-pressed={selected.hidden}

@@ -69,19 +69,22 @@ export function byPreset(list: StoredStation[]): StoredStation[] {
   return [...list].sort((a, b) => a.preset - b.preset);
 }
 
-/** The admin's up or down (config/Stations.tsx): `a` and `b`'s presets
- * traded, so each is still exactly where its number says - the station
- * swaps place with the one whose number it takes. Null: either is not a
- * kept preset, or they are the same one. */
-export function swapPresets(list: StoredStation[], a: number, b: number): StoredStation[] | null {
-  if (a === b) return null;
-  const ai = list.findIndex(s => s.preset === a);
-  const bi = list.findIndex(s => s.preset === b);
-  if (ai === -1 || bi === -1) return null;
-  const next = [...list];
-  next[ai] = {...next[ai], preset: b};
-  next[bi] = {...next[bi], preset: a};
-  return next;
+/** The station at `from`'s number moved to `to` (the admin's up, down, or a
+ * number typed in the edit panel: config/Stations.tsx): whatever already
+ * has `to` swaps into `from`'s old one; nothing there, `from`'s old number
+ * is simply left empty. Null: no station at `from`, or `to` is the same number. */
+export function moveToPreset(list: StoredStation[], from: number, to: number): StoredStation[] | null {
+  if (from === to) return null;
+  if (!list.some(s => s.preset === from)) return null;
+  return list.map(s => (s.preset === from ? {...s, preset: to} : s.preset === to ? {...s, preset: from} : s));
+}
+
+/** The empty number at `at` closed (the admin's FILL, config/Stations.tsx):
+ * every station after it moved up one, so the one that was next fills it,
+ * and so on - the last one now empty instead. Null when `at` is not empty. */
+export function fillGap(list: StoredStation[], at: number): StoredStation[] | null {
+  if (list.some(s => s.preset === at)) return null;
+  return list.map(s => (s.preset > at ? {...s, preset: s.preset - 1} : s));
 }
 
 /** Every station not hidden, in the shape the file (src/api/stations.json)

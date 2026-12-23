@@ -3,22 +3,25 @@
 // one added or edited in place (PUT, matched by its preset when it has one
 // already; a free preset sent with it kept, a number clicked empty in the
 // gaps DELETE leaves - else the next after the highest); one removed for
-// good (DELETE, its number left empty, not renumbered past it); two,
-// swapped (PATCH): the number and its place are always the same (byPreset,
-// netlify/stations.ts), so moving a station up or down means trading
-// presets with the one it passes, not reordering apart from them.
+// good (DELETE, its number left empty, not renumbered past it); one moved
+// to another number (PATCH {from, to}: up, down, or typed in the edit
+// panel), the number and its place always the same (byPreset,
+// netlify/stations.ts) - whatever already has that number swaps into the
+// one moved from, or that is simply left empty; an empty number's FILL
+// (PATCH {fill}), every station after it moved up one to close it.
 // netlify/functions/stations.mts (GET /stations.json) and the browser
 // build (src/api/browser.ts) pick up a change within a minute.
 //
-//   GET    /api/admin/stations                   200 [StoredStation]
-//   PUT    /api/admin/stations   body: a station   200 [StoredStation]   400: not a station
-//   DELETE /api/admin/stations?preset=N           200 [StoredStation]   400: no such station
-//   PATCH  /api/admin/stations   body: {a, b}       200 [StoredStation]   400: not two kept presets
+//   GET    /api/admin/stations                    200 [StoredStation]
+//   PUT    /api/admin/stations   body: a station    200 [StoredStation]   400: not a station
+//   DELETE /api/admin/stations?preset=N            200 [StoredStation]   400: no such station
+//   PATCH  /api/admin/stations   body: {from, to}     200 [StoredStation]   400: no station at from, or a bad to
+//   PATCH  /api/admin/stations   body: {fill}          200 [StoredStation]   400: fill is not empty
 //   403: not signed in as an admin
 
 import {getUser} from "@netlify/identity";
 import type {StoredStation} from "../../src/types";
-import {byPreset, isAdmin, parseStation, swapPresets} from "../stations";
+import {byPreset, fillGap, isAdmin, moveToPreset, parseStation} from "../stations";
 import {readStations, writeStations} from "../stationsStore";
 
 export default async (req: Request): Promise<Response> => {
@@ -55,11 +58,17 @@ export default async (req: Request): Promise<Response> => {
   }
 
   if (req.method === "PATCH") {
-    const body = (await req.json().catch(() => null)) as {a?: unknown; b?: unknown} | null;
-    const {a, b} = body ?? {};
-    if (typeof a !== "number" || typeof b !== "number" || !swapPresets(await readStations(), a, b))
-      return new Response("not two kept presets", {status: 400});
-    return sent(await writeStations(current => swapPresets(current, a, b) ?? current));
+    const body = (await req.json().catch(() => null)) as {from?: unknown; to?: unknown; fill?: unknown} | null;
+    if (typeof body?.fill === "number") {
+      const at = body.fill;
+      if (!fillGap(await readStations(), at)) return new Response("fill is not empty", {status: 400});
+      return sent(await writeStations(current => fillGap(current, at) ?? current));
+    }
+    const {from, to} = body ?? {};
+    const toOk = typeof to === "number" && Number.isInteger(to) && to >= 1;
+    if (typeof from !== "number" || !toOk || !moveToPreset(await readStations(), from, to))
+      return new Response("no station at from, or a bad to", {status: 400});
+    return sent(await writeStations(current => moveToPreset(current, from, to) ?? current));
   }
 
   return new Response("GET, PUT, DELETE or PATCH", {status: 405});
