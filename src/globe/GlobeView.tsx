@@ -51,6 +51,8 @@ type Props = Omit<CanvasHTMLAttributes<HTMLCanvasElement>, "hidden" | "ref"> & {
   listening: Record<number, string[]>;
   /** the station hovered, typed, pointed at, or held by a finger: its listeners' handles beside its city */
   labelled: number | null;
+  /** a page of its own over this one (the handle asked for): the intro after it */
+  covered: boolean;
   /** the display's dots, for the globe's on the same grid */
   grid: () => Grid | null;
   onExplore: (e: Explored | null, held: boolean) => void;
@@ -68,6 +70,7 @@ export function GlobeView({
   hovered,
   listening,
   labelled,
+  covered,
   grid,
   onExplore,
   onPoint,
@@ -118,22 +121,21 @@ export function GlobeView({
       if (label.textContent !== text) label.textContent = text;
       if (place) label.style.translate = `${place.x}px ${place.y}px`;
     };
-    let wait = 0;
     if (!g.gl) root.classList.remove("intro");
-    else if (root.classList.contains("intro")) {
-      const el = canvas.current!;
-      g.startIntro(
-        () => pageIn(el),
-        () => inPlace(el),
-      );
-      wait = window.setTimeout(() => g.skipIntro(), INTRO_WAIT_MS);
-    }
     setGlobe(g);
-    return () => {
-      clearTimeout(wait);
-      g.destroy();
-    };
+    return () => g.destroy();
   }, []);
+  // before the paint: the page over it gone, the globe not seen without the intro first
+  useLayoutEffect(() => {
+    if (!globe || covered || !root.classList.contains("intro")) return;
+    const el = canvas.current!;
+    globe.startIntro(
+      () => pageIn(el),
+      () => inPlace(el),
+    );
+    const wait = setTimeout(() => globe.skipIntro(), INTRO_WAIT_MS);
+    return () => clearTimeout(wait);
+  }, [globe, covered]);
   useEffect(() => onPixels(canvas.current!), []);
 
   useEffect(() => {

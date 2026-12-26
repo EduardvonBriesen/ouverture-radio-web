@@ -194,6 +194,7 @@ export function App() {
       hovered={typedPreset() ?? page.hoveredPreset}
       listening={listening()}
       labelled={typedPreset() ?? page.hoveredPreset ?? page.pointedPreset ?? page.explore?.preset ?? null}
+      covered={askingHandle || handleWanted.value || Boolean(invite.value)}
       grid={() => display.current?.grid() ?? null}
       onExplore={exploreCity}
       onPoint={point}
