@@ -51,20 +51,7 @@
 
 import {screenGrid} from "../display/matrix";
 import {GlobeIcon} from "./favicon";
-import {
-  INTRO_END,
-  RIPPLE,
-  SHIFT_AT,
-  SHOW,
-  SPIN,
-  START_YAW,
-  drawFlights,
-  hitPoint,
-  knocked,
-  landings,
-  shifted,
-  turned,
-} from "./intro";
+import {INTRO_END, SHIFT_AT, SHOW, SPIN, START_YAW, drawFlights, cityAt, landings, shifted, turned} from "./intro";
 
 const MAX_STATIONS = 64; // cities (uniform array size): fits phone GPUs too
 const LAND_W = 360,
@@ -77,7 +64,6 @@ const REC_PERIOD = 2,
   REC_ON = 0.5; // seconds, and the part of it red: the head's (App.css), on the same clock
 const DRAG_TURN = 1; // radians a finger turns it per radius dragged: the land in the middle under it, 1:1 (as a swipe)
 const INTRO_SIZE = 0.3; // the intro's radius (intro.ts), of the screen's smaller side: room for the orbits
-const LANDED = 9; // a city's age (seconds since hit) without the intro: no ripple
 const MAX_STEP = 2; // seconds the globe turns on at most in one go
 const LOCK_MS = 1000; // held steady this long: locked (let go before: nothing chosen)
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
@@ -101,8 +87,8 @@ uniform float uRadius, uPitch, uSide;   // pitch and side: whole device pixels
 uniform vec2 uOffset;             // the grid's first line, device pixels: on the display's
 uniform mat3 uRotation;           // view -> world
 uniform sampler2D uLand;
-uniform vec4 uStations[${MAX_STATIONS}];  // w: seconds since hit in the intro (intro.ts), under 0 in flight
-uniform sampler2D uFlights;       // the stations in flight and their trails: how bright, a texel a dot
+uniform vec4 uStations[${MAX_STATIONS}];  // w: 1, or 0 in flight still (intro.ts)
+uniform sampler2D uFlights;       // the stations in flight and their beams: how bright, a texel a dot
 uniform vec2 uFlightsSize;        // its size, in dots; 0: none
 uniform float uFade;              // 0 to 1: the globe coming in
 uniform float uHeard[${MAX_STATIONS}];    // 1: others listen there (its dot blinking red), else 0
@@ -129,31 +115,23 @@ void main() {
     // a city: the one whole dot its point falls in, as the red dot's: white,
     // as lights at night, seen on the land
     vec3 city = vec3(-1.0);
-    float wave = 0.0, flash = 0.0;
     for (int i = 0; i < ${MAX_STATIONS}; i++) {
       if (i >= uCount) break;
-      float age = uStations[i].w;
-      if (age < 0.0) continue;
+      if (uStations[i].w == 0.0) continue;       // in flight still
       vec3 s = uStations[i].xyz;                 // world -> view: uRotation transposed
-      if (age < ${RIPPLE.toFixed(2)}) {                       // just hit: a flash, and a ring running out from it, fading
-        float k = age / ${RIPPLE.toFixed(2)}, away = acos(clamp(dot(world, s), -1.0, 1.0));
-        float ring = 0.42 * (1.0 - (1.0 - k) * (1.0 - k));
-        wave = max(wave, (1.0 - k) * (1.0 - smoothstep(0.0, 0.045, abs(away - ring))));   // not added up: rings, not a blur
-        flash = max(flash, step(away, 0.07 * (1.0 - age / 0.16)));
-      }
       if (i == uSelected) continue;              // the red dot instead
       vec3 v = vec3(dot(uRotation[0], s), dot(uRotation[1], s), dot(uRotation[2], s));
       if (v.z > 0.0 && floor((uCentre + v.xy * uRadius - uOffset) / uPitch) == cell)
         city = uHeard[i] * uHeardOn > 0.5 ? uRed : bright;
     }
-    color = land > 0.5 ? mix(uLed, bright, wave * 0.6) : mix(uLedOff, uLed, wave * 0.6);   // flat: no shading to the edge
-    color = mix(color, bright, flash);
+    color = land > 0.5 ? uLed : uLedOff;         // flat: no shading to the edge
     if (city.r >= 0.0) color = city;
     color *= uFade;
   }
   if (uFlightsSize.x > 0.0) {
-    float light = texture2D(uFlights, (cell + 0.5) / uFlightsSize).r;
-    color = max(color, mix(uLed * light, bright, smoothstep(0.5, 1.0, light)));   // white, its trail green
+    vec2 light = texture2D(uFlights, (cell + 0.5) / uFlightsSize).ra;
+    if (light.y > 0.0) color = uRed * light.y;   // a beam
+    color = max(color, mix(uLed * light.x, bright, smoothstep(0.5, 1.0, light.x)));   // a station: white, dimmer: green
   }
   vec2 play = cell - uPlayDot.xy, red = cell - uRedDot.xy;
   if (min(play.x, play.y) >= 0.0 && max(play.x, play.y) < uPlayDot.z)
@@ -279,7 +257,7 @@ export class Globe {
    * of the dot, level with its middle), those on the side seen. */
   onPlaces: ((places: Place[]) => void) | null = null;
   raf = 0; // the next frame asked for
-  /** The intro (intro.ts), till its last ripple: when the globe first showed, when the stations
+  /** The intro (intro.ts), till the globe is in its place: when the globe first showed, when the stations
    * were in and it began (performance.now(); Infinity: not yet), the turn it began at. */
   intro: {frames: number; shown: number; start: number; yaw: number; to: DOMRect | null} | null = null;
   /** The intro's cities all landed: the page in; where on it the canvas goes (no width: hidden there). */
@@ -798,43 +776,49 @@ export class Globe {
     }
   }
 
-  /** The cities for the shader: on the globe, or in the intro with the time since each was hit. */
-  placeCities(ages: number[] = this.stations.map(() => (this.intro ? -1 : LANDED))) {
+  /** The cities for the shader: on the globe, or in the intro those landed on so far. */
+  placeCities(landed: boolean[] = this.stations.map(() => !this.intro)) {
     if (!this.gl) return;
     const flat = new Float32Array(MAX_STATIONS * 4);
-    this.stations.forEach((s, i) => flat.set([...s.vector, ages[i]], i * 4));
+    this.stations.forEach((s, i) => flat.set([...s.vector, Number(landed[i])], i * 4));
     this.gl.uniform4fv(this.uniforms.uStations, flat);
   }
 
-  /** The intro at a time: the cities hit, the stations in flight (a texel a dot, from the grid's
-   * first line); the globe's middle, knocked, returned (device px). */
+  /** The intro at a time: the cities landed on, the stations in flight (a texel a dot, from the grid's
+   * first line). */
   drawIntro(now: number, centre: [number, number], radius: number, pitch: number, offset: [number, number]) {
     const {gl, canvas, uniforms: u} = this;
     const {start, yaw} = this.intro!;
-    if (start === Infinity) return centre;
+    if (start === Infinity) return;
     const t = (now - start) / 1000;
     const lands = landings(this.stations, yaw);
-    const hits = this.stations.map((s, i) => hitPoint(s, rotationFor(yaw + turned(lands[i]), this.tilt)));
-    this.placeCities(lands.map(land => t - land));
-    const [x, y] = knocked(hits, lands, t);
-    const at: [number, number] = [centre[0] + x * radius, centre[1] + y * radius];
+    const m = this.rotation();
+    this.placeCities(lands.map(land => t >= land));
 
     const cols = Math.ceil(canvas.width / pitch) + 1,
       rows = Math.ceil(canvas.height / pitch) + 1;
-    const lights = new Uint8Array(cols * rows);
-    drawFlights(hits, lands, t, Math.hypot(canvas.width, canvas.height) / 2 / radius, (px, py, light) => {
-      const col = Math.floor((at[0] + px * radius - offset[0]) / pitch),
-        row = Math.floor((at[1] + py * radius - offset[1]) / pitch);
-      const size = light > 0.9 ? 2 : 1; // the station itself 2x2, as the red dot
-      for (let c = col; c < Math.min(cols, col + size); c++)
-        for (let r = row; r < Math.min(rows, row + size); r++)
-          if (c >= 0 && r >= 0) lights[r * cols + c] = Math.max(lights[r * cols + c], light * 255);
-    });
+    const lights = new Uint8Array(cols * rows * 2);
+    drawFlights(
+      this.stations.map(s => cityAt(s, m)),
+      lands,
+      t,
+      Math.hypot(canvas.width, canvas.height) / 2 / radius,
+      (px, py, light, beam) => {
+        const col = Math.floor((centre[0] + px * radius - offset[0]) / pitch),
+          row = Math.floor((centre[1] + py * radius - offset[1]) / pitch);
+        const size = light > 0.9 && !beam ? 2 : 1; // the station itself 2x2, as the red dot
+        for (let c = col; c < Math.min(cols, col + size); c++)
+          for (let r = row; r < Math.min(rows, row + size); r++)
+            if (c >= 0 && r >= 0) {
+              const texel = (r * cols + c) * 2 + Number(beam); // two in each: a station's light, a beam's
+              lights[texel] = Math.max(lights[texel], light * 255);
+            }
+      },
+    );
     gl.activeTexture(gl.TEXTURE1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, cols, rows, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, lights);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, cols, rows, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, lights);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform2f(u.uFlightsSize, cols, rows);
-    return at;
   }
 
   /** View -> world: Ry(yaw) * Rx(-tilt), column-major. */
@@ -959,12 +943,10 @@ export class Globe {
     }
 
     gl.uniformMatrix3fv(u.uRotation, false, new Float32Array(m));
-    const centre: [number, number] = this.intro
-      ? this.drawIntro(now, [centreX, centreY], radius, pitch, [ox, oy])
-      : [centreX, centreY];
-    if (!this.intro) gl.uniform2f(u.uFlightsSize, 0, 0);
+    if (this.intro) this.drawIntro(now, [centreX, centreY], radius, pitch, [ox, oy]);
+    else gl.uniform2f(u.uFlightsSize, 0, 0);
     gl.uniform1f(u.uFade, shown);
-    gl.uniform2f(u.uCentre, ...centre);
+    gl.uniform2f(u.uCentre, centreX, centreY);
     gl.uniform1f(u.uRadius, radius);
     gl.uniform1f(u.uPitch, pitch);
     gl.uniform2f(u.uOffset, ox, oy);
