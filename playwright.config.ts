@@ -17,6 +17,7 @@ export default defineConfig({
     deviceScaleFactor: 2,
     timezoneId: "Europe/Berlin",
     locale: "en-GB",
+    contextOptions: {reducedMotion: "reduce"}, // the page at once, without the globe's intro
   },
   expect: {
     toHaveScreenshot: {

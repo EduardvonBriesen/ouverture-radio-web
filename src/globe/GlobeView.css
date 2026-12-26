@@ -63,3 +63,43 @@
     transform: translateY(-50%); /* ui/layout.ts snaps it with translate, on top of this */
   }
 }
+
+/* the intro (GlobeView.tsx): the globe alone, on the whole screen, the page
+   hidden; then the page in, from the top down, as the globe glides to its place */
+:root:is(.intro, .intro-out) .globe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh; /* a phone's page runs on below the screen */
+  margin: 0;
+  aspect-ratio: auto;
+  transform: none;
+  pointer-events: none;
+}
+
+:root.intro-out .globe {
+  mix-blend-mode: lighten; /* its black not over the page as it passes */
+}
+
+:root.intro :is(.page > :not(.browse), .browse > :not(.globe-box), .globe-box > :not(.globe)) {
+  visibility: hidden;
+}
+
+:root.intro-out :is(.page > :not(.browse), .browse > :not(.globe-box), .globe-box > :not(.globe)) {
+  animation: page-in 400ms ease-out backwards;
+}
+
+:root.intro-out .browse > :not(.globe-box) {
+  animation-delay: 200ms;
+}
+
+:root.intro-out .globe-box > :not(.globe) {
+  animation-delay: 400ms;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -51,6 +51,20 @@
 
 import {screenGrid} from "../display/matrix";
 import {GlobeIcon} from "./favicon";
+import {
+  INTRO_END,
+  RIPPLE,
+  SHIFT_AT,
+  SHOW,
+  SPIN,
+  START_YAW,
+  drawFlights,
+  hitPoint,
+  knocked,
+  landings,
+  shifted,
+  turned,
+} from "./intro";
 
 const MAX_STATIONS = 64; // cities (uniform array size): fits phone GPUs too
 const LAND_W = 360,
@@ -58,11 +72,12 @@ const LAND_W = 360,
 const SIZE = 0.47; // radius, of the canvas's smaller side
 const PHONE_SIZE = 0.45; // a phone's radius, of the canvas's width (the list's)
 const REST_PITCH = 25; // degrees of tilt at the start
-const SPIN = 0.12; // radians a second when no station is shown
 const TURN = 0.02; // left of the way to a station after a second
 const REC_PERIOD = 2,
   REC_ON = 0.5; // seconds, and the part of it red: the head's (App.css), on the same clock
 const DRAG_TURN = 1; // radians a finger turns it per radius dragged: the land in the middle under it, 1:1 (as a swipe)
+const INTRO_SIZE = 0.3; // the intro's radius (intro.ts), of the screen's smaller side: room for the orbits
+const LANDED = 9; // a city's age (seconds since hit) without the intro: no ripple
 const MAX_STEP = 2; // seconds the globe turns on at most in one go
 const LOCK_MS = 1000; // held steady this long: locked (let go before: nothing chosen)
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
@@ -86,7 +101,10 @@ uniform float uRadius, uPitch, uSide;   // pitch and side: whole device pixels
 uniform vec2 uOffset;             // the grid's first line, device pixels: on the display's
 uniform mat3 uRotation;           // view -> world
 uniform sampler2D uLand;
-uniform vec3 uStations[${MAX_STATIONS}];
+uniform vec4 uStations[${MAX_STATIONS}];  // w: seconds since hit in the intro (intro.ts), under 0 in flight
+uniform sampler2D uFlights;       // the stations in flight and their trails: how bright, a texel a dot
+uniform vec2 uFlightsSize;        // its size, in dots; 0: none
+uniform float uFade;              // 0 to 1: the globe coming in
 uniform float uHeard[${MAX_STATIONS}];    // 1: others listen there (its dot blinking red), else 0
 uniform float uHeardOn;           // 1: the blink's red now
 uniform int uCount, uSelected;
@@ -100,24 +118,42 @@ void main() {
   vec2 centre = (cell + 0.5) * uPitch + uOffset;
   vec2 p = (centre - uCentre) / uRadius;
   float rr = dot(p, p);
-  if (rr > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
-
-  vec3 view = vec3(p, sqrt(1.0 - rr));
-  vec3 world = uRotation * view;
-  float lat = asin(clamp(world.y, -1.0, 1.0)), lon = atan(world.x, world.z);
-  float land = texture2D(uLand, vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI)).r;
-  vec3 color = land > 0.5 ? uLed : uLedOff;      // flat: no shading to the edge
-
-  // a city: the one whole dot its point falls in, as the red dot's: white,
-  // as lights at night, seen on the land
+  vec3 color = vec3(0.0);                        // off the globe: black
   vec3 bright = vec3(1.0);
-  for (int i = 0; i < ${MAX_STATIONS}; i++) {
-    if (i >= uCount) break;
-    if (i == uSelected) continue;                // the red dot instead
-    vec3 s = uStations[i];                       // world -> view: uRotation transposed
-    vec3 v = vec3(dot(uRotation[0], s), dot(uRotation[1], s), dot(uRotation[2], s));
-    if (v.z > 0.0 && floor((uCentre + v.xy * uRadius - uOffset) / uPitch) == cell)
-      color = uHeard[i] * uHeardOn > 0.5 ? uRed : bright;
+  if (rr <= 1.0) {
+    vec3 view = vec3(p, sqrt(1.0 - rr));
+    vec3 world = uRotation * view;
+    float lat = asin(clamp(world.y, -1.0, 1.0)), lon = atan(world.x, world.z);
+    float land = texture2D(uLand, vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI)).r;
+
+    // a city: the one whole dot its point falls in, as the red dot's: white,
+    // as lights at night, seen on the land
+    vec3 city = vec3(-1.0);
+    float wave = 0.0, flash = 0.0;
+    for (int i = 0; i < ${MAX_STATIONS}; i++) {
+      if (i >= uCount) break;
+      float age = uStations[i].w;
+      if (age < 0.0) continue;
+      vec3 s = uStations[i].xyz;                 // world -> view: uRotation transposed
+      if (age < ${RIPPLE.toFixed(2)}) {                       // just hit: a flash, and a ring running out from it, fading
+        float k = age / ${RIPPLE.toFixed(2)}, away = acos(clamp(dot(world, s), -1.0, 1.0));
+        float ring = 0.42 * (1.0 - (1.0 - k) * (1.0 - k));
+        wave = max(wave, (1.0 - k) * (1.0 - smoothstep(0.0, 0.045, abs(away - ring))));   // not added up: rings, not a blur
+        flash = max(flash, step(away, 0.07 * (1.0 - age / 0.16)));
+      }
+      if (i == uSelected) continue;              // the red dot instead
+      vec3 v = vec3(dot(uRotation[0], s), dot(uRotation[1], s), dot(uRotation[2], s));
+      if (v.z > 0.0 && floor((uCentre + v.xy * uRadius - uOffset) / uPitch) == cell)
+        city = uHeard[i] * uHeardOn > 0.5 ? uRed : bright;
+    }
+    color = land > 0.5 ? mix(uLed, bright, wave * 0.6) : mix(uLedOff, uLed, wave * 0.6);   // flat: no shading to the edge
+    color = mix(color, bright, flash);
+    if (city.r >= 0.0) color = city;
+    color *= uFade;
+  }
+  if (uFlightsSize.x > 0.0) {
+    float light = texture2D(uFlights, (cell + 0.5) / uFlightsSize).r;
+    color = max(color, mix(uLed * light, bright, smoothstep(0.5, 1.0, light)));   // white, its trail green
   }
   vec2 play = cell - uPlayDot.xy, red = cell - uRedDot.xy;
   if (min(play.x, play.y) >= 0.0 && max(play.x, play.y) < uPlayDot.z)
@@ -133,6 +169,11 @@ void main() {
 
 // reduced motion: the red dot lit steady, as the head's (App.css)
 export const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
+
+/** The globe's radius (as the canvas's sizes): a phone's (narrow) 90% as wide as it, else as large as fits.
+ * GlobeView.css's wide screen counts on it: its canvas as high as this globe. */
+export const radiusFor = (width: number, height: number, dpr = 1) =>
+  width < 600 * dpr ? width * PHONE_SIZE : Math.min(width, height) * SIZE;
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -179,6 +220,9 @@ type Uniform =
   | "uRotation"
   | "uLand"
   | "uStations"
+  | "uFlights"
+  | "uFlightsSize"
+  | "uFade"
   | "uHeard"
   | "uHeardOn"
   | "uCount"
@@ -235,6 +279,13 @@ export class Globe {
    * of the dot, level with its middle), those on the side seen. */
   onPlaces: ((places: Place[]) => void) | null = null;
   raf = 0; // the next frame asked for
+  /** The intro (intro.ts), till its last ripple: when the globe first showed, when the stations
+   * were in and it began (performance.now(); Infinity: not yet), the turn it began at. */
+  intro: {frames: number; shown: number; start: number; yaw: number; to: DOMRect | null} | null = null;
+  /** The intro's cities all landed: the page in; where on it the canvas goes (no width: hidden there). */
+  onShift: (() => DOMRect) | null = null;
+  /** The intro over (or cut short): the canvas to its place. */
+  onIntro: (() => void) | null = null;
   // only with WebGL: without it the constructor returns before these
   gl!: WebGLRenderingContext;
   program!: WebGLProgram;
@@ -332,6 +383,30 @@ export class Globe {
     );
   }
 
+  /** In the middle of the canvas, the stations in orbit and then down on it, from the first frame with them. */
+  startIntro(onShift: () => DOMRect, onIntro: () => void) {
+    this.onShift = onShift;
+    this.onIntro = onIntro;
+    this.intro = {frames: 0, shown: Infinity, start: Infinity, yaw: 0, to: null};
+    this.yaw = START_YAW;
+    this.placeCities();
+  }
+
+  /** The intro over: told once. */
+  introduced() {
+    const tell = this.onIntro;
+    this.onIntro = null;
+    tell?.();
+  }
+
+  /** The land or the stations did not come: the page without the intro. */
+  skipIntro() {
+    if (!this.intro || this.intro.start < Infinity) return;
+    this.intro = null;
+    this.placeCities();
+    this.introduced();
+  }
+
   /** Stop drawing and the tab's icon (the canvas is gone). */
   destroy() {
     cancelAnimationFrame(this.raf);
@@ -379,9 +454,7 @@ export class Globe {
       }
     }
     if (!this.gl) return;
-    const flat = new Float32Array(MAX_STATIONS * 3);
-    this.stations.forEach((s, i) => flat.set(s.vector, i * 3));
-    this.gl.uniform3fv(this.uniforms.uStations, flat);
+    this.placeCities();
     this.gl.uniform1i(this.uniforms.uCount, this.stations.length);
     this.setHeard(this.heard); // the cities anew
   }
@@ -612,6 +685,9 @@ export class Globe {
       "uRotation",
       "uLand",
       "uStations",
+      "uFlights",
+      "uFlightsSize",
+      "uFade",
       "uHeard",
       "uHeardOn",
       "uCount",
@@ -647,6 +723,15 @@ export class Globe {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(this.uniforms.uLand, 0);
+    // the intro's stations in flight (drawIntro): of any size, so clamped, not mipmapped
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(this.uniforms.uFlights, 1);
   }
 
   // --- each frame ------------------------------------------------------------------
@@ -673,6 +758,14 @@ export class Globe {
   advance(now: number) {
     const dt = Math.min(MAX_STEP, Math.max(0, (now - this.last) / 1000));
     this.last = Math.max(this.last, now);
+    if (this.intro && this.intro.start < Infinity) {
+      const t = (now - this.intro.start) / 1000;
+      this.yaw = this.intro.yaw + turned(t);
+      if (t < INTRO_END) return;
+      this.intro = null;
+      this.placeCities();
+      if (this.target() >= 0) this.swiped = now; // to the station playing from still, as after a swipe
+    }
     // held: turned by hand only; the mouse on a city: still, the
     // city stays under it
     // after a swipe, from still to full motion (smoothstep): no jolt; back
@@ -705,6 +798,45 @@ export class Globe {
     }
   }
 
+  /** The cities for the shader: on the globe, or in the intro with the time since each was hit. */
+  placeCities(ages: number[] = this.stations.map(() => (this.intro ? -1 : LANDED))) {
+    if (!this.gl) return;
+    const flat = new Float32Array(MAX_STATIONS * 4);
+    this.stations.forEach((s, i) => flat.set([...s.vector, ages[i]], i * 4));
+    this.gl.uniform4fv(this.uniforms.uStations, flat);
+  }
+
+  /** The intro at a time: the cities hit, the stations in flight (a texel a dot, from the grid's
+   * first line); the globe's middle, knocked, returned (device px). */
+  drawIntro(now: number, centre: [number, number], radius: number, pitch: number, offset: [number, number]) {
+    const {gl, canvas, uniforms: u} = this;
+    const {start, yaw} = this.intro!;
+    if (start === Infinity) return centre;
+    const t = (now - start) / 1000;
+    const lands = landings(this.stations, yaw);
+    const hits = this.stations.map((s, i) => hitPoint(s, rotationFor(yaw + turned(lands[i]), this.tilt)));
+    this.placeCities(lands.map(land => t - land));
+    const [x, y] = knocked(hits, lands, t);
+    const at: [number, number] = [centre[0] + x * radius, centre[1] + y * radius];
+
+    const cols = Math.ceil(canvas.width / pitch) + 1,
+      rows = Math.ceil(canvas.height / pitch) + 1;
+    const lights = new Uint8Array(cols * rows);
+    drawFlights(hits, lands, t, Math.hypot(canvas.width, canvas.height) / 2 / radius, (px, py, light) => {
+      const col = Math.floor((at[0] + px * radius - offset[0]) / pitch),
+        row = Math.floor((at[1] + py * radius - offset[1]) / pitch);
+      const size = light > 0.9 ? 2 : 1; // the station itself 2x2, as the red dot
+      for (let c = col; c < Math.min(cols, col + size); c++)
+        for (let r = row; r < Math.min(rows, row + size); r++)
+          if (c >= 0 && r >= 0) lights[r * cols + c] = Math.max(lights[r * cols + c], light * 255);
+    });
+    gl.activeTexture(gl.TEXTURE1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, cols, rows, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, lights);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform2f(u.uFlightsSize, cols, rows);
+    return at;
+  }
+
   /** View -> world: Ry(yaw) * Rx(-tilt), column-major. */
   rotation(): number[] {
     return rotationFor(this.yaw, this.tilt);
@@ -719,6 +851,18 @@ export class Globe {
     if (this.raf < 0) return;
     const {gl, canvas, uniforms: u} = this;
     this.advance(now);
+    if (this.intro) {
+      // from the third frame: the first ones, the shader compiling, may take long: not cut from it
+      this.intro.frames++;
+      if (this.intro.frames > 2) this.intro.shown = Math.min(this.intro.shown, now);
+      if (this.intro.start === Infinity && this.intro.shown < Infinity && this.stations.length) {
+        this.intro.start = now;
+        this.intro.yaw = this.yaw;
+      }
+    }
+    // before the canvas is measured: over (the intro null), this frame on the canvas in its place already
+    if (this.intro && now >= this.intro.start + SHIFT_AT * 1000) this.intro.to ??= this.onShift!();
+    if (this.onIntro && (!this.intro || this.intro.to?.width === 0)) this.introduced();
     if (!canvas.clientWidth) {
       // hidden (the info in its place): turn, not draw
       this.pointer = null;
@@ -748,13 +892,37 @@ export class Globe {
     const box = size,
       origin = this.origin();
     const mod = (n: number) => ((Math.round(n) % pitch) + pitch) % pitch;
-    const ox = mod((origin.x - box.left) * dpr),
+    let ox = mod((origin.x - box.left) * dpr),
       oy = mod(height - (origin.y - box.top) * dpr);
     // as large as fits the canvas; a phone's (narrow): 90% as wide as it (the
     // list), cut off below if too tall; its top at the canvas's either way
-    const phone = width < 600 * dpr; // GlobeView.css's wide screen counts on it: its canvas as high as this globe
-    const radius = phone ? width * PHONE_SIZE : Math.min(width, height) * SIZE;
-    const centreY = height - radius; // gl: from the bottom
+    const shown = this.intro ? Math.min(1, Math.max(0, (now - this.intro.shown) / 1000 / SHOW)) : 1;
+    let radius = radiusFor(width, height, dpr);
+    let centreX = width / 2,
+      centreY = height - radius; // gl: from the bottom
+    const intro = this.onIntro ? this.intro : null;
+    if (intro) {
+      // the canvas the whole screen (and on under a phone's bars): the globe in the middle of what is seen of it
+      const seen = Math.min(height, (window.visualViewport?.height ?? window.innerHeight) * dpr);
+      radius = Math.min(width, seen) * INTRO_SIZE * (1 - 0.12 * (1 - shown) ** 3);
+      centreY = height - seen / 2;
+      if (intro.to) {
+        // then to where it is drawn on the canvas in its place (above), all of it here: its
+        // dots with it, not it over dots that stay, from the grid's into the grid's again
+        const k = shifted((now - intro.start) / 1000);
+        const w = Math.round(intro.to.width * dpr);
+        const r = radiusFor(w, Math.round(intro.to.height * dpr), dpr);
+        const glide = (from: number, to: number, line: number) => {
+          const apart = from - to - pitch * Math.round((from - to) / pitch); // the grid's lines there, from here
+          const phase = line - from + k * apart;
+          const first = Math.round(from + k * (to - from) + phase); // a whole pixel
+          return [first - phase, mod(first)];
+        };
+        [centreX, ox] = glide(centreX, Math.round((intro.to.left - size.left) * dpr) + w / 2, ox);
+        [centreY, oy] = glide(centreY, height - Math.round((intro.to.top - size.top) * dpr) - r, oy);
+        radius += k * (r - radius);
+      }
+    }
     this.centreY = centreY;
     this.radiusCss = radius / dpr;
 
@@ -775,7 +943,7 @@ export class Globe {
       this.explored = this.drag.touch ? this.nearest(m, width, height, radius, dpr, aim, this.explorePx) : -1;
     canvas.classList.toggle("pointing", this.pointed >= 0); // no cursor over its blinking
     this.tellPoint(this.pointed >= 0 ? this.cityPreset(this.pointed) : null);
-    const selected = this.selected();
+    const selected = intro && !intro.to ? -1 : this.selected(); // no city red till all are down
 
     // the red dot: blinking like REC, red and then the city's own dot, in
     // step with the head's; lit steady while held (a finger choosing a station)
@@ -791,7 +959,12 @@ export class Globe {
     }
 
     gl.uniformMatrix3fv(u.uRotation, false, new Float32Array(m));
-    gl.uniform2f(u.uCentre, width / 2, centreY);
+    const centre: [number, number] = this.intro
+      ? this.drawIntro(now, [centreX, centreY], radius, pitch, [ox, oy])
+      : [centreX, centreY];
+    if (!this.intro) gl.uniform2f(u.uFlightsSize, 0, 0);
+    gl.uniform1f(u.uFade, shown);
+    gl.uniform2f(u.uCentre, ...centre);
     gl.uniform1f(u.uRadius, radius);
     gl.uniform1f(u.uPitch, pitch);
     gl.uniform2f(u.uOffset, ox, oy);
@@ -810,10 +983,11 @@ export class Globe {
       const x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
       const y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
       const z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];
-      return [first(width / 2 + x * radius - ox), first(centreY + y * radius - oy), z > 0] as const;
+      return [first(centreX + x * radius - ox), first(centreY + y * radius - oy), z > 0] as const;
     };
     // another city pointed at or explored: the one playing blinks on in its place
-    const playingCity = this.playing && this.active != null ? (this.index.get(this.active) ?? -1) : -1;
+    const playingCity =
+      !(intro && !intro.to) && this.playing && this.active != null ? (this.index.get(this.active) ?? -1) : -1;
     if (playingCity >= 0 && playingCity !== selected) {
       const [x, y, seen] = cellOf(playingCity);
       gl.uniform3f(u.uPlayDot, x, y, seen && blinkOn ? dotCells : 0);

@@ -8,11 +8,29 @@
 
 import "./GlobeView.css";
 import type {CanvasHTMLAttributes, Ref} from "preact";
-import {useEffect, useImperativeHandle, useRef, useState} from "preact/hooks";
+import {useEffect, useImperativeHandle, useLayoutEffect, useRef, useState} from "preact/hooks";
 import type {Grid} from "../display/DotMatrixDisplay";
 import type {Station} from "../types";
 import {cssColor, onPixels} from "../ui/layout";
-import {Globe, type Explored} from "./globe";
+import {Globe, REDUCED_MOTION, type Explored} from "./globe";
+
+const INTRO_WAIT_MS = 6000; // the land and the stations not here by then: the page without the intro
+let introduced = false; // once a page load: not when the globe moves beside the page or back
+const root = document.documentElement;
+
+/** The page in (GlobeView.css), the canvas over all of it still; where on it the canvas goes. */
+function pageIn(canvas: HTMLCanvasElement): DOMRect {
+  root.classList.remove("intro");
+  const place = canvas.getBoundingClientRect();
+  root.classList.add("intro-out");
+  return place;
+}
+
+/** The canvas to its place, on whole pixels at once: the globe on it just where it was. */
+function inPlace(canvas: HTMLCanvasElement) {
+  root.classList.remove("intro", "intro-out");
+  onPixels(canvas)();
+}
 
 export type GlobeHandle = {
   /** A station's lock screen picture (PNG data url), "" before the land or without the globe. */
@@ -66,6 +84,13 @@ export function GlobeView({
   props.current = {grid, onExplore, onPoint, onChoose, onRelease, listening, labelled};
   const labels = useRef<HTMLSpanElement>(null);
 
+  // before the first paint: the page hidden, the globe alone (not where another view is shown)
+  useLayoutEffect(() => {
+    if (!introduced && !REDUCED_MOTION.matches && canvas.current!.clientWidth) root.classList.add("intro");
+    introduced = true;
+    return () => root.classList.remove("intro", "intro-out");
+  }, []);
+
   useEffect(() => {
     let g: Globe;
     try {
@@ -78,6 +103,7 @@ export function GlobeView({
       // the page works without it
       console.error("globe:", error);
       setFailed(true);
+      root.classList.remove("intro");
       return;
     }
     g.onExplore = (e, held) => props.current.onExplore(e, held);
@@ -92,8 +118,21 @@ export function GlobeView({
       if (label.textContent !== text) label.textContent = text;
       if (place) label.style.translate = `${place.x}px ${place.y}px`;
     };
+    let wait = 0;
+    if (!g.gl) root.classList.remove("intro");
+    else if (root.classList.contains("intro")) {
+      const el = canvas.current!;
+      g.startIntro(
+        () => pageIn(el),
+        () => inPlace(el),
+      );
+      wait = window.setTimeout(() => g.skipIntro(), INTRO_WAIT_MS);
+    }
     setGlobe(g);
-    return () => g.destroy();
+    return () => {
+      clearTimeout(wait);
+      g.destroy();
+    };
   }, []);
   useEffect(() => onPixels(canvas.current!), []);
 
