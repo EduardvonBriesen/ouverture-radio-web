@@ -70,7 +70,8 @@ function snap(el: HTMLElement, place: Place) {
   const [x = 0, y = 0] = (el.style.translate || "0px").split(" ").map(parseFloat);
   const [left, top] = [box.left - x, box.top - y]; // where the layout puts it
   const [toLeft, toTop] = place(left, top);
-  const translate = `${toLeft - left}px ${toTop - top}px`;
+  // there already: none, not 0px (what is fixed in it, as the globe in its intro, would be placed in it, not on the screen)
+  const translate = toLeft === left && toTop === top ? "" : `${toLeft - left}px ${toTop - top}px`;
   if (translate !== el.style.translate) el.style.translate = translate; // there already (or hidden): no style change
 }
 

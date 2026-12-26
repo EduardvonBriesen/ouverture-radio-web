@@ -736,7 +736,8 @@ export class Globe {
   advance(now: number) {
     const dt = Math.min(MAX_STEP, Math.max(0, (now - this.last) / 1000));
     this.last = Math.max(this.last, now);
-    if (this.intro && this.intro.start < Infinity) {
+    if (this.intro) {
+      if (this.intro.start === Infinity) return; // waiting for the stations: still, or it would end turned too far
       const t = (now - this.intro.start) / 1000;
       this.yaw = this.intro.yaw + turned(t);
       if (t < INTRO_END) return;
