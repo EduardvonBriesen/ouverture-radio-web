@@ -180,7 +180,7 @@ const STATIONS_REFRESH_MS = 60000; // the admin's edit reaches this tab about th
  * added, removed or changed, without a reload. Offline: the baseline stays. */
 async function refreshStations() {
   try {
-    const response = await fetch("/stations.json", {cache: "no-store"});
+    const response = await fetch("/stations.json", {cache: "no-store", signal: AbortSignal.timeout(5000)});
     if (!response.ok) return;
     const next = playable((await response.json()) as RawStation[]);
     if (JSON.stringify(next) === JSON.stringify(stations)) return;
@@ -192,7 +192,8 @@ async function refreshStations() {
     // offline: the baseline stays
   }
 }
-void refreshStations();
+// the first list waits for the site's: the bundled one, shown first, flashed in its old order
+const firstRefresh = refreshStations();
 setInterval(() => void refreshStations(), STATIONS_REFRESH_MS);
 // paused from outside the page (the system, a call, headphones out): paused,
 // as the page's pause (a quick resume still in place, its player kept)
@@ -311,6 +312,7 @@ function command(cmd: string): CommandResult {
 }
 
 export async function fetchStations(): Promise<Station[]> {
+  await firstRefresh;
   return stations.map(({url: _url, titles: _titles, volume_db: _volume, ...s}) => ({
     ...s,
     favorite: favorites.has(s.name),
