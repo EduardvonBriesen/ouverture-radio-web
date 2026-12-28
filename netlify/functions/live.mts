@@ -4,16 +4,15 @@
 // browser with a handle), for the listeners' only: no channel of its own.
 //
 //   GET /api/live?device=<id>
-//   200 {"token", "expires" (ms), "channel": "account:<user id>" | "" (a guest),
-//        "net": the caller's network, hashed (netOf; "" for a guest)}
+//   200 {"token", "expires" (ms), "channel": "account:<user id>" | "" (a guest)}
 //   400: no device; 503: no ABLY_API_KEY
 
 import {getUser} from "@netlify/identity";
-import {DEVICE, channelOf, netOf, tokenRequest} from "../live";
+import {DEVICE, channelOf, tokenRequest} from "../live";
 
 const ABLY = "https://main.realtime.ably.net";
 
-export default async (req: Request, context: {ip: string}): Promise<Response> => {
+export default async (req: Request): Promise<Response> => {
   if (req.method !== "GET") return new Response("GET only", {status: 405});
   const user = await getUser();
   const device = new URL(req.url).searchParams.get("device") ?? "";
@@ -33,8 +32,7 @@ export default async (req: Request, context: {ip: string}): Promise<Response> =>
     return new Response("no token", {status: 502});
   }
   const {token, expires} = (await response.json()) as {token: string; expires: number};
-  const net = user ? netOf(user.id, context.ip) : "";
-  return Response.json({token, expires, channel, net}, {headers: {"Cache-Control": "no-store"}});
+  return Response.json({token, expires, channel}, {headers: {"Cache-Control": "no-store"}});
 };
 
 // a device asks once an hour, and when it comes back: 30 a minute an address
