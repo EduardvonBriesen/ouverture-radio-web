@@ -63,7 +63,7 @@ const TURN = 0.02; // left of the way to a station after a second
 const REC_PERIOD = 2,
   REC_ON = 0.5; // seconds, and the part of it red: the head's (App.css), on the same clock
 const DRAG_TURN = 1; // radians a finger turns it per radius dragged: the land in the middle under it, 1:1 (as a swipe)
-const INTRO_SIZE = 0.3; // the intro's radius (intro.ts), of the screen's smaller side: room for the orbits
+const INTRO_SIZE = 0.3; // the intro's radius (intro.ts), of the screen's smaller side; as large as in its place at least
 const MAX_STEP = 2; // seconds the globe turns on at most in one go
 const LOCK_MS = 1000; // held steady this long: locked (let go before: nothing chosen)
 const STEADY_PX = 6; // CSS pixels the finger may wander and still be steady
@@ -259,7 +259,10 @@ export class Globe {
   raf = 0; // the next frame asked for
   /** The intro (intro.ts), till the globe is in its place: when the globe first showed, when the stations
    * were in and it began (performance.now(); Infinity: not yet), the turn it began at. */
-  intro: {frames: number; shown: number; start: number; yaw: number; to: DOMRect | null} | null = null;
+  intro: {frames: number; shown: number; start: number; yaw: number; place: DOMRect | null; to: DOMRect | null} | null =
+    null;
+  /** Where the canvas goes after the intro, asked as the globe first shows: it is as large from the start. */
+  introPlace: (() => DOMRect) | null = null;
   /** The intro's cities all landed: the page in; where on it the canvas goes (no width: hidden there). */
   onShift: (() => DOMRect) | null = null;
   /** The intro over (or cut short): the canvas to its place. */
@@ -362,10 +365,11 @@ export class Globe {
   }
 
   /** In the middle of the canvas, the stations in orbit and then down on it, from the first frame with them. */
-  startIntro(onShift: () => DOMRect, onIntro: () => void) {
+  startIntro(place: () => DOMRect, onShift: () => DOMRect, onIntro: () => void) {
+    this.introPlace = place;
     this.onShift = onShift;
     this.onIntro = onIntro;
-    this.intro = {frames: 0, shown: Infinity, start: Infinity, yaw: 0, to: null};
+    this.intro = {frames: 0, shown: Infinity, start: Infinity, yaw: 0, place: null, to: null};
     this.yaw = START_YAW;
     this.placeCities();
   }
@@ -383,6 +387,14 @@ export class Globe {
     this.intro = null;
     this.placeCities();
     this.introduced();
+  }
+
+  /** The screen pressed: straight to the globe's way to its place, from the turn it is at, all stations down. */
+  hurryIntro() {
+    if (!this.intro || this.intro.to) return; // on its way already
+    if (this.intro.start === Infinity) return this.skipIntro();
+    this.intro.start = performance.now() - SHIFT_AT * 1000;
+    this.intro.yaw = this.yaw - turned(SHIFT_AT);
   }
 
   /** Stop drawing and the tab's icon (the canvas is gone). */
@@ -839,7 +851,10 @@ export class Globe {
     if (this.intro) {
       // from the third frame: the first ones, the shader compiling, may take long: not cut from it
       this.intro.frames++;
-      if (this.intro.frames > 2) this.intro.shown = Math.min(this.intro.shown, now);
+      if (this.intro.frames > 2 && this.intro.shown === Infinity) {
+        this.intro.shown = now;
+        this.intro.place = this.introPlace!();
+      }
       if (this.intro.start === Infinity && this.intro.shown < Infinity && this.stations.length) {
         this.intro.start = now;
         this.intro.yaw = this.yaw;
@@ -889,14 +904,15 @@ export class Globe {
     if (intro) {
       // the canvas the whole screen (and on under a phone's bars): the globe in the middle of what is seen of it
       const seen = Math.min(height, (window.visualViewport?.height ?? window.innerHeight) * dpr);
-      radius = Math.min(width, seen) * INTRO_SIZE * (1 - 0.12 * (1 - shown) ** 3);
+      const inPlace = intro.to ?? intro.place;
+      const r = inPlace ? radiusFor(Math.round(inPlace.width * dpr), Math.round(inPlace.height * dpr), dpr) : 0;
+      radius = Math.max(Math.min(width, seen) * INTRO_SIZE, r); // it never grows
       centreY = height - seen / 2;
       if (intro.to) {
         // then to where it is drawn on the canvas in its place (above), all of it here: its
         // dots with it, not it over dots that stay, from the grid's into the grid's again
         const k = shifted((now - intro.start) / 1000);
         const w = Math.round(intro.to.width * dpr);
-        const r = radiusFor(w, Math.round(intro.to.height * dpr), dpr);
         const glide = (from: number, to: number, line: number) => {
           const apart = from - to - pitch * Math.round((from - to) / pitch); // the grid's lines there, from here
           const phase = line - from + k * apart;

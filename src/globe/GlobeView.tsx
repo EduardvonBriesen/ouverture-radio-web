@@ -18,11 +18,18 @@ const INTRO_WAIT_MS = 6000; // the land and the stations not here by then: the p
 let introduced = false; // once a page load: not when the globe moves beside the page or back
 const root = document.documentElement;
 
-/** The page in (GlobeView.css), the canvas over all of it still; where on it the canvas goes. */
-function pageIn(canvas: HTMLCanvasElement): DOMRect {
+/** Where the canvas goes after the intro: measured without it, before anything is painted. */
+function placeAfter(canvas: HTMLCanvasElement): DOMRect {
   root.classList.remove("intro");
   const place = canvas.getBoundingClientRect();
-  root.classList.add("intro-out");
+  root.classList.add("intro");
+  return place;
+}
+
+/** The page in (GlobeView.css), the canvas over all of it still; where on it the canvas goes. */
+function pageIn(canvas: HTMLCanvasElement): DOMRect {
+  const place = placeAfter(canvas);
+  root.classList.replace("intro", "intro-out");
   return place;
 }
 
@@ -130,11 +137,21 @@ export function GlobeView({
     if (!globe || covered || !root.classList.contains("intro")) return;
     const el = canvas.current!;
     globe.startIntro(
+      () => placeAfter(el),
       () => pageIn(el),
       () => inPlace(el),
     );
     const wait = setTimeout(() => globe.skipIntro(), INTRO_WAIT_MS);
-    return () => clearTimeout(wait);
+    // a click, not the press: by then no key of the page shown under the finger is pressed with it
+    const begun = performance.now();
+    const press = (e: MouseEvent) => {
+      if (e.timeStamp > begun) globe.hurryIntro(); // not the click that closed the page over it
+    };
+    addEventListener("click", press);
+    return () => {
+      clearTimeout(wait);
+      removeEventListener("click", press);
+    };
   }, [globe, covered]);
   useEffect(() => onPixels(canvas.current!), []);
 

@@ -78,6 +78,10 @@
   pointer-events: none;
 }
 
+:root.intro {
+  cursor: pointer; /* pressed anywhere: skipped (iOS sends no click without it) */
+}
+
 :root.intro-out .globe {
   mix-blend-mode: lighten; /* its black not over the page as it passes */
 }

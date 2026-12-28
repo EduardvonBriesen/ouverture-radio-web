@@ -10,7 +10,7 @@ interface City {
 }
 
 // seconds from the start
-export const SHOW = 0.5; // the globe fades in, growing a little
+export const SHOW = 0.5; // the globe fades in
 const LAND_FROM = 1.7,
   LAND_TO = 4; // the first station down, the last
 export const SHIFT_AT = LAND_TO + 0.1; // the last one down seen, then to its place
