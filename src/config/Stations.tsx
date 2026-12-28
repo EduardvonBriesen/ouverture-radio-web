@@ -36,9 +36,13 @@ function searchKey(event: TargetedKeyboardEvent<HTMLInputElement>, search: strin
   }
 }
 
-type Draft = Omit<StoredStation, "preset"> & {preset?: number};
+/** A station as typed: lat and lon the text ("-", "3." on the way to a number), numbers when saved. */
+type Draft = Omit<StoredStation, "preset" | "lat" | "lon"> & {preset?: number; lat: string; lon: string};
 
-const BLANK: Draft = {name: "", city: "", continent: "", website: "", description: "", url: "", lat: null, lon: null};
+const BLANK: Draft = {name: "", city: "", continent: "", website: "", description: "", url: "", lat: "", lon: ""};
+
+/** A coordinate as typed: "" none (null), NaN no number. */
+const coordinate = (typed: string) => (typed.trim() ? Number(typed) : null);
 
 function Field({
   label,
@@ -84,7 +88,6 @@ function ContinentField({value, onChange}: {value: string; onChange: (v: string)
 
 /** lat and lon, one line: a place's two halves, not two fields of their own. */
 function LatLonField({draft, onChange}: {draft: Draft; onChange: (next: Draft) => void}) {
-  const set = <K extends "lat" | "lon">(key: K, value: Draft[K]) => onChange({...draft, [key]: value});
   return (
     <div class="admin-field">
       <span>lat</span>
@@ -92,16 +95,18 @@ function LatLonField({draft, onChange}: {draft: Draft; onChange: (next: Draft) =
         class="field"
         type="text"
         inputmode="decimal"
-        value={draft.lat == null ? "" : String(draft.lat)}
-        onInput={e => set("lat", e.currentTarget.value === "" ? null : Number(e.currentTarget.value))}
+        aria-label="lat"
+        value={draft.lat}
+        onInput={e => onChange({...draft, lat: e.currentTarget.value})}
       />
       <span>lon</span>
       <input
         class="field"
         type="text"
         inputmode="decimal"
-        value={draft.lon == null ? "" : String(draft.lon)}
-        onInput={e => set("lon", e.currentTarget.value === "" ? null : Number(e.currentTarget.value))}
+        aria-label="lon"
+        value={draft.lon}
+        onInput={e => onChange({...draft, lon: e.currentTarget.value})}
       />
     </div>
   );
@@ -168,7 +173,7 @@ export function Stations() {
   function edit(station: StoredStation) {
     setMessage("");
     setEditing(station.preset);
-    setDraft(station);
+    setDraft({...station, lat: String(station.lat ?? ""), lon: String(station.lon ?? "")});
   }
   /** Blank; a number clicked empty (DELETE leaves its gap, still shown):
    * that one, kept if it still is when saved. */
@@ -184,10 +189,15 @@ export function Stations() {
       setMessage("that number is taken");
       return;
     }
+    const typed = {...draft, lat: coordinate(draft.lat), lon: coordinate(draft.lon)};
+    if (Number.isNaN(typed.lat) || Number.isNaN(typed.lon)) {
+      setMessage("lat and lon are numbers, as 48.85 and -2.35");
+      return;
+    }
     try {
       // an existing station: its other fields first, under its own number
       // still (PUT matches by preset); moved after, if the number itself changed
-      let next = await saveStation(editing != null && editing > 0 ? {...draft, preset: editing} : draft);
+      let next = await saveStation(editing != null && editing > 0 ? {...typed, preset: editing} : typed);
       if (editing != null && editing > 0 && draft.preset != null && draft.preset !== editing)
         next = await moveStation(editing, draft.preset);
       setList(next);
@@ -196,7 +206,8 @@ export function Stations() {
       setMessage("not saved");
     }
   }
-  async function remove(preset: number) {
+  async function remove({preset, name}: StoredStation) {
+    if (!confirm(`Delete ${pad(preset)} ${name} for good?`)) return;
     try {
       setList(await removeStation(preset));
       if (editing === preset) setEditing(null);
@@ -212,7 +223,10 @@ export function Stations() {
     if (!other) return;
     try {
       setList(await moveStation(preset, other.preset));
-      if (editing === preset) setEditing(other.preset);
+      if (editing === preset) {
+        setEditing(other.preset);
+        setDraft(d => ({...d, preset: other.preset})); // else SAVE moves it back
+      }
     } catch {
       setMessage("not moved");
     }
@@ -223,7 +237,10 @@ export function Stations() {
   async function fill(at: number) {
     try {
       setList(await fillGap(at));
-      if (editing != null && editing > at) setEditing(editing - 1);
+      if (editing != null && editing > at) {
+        setEditing(editing - 1);
+        setDraft(d => ({...d, preset: editing - 1}));
+      }
     } catch {
       setMessage("not filled");
     }
@@ -317,7 +334,7 @@ export function Stations() {
             <div class="config-line admin-actions">
               <Key text="SAVE" onClick={() => void save()} />
               <Key text="CANCEL" onClick={() => setEditing(null)} />
-              {selected && <Key text="DELETE" onClick={() => void remove(selected.preset)} />}
+              {selected && <Key text="DELETE" onClick={() => void remove(selected)} />}
             </div>
           </>
         ) : (

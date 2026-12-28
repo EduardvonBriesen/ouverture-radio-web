@@ -10,7 +10,7 @@
 
 import type {CommandResult, Note, NotesChange, Settings, State, Station} from "../types";
 import {looksLikeSong} from "../lib/text";
-import {load, loadSettings, saveSettings} from "../lib/stored";
+import {SETTINGS_KEYS, load, loadSettings, saveSettings} from "../lib/stored";
 import {keepUnsent, startAccount, sync, unsent, type Local} from "./account";
 import {SELF, announce, deviceOf, hooks, live, remote, sendTo, setTarget} from "./live";
 import {recordClip} from "./clip";
@@ -49,12 +49,16 @@ const byPreset = (preset: number | null) => stations.find(s => s.preset === pres
 
 let favorites = new Set<string>(load<string[]>(FAVORITES_KEY, []));
 let notes = load<Note[]>(NOTES_KEY, []);
-// identifying when the page was left: no longer (as forget_identifying on the Pi)
-for (const n of notes) {
-  if (n.status !== "identifying") continue;
-  delete n.status;
-  if (!n.title) n.status = "unknown";
+const IDENTIFY_MS = 60000; // identifying takes seconds: noted longer ago, it was given up
+/** Identifying when the page was left (here, or on the device that noted it): no longer, if noted `after` ms ago. */
+function giveUp(list: Note[], after = 0) {
+  for (const n of list) {
+    if (n.status !== "identifying" || Date.now() - Date.parse(n.time) < after) continue;
+    delete n.status;
+    if (!n.title) n.status = "unknown";
+  }
 }
+giveUp(notes);
 let settings = loadSettings();
 setHandle(settings.handle, settings.offline); // the others' maps: under it
 let rev = 0; // stations' and notes' revision: changes with them
@@ -93,10 +97,8 @@ const state: State = {
   playing: false,
   airplay: false,
   title: "",
-  service: true,
   muted: false,
   notes: "0",
-  beo4note: {n: 0, text: ""},
   stations: "0",
   volume: Math.min(VOLUME_MAX, Math.max(0, Math.round(load(VOLUME_KEY, VOLUME_START)))),
 };
@@ -116,7 +118,7 @@ function changed() {
 /** What the page shows: this browser's state, or the one's it controls (live.ts). */
 function shown() {
   const other = remote();
-  const copy: State = other ? {...state, ...other.state, beo4note: null} : {...state};
+  const copy: State = other ? {...state, ...other.state} : {...state};
   syncKeepAlive(Boolean(other?.state.playing));
   setTimeout(() => listeners.forEach(f => f(copy)));
 }
@@ -184,8 +186,13 @@ async function refreshStations() {
     if (!response.ok) return;
     const next = playable((await response.json()) as RawStation[]);
     if (JSON.stringify(next) === JSON.stringify(stations)) return;
+    const name = byPreset(state.preset)?.name;
     stations = next;
     presets = stations.map(s => s.preset);
+    // on: the station tuned to, under its number now (gone: stopped); off: the number, if there is one
+    const at = state.on ? stations.find(s => s.name === name) : byPreset(state.preset);
+    if (state.on && !at) stop();
+    state.preset = at?.preset ?? presets[0] ?? null;
     state.stations = String(++rev);
     changed();
   } catch {
@@ -194,7 +201,10 @@ async function refreshStations() {
 }
 // the first list waits for the site's: the bundled one, shown first, flashed in its old order
 const firstRefresh = refreshStations();
-setInterval(() => void refreshStations(), STATIONS_REFRESH_MS);
+// not while the page is hidden (a call each time): when it is shown again
+const refreshShown = () => void (document.hidden || refreshStations());
+setInterval(refreshShown, STATIONS_REFRESH_MS);
+document.addEventListener("visibilitychange", refreshShown);
 // paused from outside the page (the system, a call, headphones out): paused,
 // as the page's pause (a quick resume still in place, its player kept)
 audio.addEventListener("pause", () => {
@@ -242,8 +252,9 @@ function stop() {
 // from one stream to the next in place, not stopped between: the lock screen
 // keeps its player (the pause the switch fires is ignored: not playing yet)
 function tune(preset: number) {
+  const url = byPreset(preset)?.url;
+  if (!url) return; // not one a browser can play (the Ouverture's, moved here), or none at all
   clearTimeout(keep);
-  const url = byPreset(preset)!.url;
   Object.assign(state, {preset, on: true, playing: false, title: ""});
   if (audio.getAttribute("src") !== url) audio.src = url; // paused briefly, the same stream: resumed in place
   audio.play().catch(() => {}); // a failure comes as the error event
@@ -254,10 +265,11 @@ function step(by: number) {
   tune(presets[(at + by + presets.length) % presets.length]);
 }
 
-export function watchState(onState: (state: State) => void, _onLost: () => void): {reconnect(): void; close(): void} {
+/** The state now and at each change, to `onState`; until the function given back is called. */
+export function watchState(onState: (state: State) => void): () => void {
   listeners.add(onState);
   changed();
-  return {reconnect() {}, close: () => void listeners.delete(onState)};
+  return () => void listeners.delete(onState);
 }
 
 export async function sendCommand(cmd: string): Promise<CommandResult> {
@@ -392,6 +404,7 @@ startAccount(
   (): Local => ({notes, favorites, settings}),
   kept => {
     notes = kept.notes;
+    giveUp(notes, IDENTIFY_MS);
     const names = [...kept.favorites];
     if (names.length !== favorites.size || names.some(n => !favorites.has(n))) {
       favorites = kept.favorites;
@@ -404,6 +417,22 @@ startAccount(
     saveNotes(false); // the notes' revision: the settings fetched again with them (notes/notes.ts)
   },
 );
+
+// another tab of this browser changed them: taken, else this one's next change would write its older ones over them
+addEventListener("storage", ({key}) => {
+  if (key === NOTES_KEY) {
+    notes = load<Note[]>(NOTES_KEY, []);
+    state.notes = String(++rev);
+  } else if (key === FAVORITES_KEY) {
+    favorites = new Set(load<string[]>(FAVORITES_KEY, []));
+    state.stations = String(++rev);
+  } else if (SETTINGS_KEYS.includes(key!)) {
+    settings = loadSettings();
+    setHandle(settings.handle, settings.offline);
+    state.notes = String(++rev); // the settings fetched again with the notes (notes/notes.ts)
+  } else return;
+  changed();
+});
 
 /** Identify a note's song: Shazam's title; not found (or failed), the
  * station's title (the program); none either, "unknown", the title for

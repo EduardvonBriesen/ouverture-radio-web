@@ -10,17 +10,6 @@
 import {store} from "../lib/store";
 import {HERE_BEAT_MS, HERE_GONE_MS, placed, shown, type Here} from "../lib/listeners";
 
-// local testing (pnpm run dev, no Netlify functions running): api/here
-// answers nothing, so a few others are made up, on real stations, to see on
-// the map and the globe (Live, GlobeView) without a backend
-const MOCK_HERE: Omit<Here, "at">[] = import.meta.env.DEV
-  ? [
-      {id: "mock-1", who: "mock-1", handle: "ana", station: "NTS 1"},
-      {id: "mock-2", who: "mock-2", handle: "ben", station: "FIP"},
-      {id: "mock-3", who: "mock-3", handle: "chris", station: "Refuge Worldwide"},
-    ]
-  : [];
-
 export const listeners = store({
   here: [] as Here[],
   handle: "",
@@ -51,7 +40,7 @@ export async function startListeners(id: string) {
   // reason to miss another for good, so the snapshot fetched again here too
   prune = window.setInterval(() => {
     listeners.here = listeners.here.filter(e => Date.now() - e.at <= HERE_GONE_MS);
-    void syncListeners();
+    visible(); // hidden: when it is shown again
   }, 60000);
   await syncListeners();
   if (station) say(station);
@@ -67,18 +56,11 @@ export async function syncListeners() {
   } catch {
     // the channel's messages still come
   }
-  mockHere();
 }
 
 // back from another tab, the screen locked or the laptop's lid, however long: the snapshot fetched again at once
 function visible() {
   if (!document.hidden) void syncListeners();
-}
-
-/** No one real on the map yet (local testing): the made up ones, fresh. */
-function mockHere() {
-  if (!MOCK_HERE.length || listeners.here.some(e => !e.id.startsWith("mock-"))) return;
-  listeners.here = MOCK_HERE.map(e => ({...e, at: Date.now()}));
 }
 
 /** Off it: off the others' maps, theirs forgotten. */

@@ -17,6 +17,7 @@ const CHANGED_KEY = "radio-web-notes-changed";
 const REMOVED_KEY = "radio-web-notes-removed";
 const STARRED_KEY = "radio-web-favorites-changed";
 const SETTINGS_CHANGED_KEY = "radio-web-settings-changed";
+const ACCOUNT_KEY = "radio-web-account"; // the id of the user whose notes, favorites and settings are here
 
 /** What this browser keeps (browser.ts). */
 export interface Local {
@@ -25,13 +26,18 @@ export interface Local {
   settings: Settings;
 }
 
-/** What changed here and is not sent yet; browser.ts adds to it, keepUnsent() keeps it. */
-export const unsent = {
+const loadUnsent = () => ({
   notes: new Set<string>(load<string[]>(CHANGED_KEY, [])), // the ids of the notes changed
   removed: new Set<string>(load<string[]>(REMOVED_KEY, [])),
   starred: load<Record<string, boolean>>(STARRED_KEY, {}),
   settings: load<Settings>(SETTINGS_CHANGED_KEY, {}),
-};
+});
+/** What changed here and is not sent yet; browser.ts adds to it, keepUnsent() keeps it. */
+export const unsent = loadUnsent();
+// another tab changed it: kept with this one's, not written over
+addEventListener("storage", ({key}) => {
+  if ([CHANGED_KEY, REMOVED_KEY, STARRED_KEY, SETTINGS_CHANGED_KEY].includes(key!)) Object.assign(unsent, loadUnsent());
+});
 
 /** What is not sent yet, kept for when it can be. */
 export function keepUnsent() {
@@ -67,7 +73,7 @@ function repairAuthCookie() {
 
 let local: () => Local = () => ({notes: [], favorites: new Set(), settings: {}});
 let take: (kept: Local) => void = () => {};
-let signedIn = false;
+let account = ""; // the id of the user signed in, "" none
 let syncing = false,
   again = false;
 
@@ -75,9 +81,10 @@ let syncing = false,
  * meanwhile, to `take`. One at a time; a change meanwhile, again after. Failed
  * (offline), the changes stay to go with the next. Signed out: nothing. */
 export async function sync() {
-  if (!signedIn) return;
+  if (!account) return;
   if (syncing) return void (again = true);
   syncing = true;
+  const whose = account;
   const sent = local().notes.filter(n => unsent.notes.has(n.id));
   const sentAs = new Map(sent.map(n => [n.id, JSON.stringify(n)])); // notes are edited in place
   const gone = [...unsent.removed];
@@ -89,8 +96,10 @@ export async function sync() {
   try {
     let response = await put();
     if (response.status === 401 && (await refreshSession().catch(() => null))) response = await put(); // the token had expired (a phone asleep)
-    if (response.ok) {
-      const book: Book = await response.json();
+    const book: Book | null = response.ok ? await response.json() : null;
+    if (account && account !== whose) {
+      again = true; // another user signed in meanwhile: not theirs
+    } else if (book) {
       // what was sent is kept there; what changed meanwhile goes next
       const {notes} = local();
       for (const n of notes) if (sentAs.get(n.id) === JSON.stringify(n)) unsent.notes.delete(n.id);
@@ -122,31 +131,50 @@ export async function sync() {
   }
 }
 
-// signed in: this browser's notes and favorites join the user's, its settings
-// (if chosen) over theirs (the handle too); signed out, they stay here (and
+// logged in the first time here: this browser's notes and favorites join the
+// user's, its settings (if chosen) over theirs (the handle too). Only then:
+// on a reload what is here may be older than the account's, and what changed
+// here is in `unsent` anyway. Signed out, they stay here (and
 // with a handle, this browser is on the listeners' channel)
-async function signIn(user: unknown, loggedIn = false) {
-  if (signedIn === !!user) {
+async function signIn(user: {id: string} | null, loggedIn = false) {
+  const id = user?.id ?? "";
+  if (account === id) {
     if (!user) joinAsGuest(); // signed out from the start: a handle, maybe
     return;
   }
-  signedIn = !!user;
+  account = id;
   stopLive(); // off the user's channel, signed out; off a guest's, signed in
   if (!user) return joinAsGuest();
-  const {notes, favorites, settings} = local();
-  for (const n of notes) unsent.notes.add(n.id);
-  for (const name of favorites) unsent.starred[name] = true;
-  Object.assign(unsent.settings, settings);
-  keepUnsent();
+  const before = localStorage.getItem(ACCOUNT_KEY);
+  if (before && before !== id) forget();
+  else if (loggedIn && !before) {
+    const {notes, favorites, settings} = local();
+    for (const n of notes) unsent.notes.add(n.id);
+    for (const name of favorites) unsent.starred[name] = true;
+    Object.assign(unsent.settings, settings);
+    keepUnsent();
+  }
+  localStorage.setItem(ACCOUNT_KEY, id);
   void startLive(); // the user's other devices (live.ts)
   await sync();
   if (loggedIn && !local().settings.handle) handleWanted.value = true; // the account's settings here by now
 }
 
+/** Another user's, logged in here before: out of this browser, not into the account of the one signed in now. */
+function forget() {
+  unsent.notes.clear();
+  unsent.removed.clear();
+  unsent.starred = {};
+  unsent.settings = {};
+  keepUnsent();
+  playedSent(playedUnsent.value, {});
+  take({notes: [], favorites: new Set(), settings: {}});
+}
+
 /** Signed out, with a handle (a setting: api/listeners.ts): on the listeners'
  * channel, seen on the others' maps and seeing them. */
 export function joinAsGuest() {
-  if (!signedIn && local().settings.handle) void startLive(true);
+  if (!account && local().settings.handle) void startLive(true);
 }
 
 /** Signed in, kept in step with the user's: `get` what this browser keeps,
@@ -169,7 +197,7 @@ export function startAccount(get: () => Local, put: (kept: Local) => void) {
   void handleAuthCallback()
     .catch(error => console.warn("sign in:", error))
     .then(getUser)
-    .then(signIn);
+    .then(user => signIn(user));
   // back on the page: what the other devices changed meanwhile; leaving it: the time heard
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") repairAuthCookie();

@@ -32,10 +32,8 @@ const state = (more: Partial<State> = {}): State => ({
   playing: false,
   airplay: false,
   title: "",
-  service: true,
   muted: false,
   notes: "0",
-  beo4note: null,
   stations: "1",
   ...more,
 });

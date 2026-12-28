@@ -87,3 +87,53 @@ test("logged in, the account with no handle: one asked for", async () => {
   authChange("login", {id: "u"});
   await vi.waitFor(() => expect(handleWanted.value).toBe(true));
 });
+
+/** This browser with an older note, favorite and handle than the account's; what is sent. */
+async function olderHere() {
+  vi.resetModules();
+  localStorage.setItem("radio-web-demo-notes", JSON.stringify([{id: "n", time: "2020", title: "old", station: "S"}]));
+  localStorage.setItem("radio-web-demo-favorites", JSON.stringify(["FIP"]));
+  localStorage.setItem("radio-web-listener", JSON.stringify({handle: "old"}));
+  const sent: Changes[] = [];
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    if (url !== "api/account") return new Response("", {status: 503});
+    sent.push(JSON.parse(init!.body as string));
+    return Response.json({...EMPTY, settings: {handle: "new"}});
+  });
+  const api = await import("./browser");
+  return {api, sent};
+}
+
+test("reloaded, signed in: what is here is not sent over the account's, the account's taken", async () => {
+  localStorage.clear();
+  user = {id: "u"};
+  const {api, sent} = await olderHere();
+  await vi.waitFor(async () => expect(await api.fetchSettings()).toEqual({handle: "new"}));
+  expect(sent[0]).toEqual({notes: [], removed: [], favorites: {}, settings: {}, played: {}});
+  expect(await api.fetchNotes()).toEqual([]);
+});
+
+test("logged in the first time here: what is here joins the account's", async () => {
+  localStorage.clear();
+  user = null;
+  const {sent} = await olderHere();
+  await new Promise(resolve => setTimeout(resolve));
+  authChange("login", {id: "u"});
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({notes: [{id: "n"}], favorites: {FIP: true}, settings: {handle: "old"}});
+});
+
+test("another user logged in here after: nothing of the one before sent, nor kept", async () => {
+  localStorage.clear();
+  localStorage.setItem("radio-web-account", "ana");
+  localStorage.setItem("radio-web-played", JSON.stringify({FIP: 5000}));
+  localStorage.setItem("radio-web-notes-changed", JSON.stringify(["n"]));
+  user = null;
+  const {api, sent} = await olderHere();
+  await new Promise(resolve => setTimeout(resolve));
+  authChange("login", {id: "ben"});
+  await vi.waitFor(async () => expect(await api.fetchSettings()).toEqual({handle: "new"}));
+  expect(sent[0]).toEqual({notes: [], removed: [], favorites: {}, settings: {}, played: {}});
+  expect(await api.fetchNotes()).toEqual([]);
+  expect(localStorage.getItem("radio-web-account")).toBe("ben");
+});

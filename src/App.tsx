@@ -35,7 +35,6 @@ import {
   radio,
   scrollToStation,
   setView,
-  showMessage,
   stationOf,
   typedPreset,
   viewFromHash,
@@ -158,16 +157,11 @@ export function App() {
   useEffect(() => followMiddle(document.querySelector<HTMLElement>(".list")!, "--list-mid"), []);
 
   useEffect(() => {
-    const watch = watchState(onState, () => showMessage("no connection"));
-    const visible = () => {
-      if (!document.hidden) watch.reconnect();
-    };
-    document.addEventListener("visibilitychange", visible);
+    const unwatch = watchState(onState);
     const timer = setInterval(expire, RENDER_MS);
     return () => {
-      watch.close();
+      unwatch();
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", visible);
     };
   }, []);
 

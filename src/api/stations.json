@@ -37,18 +37,6 @@
  },
  {
   "preset": 4,
-  "name": "FM4",
-  "city": "Vienna",
-  "lat": 48.21,
-  "lon": 16.37,
-  "continent": "Europe",
-  "website": "https://fm4.orf.at",
-  "instagram": "radiofm4",
-  "description": "Reports and commentary on music, pop culture, film, literature, games and politics.",
-  "url": "https://orf-live.ors-shoutcast.at/fm4-q2a"
- },
- {
-  "preset": 5,
   "name": "Kiosk Radio",
   "city": "Brussels",
   "lat": 50.85,
@@ -58,6 +46,18 @@
   "instagram": "kiosk.radio",
   "description": "Kiosk Radio is a community web radio station and streaming platform broadcasting 24/7 from a wooden kiosk in the heart of Brussels' historic 'Parc Royal'. Since 2017, it's been a place where music drifts between genres without boundaries or rules.",
   "url": "https://kioskradiobxl.out.airtime.pro/kioskradiobxl_a"
+ },
+ {
+  "preset": 5,
+  "name": "Radio Quântica",
+  "city": "Lisbon",
+  "lat": 38.72,
+  "lon": -9.14,
+  "continent": "Europe",
+  "website": "https://www.radioquantica.com",
+  "instagram": "quanticaonline",
+  "description": "Online community radio station based in Lisbon, Portugal. Rádio Quântica is a new platform that aims to be a safe, communal haven for underground artists and activists to make their voice heard.",
+  "url": "https://libretime.radioquantica.com/main.mp3"
  },
  {
   "preset": 6,
@@ -73,15 +73,15 @@
  },
  {
   "preset": 7,
-  "name": "Radio Quântica",
-  "city": "Lisbon",
-  "lat": 38.72,
-  "lon": -9.14,
+  "name": "Cashmere Radio",
+  "city": "Berlin",
+  "lat": 52.52,
+  "lon": 13.4,
   "continent": "Europe",
-  "website": "https://www.radioquantica.com",
-  "instagram": "quanticaonline",
-  "description": "Online community radio station based in Lisbon, Portugal. Rádio Quântica is a new platform that aims to be a safe, communal haven for underground artists and activists to make their voice heard.",
-  "url": "https://libretime.radioquantica.com/main.mp3"
+  "website": "https://cashmereradio.com",
+  "instagram": "cashmere_radio",
+  "description": "Cashmere Radio is a community experimental radio station based in Lichtenberg, Berlin - broadcasting underground music, talk shows and live performative arts.",
+  "url": "https://cashmereradio.out.airtime.pro/cashmereradio_a"
  },
  {
   "preset": 8,
@@ -97,18 +97,6 @@
  },
  {
   "preset": 9,
-  "name": "Cashmere Radio",
-  "city": "Berlin",
-  "lat": 52.52,
-  "lon": 13.4,
-  "continent": "Europe",
-  "website": "https://cashmereradio.com",
-  "instagram": "cashmere_radio",
-  "description": "Cashmere Radio is a community experimental radio station based in Lichtenberg, Berlin - broadcasting underground music, talk shows and live performative arts.",
-  "url": "https://cashmereradio.out.airtime.pro/cashmereradio_a"
- },
- {
-  "preset": 10,
   "name": "Radio Relativa",
   "city": "Madrid",
   "lat": 40.42,
@@ -119,7 +107,7 @@
   "url": "https://streamer.radio.co/sd6131729c/listen"
  },
  {
-  "preset": 11,
+  "preset": 10,
   "name": "Intergalactic FM",
   "city": "The Hague",
   "lat": 52.08,
@@ -131,7 +119,7 @@
   "url": "https://radio.intergalactic.fm/1"
  },
  {
-  "preset": 12,
+  "preset": 11,
   "name": "Dublin Digital Radio",
   "city": "Dublin",
   "lat": 53.35,
@@ -143,7 +131,7 @@
   "url": "https://dublin-digital-radio.radiocult.fm/stream"
  },
  {
-  "preset": 13,
+  "preset": 12,
   "name": "Noods Radio",
   "city": "Bristol",
   "lat": 51.45,
@@ -155,7 +143,7 @@
   "url": "https://noods-radio.radiocult.fm/stream"
  },
  {
-  "preset": 14,
+  "preset": 13,
   "name": "Subcity Radio",
   "city": "Glasgow",
   "lat": 55.86,
@@ -167,19 +155,7 @@
   "url": "https://stream.subcity.org/listen"
  },
  {
-  "preset": 15,
-  "name": "Radio Nova",
-  "city": "Paris",
-  "lat": 48.86,
-  "lon": 2.35,
-  "continent": "Europe",
-  "website": "https://www.nova.fr",
-  "instagram": "laradionova",
-  "description": "The radio of the Grand Mix. Radio Nova: articles, podcasts, live radio, videos and cultural selections.",
-  "url": "https://novazz.ice.infomaniak.ch/novazz-128.mp3"
- },
- {
-  "preset": 16,
+  "preset": 14,
   "name": "LYL Radio",
   "city": "Lyon",
   "lat": 45.76,
@@ -191,7 +167,7 @@
   "url": "https://icecast.lyl.live/live"
  },
  {
-  "preset": 17,
+  "preset": 15,
   "name": "Operator Radio",
   "city": "Rotterdam",
   "lat": 51.92,
@@ -203,19 +179,7 @@
   "url": "https://origin.streamnerd.nl/operator/operator/icecast.audio"
  },
  {
-  "preset": 18,
-  "name": "ByteFM",
-  "city": "Hamburg",
-  "lat": 53.55,
-  "lon": 9.99,
-  "continent": "Europe",
-  "website": "https://www.byte.fm",
-  "instagram": "bytefm",
-  "description": "Hosted internet radio with a hand-picked music selection. ByteFM brings everything that matters in modern pop music – put together and presented by journalists, musicians and connoisseurs of the scene.",
-  "url": "https://bytefm.stream14.radiohost.de/bytefm-mainhq_mp3-320"
- },
- {
-  "preset": 19,
+  "preset": 16,
   "name": "Radio LoRa",
   "city": "Zurich",
   "lat": 47.38,
@@ -227,7 +191,7 @@
   "url": "https://livestream.lora.ch/lora.mp3"
  },
  {
-  "preset": 20,
+  "preset": 17,
   "name": "The Lake Radio",
   "city": "Copenhagen",
   "lat": 55.68,
@@ -239,7 +203,7 @@
   "url": "http://hyades.shoutca.st:8627/stream"
  },
  {
-  "preset": 21,
+  "preset": 18,
   "name": "Radio Kapitał",
   "city": "Warsaw",
   "lat": 52.23,
@@ -251,7 +215,7 @@
   "url": "https://radiokapitalpl.out.airtime.pro/radiokapitalpl_a"
  },
  {
-  "preset": 22,
+  "preset": 19,
   "name": "Palanga Street Radio",
   "city": "Vilnius",
   "lat": 54.69,
@@ -263,7 +227,7 @@
   "url": "https://stream.palanga.live:8443/palanga128.mp3"
  },
  {
-  "preset": 23,
+  "preset": 20,
   "name": "Black Rhino Radio",
   "city": "Bucharest",
   "lat": 44.43,
@@ -275,7 +239,7 @@
   "url": "https://blackrhinoradio.out.airtime.pro/blackrhinoradio_a"
  },
  {
-  "preset": 24,
+  "preset": 21,
   "name": "Movement Radio",
   "city": "Athens",
   "lat": 37.98,
@@ -288,7 +252,7 @@
   "titles": false
  },
  {
-  "preset": 25,
+  "preset": 22,
   "name": "dinamo.fm smog",
   "city": "Istanbul",
   "lat": 41.01,
@@ -300,7 +264,7 @@
   "url": "http://channels.dinamo.fm/smog-mp3"
  },
  {
-  "preset": 26,
+  "preset": 23,
   "name": "Oroko Radio",
   "city": "Accra",
   "lat": 5.6,
@@ -312,7 +276,7 @@
   "url": "https://oroko-radio.radiocult.fm/stream"
  },
  {
-  "preset": 27,
+  "preset": 24,
   "name": "Bush Radio",
   "city": "Cape Town",
   "lat": -33.92,
@@ -324,7 +288,7 @@
   "url": "https://zas4.ndx.co.za:9100/stream"
  },
  {
-  "preset": 28,
+  "preset": 25,
   "name": "Kaya 959",
   "city": "Johannesburg",
   "lat": -26.2,
@@ -336,7 +300,7 @@
   "url": "https://edge.iono.fm/xice/82_high.aac"
  },
  {
-  "preset": 29,
+  "preset": 26,
   "name": "Radio Thiossane",
   "city": "Dakar",
   "lat": 14.72,
@@ -347,7 +311,7 @@
   "url": "https://stream.radiothiossane.com/"
  },
  {
-  "preset": 30,
+  "preset": 27,
   "name": "Trace FM Côte d'Ivoire",
   "city": "Abidjan",
   "lat": 5.36,
@@ -359,7 +323,7 @@
   "url": "http://stream.trace.tv/trace_fm_ci-midfi.aac"
  },
  {
-  "preset": 31,
+  "preset": 28,
   "name": "Radio Aswat",
   "city": "Casablanca",
   "lat": 33.57,
@@ -371,7 +335,7 @@
   "url": "https://broadcast.ice.infomaniak.ch/aswat-high.mp3"
  },
  {
-  "preset": 32,
+  "preset": 29,
   "name": "Mosaïque FM Tarab",
   "city": "Tunis",
   "lat": 36.81,
@@ -383,7 +347,7 @@
   "url": "https://radio.mosaiquefm.net/mosatarab"
  },
  {
-  "preset": 33,
+  "preset": 30,
   "name": "Cool FM 96.9",
   "city": "Lagos",
   "lat": 6.52,
@@ -395,7 +359,7 @@
   "url": "https://coolfmlagos969-atunwadigital.streamguys1.com/coolfmlagos969"
  },
  {
-  "preset": 34,
+  "preset": 31,
   "name": "Homeboyz Radio",
   "city": "Nairobi",
   "lat": -1.29,
@@ -407,7 +371,7 @@
   "url": "https://homeboyzradio-atunwadigital.streamguys1.com/homeboyzradio"
  },
  {
-  "preset": 35,
+  "preset": 32,
   "name": "Beat FM 96.3",
   "city": "Kampala",
   "lat": 0.35,
@@ -419,7 +383,7 @@
   "url": "http://5230.cloudrad.io:8354/live"
  },
  {
-  "preset": 36,
+  "preset": 33,
   "name": "East Africa Radio",
   "city": "Dar es Salaam",
   "lat": -6.79,
@@ -430,7 +394,7 @@
   "url": "https://eatv.radioca.st/stream"
  },
  {
-  "preset": 37,
+  "preset": 34,
   "name": "LM Radio",
   "city": "Maputo",
   "lat": -25.97,
@@ -441,7 +405,7 @@
   "url": "https://edge.iono.fm/xice/392_medium.mp3"
  },
  {
-  "preset": 38,
+  "preset": 35,
   "name": "Radio alHara",
   "city": "Bethlehem",
   "lat": 31.7,
@@ -453,7 +417,7 @@
   "url": "https://stream.radioalhara.net/ra"
  },
  {
-  "preset": 39,
+  "preset": 36,
   "name": "Mutant Radio",
   "city": "Tbilisi",
   "lat": 41.72,
@@ -465,7 +429,7 @@
   "url": "https://listen.radioking.com/radio/282820/stream/328621"
  },
  {
-  "preset": 40,
+  "preset": 37,
   "name": "Hong Kong Community Radio",
   "city": "Hong Kong",
   "lat": 22.32,
@@ -477,7 +441,7 @@
   "url": "https://stream-test.hkcr.live/hls/main.m3u8"
  },
  {
-  "preset": 41,
+  "preset": 38,
   "name": "Shirley & Spinoza",
   "city": "Dali",
   "lat": 25.61,
@@ -489,7 +453,7 @@
   "url": "https://s2.radio.co/sec5fa6199/listen"
  },
  {
-  "preset": 42,
+  "preset": 39,
   "name": "Bangkok Community Radio",
   "city": "Bangkok",
   "lat": 13.76,
@@ -501,7 +465,7 @@
   "url": "https://bcr.radiocult.fm/stream"
  },
  {
-  "preset": 43,
+  "preset": 40,
   "name": "Hà Nội Community Radio",
   "city": "Hanoi",
   "lat": 21.03,
@@ -513,7 +477,7 @@
   "url": "https://ha-noi-community-radio.radiocult.fm/stream"
  },
  {
-  "preset": 44,
+  "preset": 41,
   "name": "Wa3 Radio",
   "city": "Beirut",
   "lat": 33.89,
@@ -525,7 +489,7 @@
   "url": "https://stream.wa3.live/wa3.mp3"
  },
  {
-  "preset": 45,
+  "preset": 42,
   "name": "FM YY",
   "city": "Kobe",
   "lat": 34.69,
@@ -536,7 +500,7 @@
   "url": "https://tcc117.jp/fmyy/asx/simulbroadcast.mp3"
  },
  {
-  "preset": 46,
+  "preset": 43,
   "name": "Jam 88.3",
   "city": "Manila",
   "lat": 14.6,
@@ -547,7 +511,7 @@
   "url": "http://sg-icecast.eradioportal.com:8000/jam883"
  },
  {
-  "preset": 47,
+  "preset": 44,
   "name": "Radio Udaan",
   "city": "Hyderabad",
   "lat": 17.39,
@@ -559,11 +523,11 @@
   "url": "https://stream.radioudaan.com/listen/radio_udaan/radio.mp3"
  },
  {
-  "preset": 48,
+  "preset": 45,
   "name": "Radio Mattoli",
   "city": "Wayanad",
   "lat": 11.8,
-  "lon": 76.0,
+  "lon": 76,
   "continent": "Asia",
   "website": "https://www.radiomattoli.com",
   "instagram": "radiomattoli",
@@ -571,7 +535,7 @@
   "url": "https://cast1.my-control-panel.com/proxy/radiomattoli/stream"
  },
  {
-  "preset": 49,
+  "preset": 46,
   "name": "FBi Radio",
   "city": "Sydney",
   "lat": -33.87,
@@ -583,7 +547,7 @@
   "url": "https://streamer.fbiradio.com/stream"
  },
  {
-  "preset": 50,
+  "preset": 47,
   "name": "PBS 106.7FM",
   "city": "Melbourne",
   "lat": -37.81,
@@ -595,7 +559,7 @@
   "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/3PBS_FMAACHIGH.aac"
  },
  {
-  "preset": 51,
+  "preset": 48,
   "name": "dublab",
   "city": "Los Angeles",
   "lat": 34.05,
@@ -607,7 +571,7 @@
   "url": "https://dublab.out.airtime.pro/dublab_a"
  },
  {
-  "preset": 52,
+  "preset": 49,
   "name": "KEXP",
   "city": "Seattle",
   "lat": 47.61,
@@ -619,7 +583,7 @@
   "url": "https://kexp-mp3-128.streamguys1.com/kexp128.mp3"
  },
  {
-  "preset": 53,
+  "preset": 50,
   "name": "Radio Nopal",
   "city": "Mexico City",
   "lat": 19.43,
@@ -631,7 +595,7 @@
   "url": "https://radio.mensajito.mx/nopalA"
  },
  {
-  "preset": 54,
+  "preset": 51,
   "name": "WFMU",
   "city": "New York",
   "lat": 40.71,
@@ -643,7 +607,7 @@
   "url": "https://stream0.wfmu.org/freeform-128k"
  },
  {
-  "preset": 55,
+  "preset": 52,
   "name": "WWOZ",
   "city": "New Orleans",
   "lat": 29.95,
@@ -655,7 +619,7 @@
   "url": "https://wwoz-sc.streamguys1.com/wwoz-hi.mp3"
  },
  {
-  "preset": 56,
+  "preset": 53,
   "name": "KCRW Eclectic 24",
   "city": "Los Angeles",
   "lat": 34.05,
@@ -667,7 +631,7 @@
   "url": "https://streams.kcrw.com/e24_mp3"
  },
  {
-  "preset": 57,
+  "preset": 54,
   "name": "SomaFM Groove Salad",
   "city": "San Francisco",
   "lat": 37.77,
@@ -678,7 +642,7 @@
   "url": "https://ice2.somafm.com/groovesalad-128-mp3"
  },
  {
-  "preset": 58,
+  "preset": 55,
   "name": "CKUT 90.3",
   "city": "Montreal",
   "lat": 45.5,
@@ -690,7 +654,7 @@
   "url": "https://delray.ckut.ca:8001/903fm-192-stereo"
  },
  {
-  "preset": 59,
+  "preset": 56,
   "name": "Lumpen Radio",
   "city": "Chicago",
   "lat": 41.88,
@@ -703,7 +667,7 @@
   "titles": false
  },
  {
-  "preset": 60,
+  "preset": 57,
   "name": "Rádio Batuta",
   "city": "Rio de Janeiro",
   "lat": -22.91,
@@ -714,7 +678,7 @@
   "url": "https://radioims.out.airtime.pro/radioims_a"
  },
  {
-  "preset": 61,
+  "preset": 58,
   "name": "Rádio USP",
   "city": "São Paulo",
   "lat": -23.55,
@@ -725,7 +689,7 @@
   "url": "https://flow.emm.usp.br:8008/radiousp-128.mp3"
  },
  {
-  "preset": 62,
+  "preset": 59,
   "name": "FM La Tribu",
   "city": "Buenos Aires",
   "lat": -34.6,
@@ -737,7 +701,7 @@
   "url": "https://icecast.zeclogiccloud.com.de/fmlatribu"
  },
  {
-  "preset": 63,
+  "preset": 60,
   "name": "Nacional Folklórica",
   "city": "Buenos Aires",
   "lat": -34.6,
@@ -749,7 +713,7 @@
   "url": "https://sa.mp3.icecast.magma.edge-access.net/sc_rad38"
  },
  {
-  "preset": 64,
+  "preset": 61,
   "name": "Babel FM",
   "city": "Montevideo",
   "lat": -34.9,
@@ -760,7 +724,7 @@
   "url": "https://radios.iwstreaming.uy/8030/stream"
  },
  {
-  "preset": 65,
+  "preset": 62,
   "name": "Radio Universidad de Chile",
   "city": "Santiago",
   "lat": -33.45,
@@ -772,7 +736,7 @@
   "url": "http://streamuchile.teslati.com/liveruch"
  },
  {
-  "preset": 66,
+  "preset": 63,
   "name": "Radio Filarmonía",
   "city": "Lima",
   "lat": -12.05,
@@ -783,7 +747,7 @@
   "url": "https://c22.radioboss.fm:18100/live"
  },
  {
-  "preset": 67,
+  "preset": 64,
   "name": "Radiónica",
   "city": "Bogotá",
   "lat": 4.71,

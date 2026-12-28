@@ -14,6 +14,8 @@ import {
   receive,
   selfId,
   setTarget,
+  startLive,
+  stopLive,
   unwrap,
   type Message,
   type Shared,
@@ -119,4 +121,35 @@ test("a browser's name: its device's, from its user agent", () => {
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
   expect(deviceName(mac)).toBe("Mac");
   expect(deviceName(android)).toBe("Android");
+});
+
+test("connecting twice at once (the network slow): one stream, the last one's", async () => {
+  const answers: ((response: Response) => void)[] = [];
+  vi.stubGlobal("fetch", (url: string) =>
+    url.startsWith("api/live")
+      ? new Promise<Response>(resolve => answers.push(resolve))
+      : Promise.resolve(new Response("", {status: 503})),
+  );
+  const streams: string[] = [];
+  vi.stubGlobal(
+    "EventSource",
+    class {
+      constructor(url: string) {
+        streams.push(url);
+      }
+      close() {}
+    },
+  );
+  const token = (token: string) => Response.json({token, expires: Date.now() + 3600000, channel: "account:u"});
+  void startLive(true);
+  stopLive();
+  void startLive();
+  answers[1](token("new"));
+  answers[0](token("old"));
+  await vi.waitFor(() => expect(streams).toHaveLength(1));
+  await new Promise(resolve => setTimeout(resolve));
+  expect(streams).toHaveLength(1);
+  expect(streams[0]).toContain("accessToken=new");
+  stopLive();
+  vi.unstubAllGlobals();
 });

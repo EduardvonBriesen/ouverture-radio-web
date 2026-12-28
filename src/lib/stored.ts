@@ -6,6 +6,7 @@ import {SERVICES, type Service, type Settings} from "../types";
 
 const SERVICE_KEY = "radio-web-service"; // its name from before there were settings
 const LISTENER_KEY = "radio-web-listener"; // the handle, and offline
+export const SETTINGS_KEYS = [SERVICE_KEY, LISTENER_KEY];
 
 /** A value kept as JSON, or the fallback (none, or not JSON). */
 export function load<T>(key: string, fallback: T): T {

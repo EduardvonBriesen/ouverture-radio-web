@@ -157,6 +157,7 @@ let channel = "",
   renew = 0,
   retry = 0,
   beat = 0,
+  turn = 0, // connect()'s calls: the last one's connection only
   sent = "";
 
 /** Signed in: on the user's channel (account.ts); a guest (`guest`): the listeners' alone. */
@@ -197,16 +198,18 @@ export function stopLive() {
 }
 
 async function connect() {
+  const mine = ++turn;
   stream?.close();
   stream = null;
   clearTimeout(renew);
+  clearTimeout(retry);
   if (!live.on) return;
   try {
     const response = await fetch(`api/live?device=${selfId()}`, {cache: "no-store"});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const got: {token: string; expires: number; channel: string} = await response.json();
+    if (!live.on || mine !== turn) return; // a newer call: two streams would run each command twice
     ({token, channel} = got);
-    if (!live.on) return;
     const at = `${ABLY}/sse?v=1.2&enveloped=false&channels=${encodeURIComponent(channel ? `${channel},${LISTENERS}` : LISTENERS)}&accessToken=${encodeURIComponent(token)}`;
     stream = new EventSource(at);
     stream.onopen = () => {
@@ -227,7 +230,7 @@ async function connect() {
     renew = window.setTimeout(connect, Math.max(RETRY_MS, got.expires - Date.now() - RENEW_MS));
   } catch (error) {
     console.warn("live:", error);
-    again();
+    if (mine === turn) again();
   }
 }
 

@@ -49,6 +49,21 @@ test("wrong fields lit with their error, nothing sent; right, signed in", async 
   await waitFor(() => expect(login).toHaveBeenCalledWith("me@example.com", "secret"));
 });
 
+test("the login refused: said why; sent twice at once, one login", async () => {
+  let refuse = (_error: Error) => {};
+  login.mockImplementationOnce(() => new Promise((_, reject) => (refuse = reject)));
+  render(<Account />);
+  const email = screen.getByPlaceholderText("email");
+  fireEvent.input(email, {target: {value: "me@example.com"}});
+  fireEvent.input(screen.getByPlaceholderText("password"), {target: {value: "wrong"}});
+  await waitFor(() => expect((email as HTMLInputElement).value).toBe("me@example.com"));
+  fireEvent.submit(email.closest("form")!);
+  fireEvent.submit(email.closest("form")!);
+  expect(login).toHaveBeenCalledTimes(1);
+  refuse(new Error("Invalid login"));
+  await waitFor(() => expect(email.closest("p")!.textContent).toContain("you cannot log in, invalid login."));
+});
+
 test("invited: a sentence, a password of 8 characters at least typed the same twice, then accepted", async () => {
   localStorage.clear();
   invite.value = "the-token";

@@ -40,7 +40,7 @@ export interface Settings {
   offline?: boolean;
 }
 
-/** /api/state and the WebSocket: stations and notes are revisions, they
+/** The radio's state (watchState): stations and notes are revisions, they
  * change whenever those do (fetch them again). */
 export interface State {
   source: string;
@@ -49,10 +49,8 @@ export interface State {
   playing: boolean;
   airplay: boolean;
   title: string;
-  service: boolean;
   muted: boolean;
   notes: string;
-  beo4note: {n: number; text: string} | null;
   stations: string;
   /** the browser build's only: 0-20 (the Pi's is the Ouverture's own, unknown) */
   volume?: number;
@@ -79,4 +77,4 @@ export interface Song {
 // a note's title edited: the browser build's only (beo-radio-web edits the note)
 export type NotesChange = {add: Song} | {remove: string} | {edit: string; note: string} | {edit: string; title: string};
 
-export type CommandResult = "sent" | "busy" | "failed";
+export type CommandResult = "sent" | "failed";

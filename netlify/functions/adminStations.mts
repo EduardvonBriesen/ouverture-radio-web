@@ -10,7 +10,7 @@
 // one moved from, or that is simply left empty; an empty number's FILL
 // (PATCH {fill}), every station after it moved up one to close it.
 // netlify/functions/stations.mts (GET /stations.json) and the browser
-// build (src/api/browser.ts) pick up a change within a minute.
+// build (src/api/browser.ts) pick up a change within a minute (a hidden tab: when shown).
 //
 //   GET    /api/admin/stations                    200 [StoredStation]
 //   PUT    /api/admin/stations   body: a station    200 [StoredStation]   400: not a station

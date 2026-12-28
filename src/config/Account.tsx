@@ -10,16 +10,14 @@
 // this browser only): a sentence of the config's (Live). First here, signed
 // out, or logged in with none: a page of its own asking for it, or anonymous
 // (HandleStart).
-// The fields checked (TanStack Form, Zod) when sent, then as typed: a field
+// The fields checked (useFields) when sent, then as typed: a field
 // wrong lit red, what is wrong at its right (in a sentence: at its end).
 
 import "./Account.css";
 import "../ui/StartScreen.css"; // Join, HandleStart: a page of its own
-import {useEffect, useState} from "preact/hooks";
-import type {InputHTMLAttributes} from "preact";
+import {useEffect, useRef, useState} from "preact/hooks";
+import type {InputHTMLAttributes, TargetedEvent} from "preact";
 import {acceptInvite, getUser, login, logout, onAuthChange, type User} from "@netlify/identity";
-import {revalidateLogic, useForm, type AnyFieldApi} from "@tanstack/react-form";
-import {z} from "zod/mini";
 import {invite} from "../api/invite";
 import {changeSettings} from "@api";
 import {joinAsGuest} from "../api/account";
@@ -28,65 +26,77 @@ import {load, loadSettings} from "../lib/stored";
 import {RESERVED_HANDLE, asHandle, handleError} from "../lib/listeners";
 import {Key} from "../ui/Key";
 
-// a sentence's end: "…, you cannot log in, that's not an email address."
-const email = () => z.email("that's not an email address");
-const password = () => z.string().check(z.minLength(1, "the password is missing"));
-const newPassword = () => z.string().check(z.minLength(8, "a password needs 8 characters at least"));
-
-/** A field's first error, or "". */
-const errorOf = (field: AnyFieldApi) => (field.state.meta.errors[0] as {message?: string} | undefined)?.message ?? "";
+/** A form's fields, "" at first: what `check` finds wrong with each ("" nothing; a sentence's end: "…, you
+ * cannot log in, that's not an email address.") told once it is sent, then as typed; none wrong, `send`,
+ * one at a time. */
+function useFields<K extends string>(
+  empty: Record<K, string>,
+  check: (typed: Record<K, string>) => Record<K, string>,
+  send: (typed: Record<K, string>) => Promise<void>,
+) {
+  const [typed, setTyped] = useState(empty);
+  const [sent, setSent] = useState(false);
+  const sending = useRef(false);
+  const errors = check(typed);
+  const wrong = (Object.values(errors) as string[]).find(Boolean) ?? ""; // the first field's
+  return {
+    wrong: sent ? wrong : "",
+    field: (name: K) => ({
+      id: `account-${name}`,
+      value: typed[name],
+      onInput: (e: TargetedEvent<HTMLInputElement>) => {
+        const {value} = e.currentTarget;
+        setTyped(was => ({...was, [name]: value}));
+      },
+      "aria-invalid": sent && !!errors[name],
+    }),
+    onSubmit: async (e: Event) => {
+      e.preventDefault();
+      setSent(true);
+      if (wrong || sending.current) return;
+      sending.current = true;
+      await send(typed);
+      sending.current = false;
+    },
+  };
+}
 
 /** A form's field in a sentence, as wide as it; what is wrong said at the
  * sentence's end. */
-function Field({
-  field,
-  placeholder,
-  ...props
-}: {
-  field: AnyFieldApi;
-  placeholder: string;
-} & InputHTMLAttributes<HTMLInputElement>) {
+function Field(props: InputHTMLAttributes<HTMLInputElement> & {value: string; placeholder: string}) {
   return (
     <input
       class="field live-field"
-      id={`account-${field.name}`}
-      value={field.state.value}
-      onInput={e => field.handleChange(e.currentTarget.value)}
-      onBlur={field.handleBlur}
-      aria-invalid={!!errorOf(field)}
-      placeholder={placeholder}
       aria-describedby="account-error"
-      style={{width: `${(String(field.state.value) || placeholder).length}ch`}}
+      style={{width: `${(props.value || props.placeholder).length}ch`}}
       {...props}
     />
   );
 }
 
 /** What went wrong, as the page says it: lower case. */
-const failure = (error: unknown) => ({
-  text: String(error instanceof Error ? error.message : error).toLowerCase(),
-  error: true,
-});
+const failure = (error: unknown) => String(error instanceof Error ? error.message : error).toLowerCase();
 
 export function Account() {
   const [user, setUser] = useState<User | null>(null);
-  const [message, setMessage] = useState({text: "", error: false});
+  const [message, setMessage] = useState("");
   useEffect(() => {
     void getUser().then(setUser);
     return onAuthChange((_event, user) => setUser(user));
   }, []);
 
-  const signIn = useForm({
-    defaultValues: {email: "", password: ""},
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: z.object({email: email(), password: password()}),
+  const {wrong, field, onSubmit} = useFields(
+    {email: "", password: ""},
+    ({email, password}) => ({
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "" : "that's not an email address",
+      password: password ? "" : "the password is missing",
+    }),
+    async ({email, password}) => {
+      setMessage("");
+      await login(email, password).catch(error => setMessage(failure(error)));
     },
-    onSubmit: async ({value}) => {
-      setMessage({text: "", error: false});
-      await login(value.email, value.password).catch(error => setMessage(failure(error)));
-    },
-  });
+  );
+  const said = wrong || message; // the first wrong field's error, else the login's
 
   if (user)
     return (
@@ -100,75 +110,44 @@ export function Account() {
       </div>
     );
   return (
-    <>
-      <form
-        class="account"
-        noValidate
-        onSubmit={e => {
-          e.preventDefault();
-          void signIn.handleSubmit();
-        }}
-      >
-        {/* one sentence, its fields in it, "log in" (as Enter) sending them;
+    <form class="account" noValidate onSubmit={onSubmit}>
+      {/* one sentence, its fields in it, "log in" (as Enter) sending them;
             what is wrong at its end, as the handle's (Live) */}
-        <p>
-          With{" "}
-          <signIn.Field name="email">
-            {field => (
-              // text, not email: an email field tells no caret's place (ui/Caret.tsx)
-              <Field
-                field={field}
-                type="text"
-                inputmode="email"
-                placeholder="email"
-                autocomplete="email"
-                autocapitalize="off"
-                spellcheck={false}
-              />
-            )}
-          </signIn.Field>{" "}
-          and{" "}
-          <span class="keep">
-            <signIn.Field name="password">
-              {field => <Field field={field} type="password" placeholder="password" autocomplete="current-password" />}
-            </signIn.Field>
-            ,
-          </span>{" "}
-          {/* the first wrong field's error, else the login's */}
-          <signIn.Subscribe
-            selector={({fieldMeta: {email, password}}) =>
-              ((email?.errors[0] ?? password?.errors[0]) as {message?: string} | undefined)?.message ?? ""
-            }
-          >
-            {(wrong: string) => {
-              const said = wrong || message.text;
-              // wrong: "you cannot log in, why", the why red
-              return (
-                <>
-                  {said ? "you cannot " : "you can "}
-                  <span class="keep">
-                    <Key type="submit" text="log in" />
-                    {said ? "," : "."}
-                  </span>
-                  <span role="status">
-                    {said && (
-                      <>
-                        {" "}
-                        <span class="account-error" id="account-error">
-                          {said}
-                        </span>
-                        .
-                      </>
-                    )}
-                  </span>
-                </>
-              );
-            }}
-          </signIn.Subscribe>
-        </p>
-        <p>If you do not have a login, reach out to ED.</p>
-      </form>
-    </>
+      <p>
+        With {/* text, not email: an email field tells no caret's place (ui/Caret.tsx) */}
+        <Field
+          {...field("email")}
+          type="text"
+          inputmode="email"
+          placeholder="email"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck={false}
+        />{" "}
+        and{" "}
+        <span class="keep">
+          <Field {...field("password")} type="password" placeholder="password" autocomplete="current-password" />,
+        </span>{" "}
+        {/* wrong: "you cannot log in, why", the why red */}
+        {said ? "you cannot " : "you can "}
+        <span class="keep">
+          <Key type="submit" text="log in" />
+          {said ? "," : "."}
+        </span>
+        <span role="status">
+          {said && (
+            <>
+              {" "}
+              <span class="account-error" id="account-error">
+                {said}
+              </span>
+              .
+            </>
+          )}
+        </span>
+      </p>
+      <p>If you do not have a login, reach out to ED.</p>
+    </form>
   );
 }
 
@@ -335,33 +314,24 @@ export function HandleStart({onDone}: {onDone: () => void}) {
 export function Join() {
   const [message, setMessage] = useState("");
   const stored = loadSettings().handle ?? "";
-  const join = useForm({
-    defaultValues: {password: "", confirm: ""},
-    validationLogic: revalidateLogic(),
-    validators: {
+  const {wrong, field, onSubmit} = useFields(
+    {password: "", confirm: ""},
+    ({password, confirm}) => ({
+      password: password.length < 8 ? "a password needs 8 characters at least" : "",
       // the same twice: no typing mistake in a password nobody has seen
-      onDynamic: z
-        .object({
-          password: newPassword(),
-          confirm: z.string(),
-        })
-        .check(
-          z.refine(({password, confirm}) => password === confirm, {
-            error: "the two are not the same",
-            path: ["confirm"],
-          }),
-        ),
-    },
-    onSubmit: async ({value}) => {
+      confirm: password === confirm ? "" : "the two are not the same",
+    }),
+    async ({password}) => {
       setMessage("");
       try {
-        await acceptInvite(invite.value!, value.password);
+        await acceptInvite(invite.value!, password);
         invite.value = null;
       } catch (error) {
-        setMessage(failure(error).text);
+        setMessage(failure(error));
       }
     },
-  });
+  );
+  const said = wrong || message; // the first wrong field's error, else the invitation's
   useEffect(() => document.querySelector<HTMLInputElement>(".join .field")?.focus(), []);
   return (
     <div class="start join">
@@ -369,10 +339,7 @@ export function Join() {
         class="account"
         noValidate
         onInput={() => setMessage("")} // typed on: "log in" again, the failure gone
-        onSubmit={e => {
-          e.preventDefault();
-          void join.handleSubmit();
-        }}
+        onSubmit={onSubmit}
       >
         <p class="config-line">
           {stored ? (
@@ -382,42 +349,28 @@ export function Join() {
           ) : (
             "Set a "
           )}
-          <join.Field name="password">
-            {field => <Field field={field} type="password" placeholder="password" autocomplete="new-password" />}
-          </join.Field>{" "}
-          and type it {/* the first wrong field's error, else the invitation's */}
-          <join.Subscribe
-            selector={({fieldMeta: {password, confirm}}) =>
-              ((password?.errors[0] ?? confirm?.errors[0]) as {message?: string} | undefined)?.message ?? ""
-            }
-          >
-            {(wrong: string) => (
-              <>
-                <span class="keep">
-                  <join.Field name="confirm">
-                    {field => <Field field={field} type="password" placeholder="again" autocomplete="new-password" />}
-                  </join.Field>
-                  {wrong || message ? "," : ""}
-                </span>{" "}
-                {wrong || message ? (
-                  <span role="status">
-                    sorry but{" "}
-                    <span class="account-error" id="account-error">
-                      {wrong || message}
-                    </span>
-                    .
-                  </span>
-                ) : (
-                  <>
-                    to{" "}
-                    <span class="keep">
-                      <Key type="submit" text="log in" />.
-                    </span>
-                  </>
-                )}
-              </>
-            )}
-          </join.Subscribe>
+          <Field {...field("password")} type="password" placeholder="password" autocomplete="new-password" /> and type
+          it{" "}
+          <span class="keep">
+            <Field {...field("confirm")} type="password" placeholder="again" autocomplete="new-password" />
+            {said ? "," : ""}
+          </span>{" "}
+          {said ? (
+            <span role="status">
+              sorry but{" "}
+              <span class="account-error" id="account-error">
+                {said}
+              </span>
+              .
+            </span>
+          ) : (
+            <>
+              to{" "}
+              <span class="keep">
+                <Key type="submit" text="log in" />.
+              </span>
+            </>
+          )}
         </p>
       </form>
     </div>

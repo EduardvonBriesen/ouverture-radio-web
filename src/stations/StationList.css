@@ -41,7 +41,7 @@
   color: var(--dim);
 }
 
-/* messages (no connection, busy): over the list's end, no room taken */
+/* messages (not sent): over the list's end, no room taken */
 .message {
   position: absolute;
   left: 0;

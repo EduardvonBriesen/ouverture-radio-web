@@ -1,4 +1,4 @@
-// The page's state and what its keys do: the radio's state (a WebSocket, with
+// The page's state and what its keys do: the radio's state (with
 // the station list), the station asked for, the display's feedback, the
 // filters and the view. The components show it and call what is here; the
 // keyboard's keys are in keyboard.ts.
@@ -74,8 +74,7 @@ export const page = store({
 
 let stations: Station[] | null = null; // the station list, fetched when the state's "stations" changes
 let stationsRev: string | null = null;
-let latest: State | null = null; // the last state from the Pi, maybe waiting for the stations
-let beo4Note: number | null = null; // the state's beo4note.n last seen
+let latest: State | null = null; // the last state, maybe waiting for the stations
 
 // --- what the page shows -------------------------------------------------------------
 
@@ -115,7 +114,7 @@ export const passes = (s: Station) =>
 
 /** Why the list shows no station. */
 export function emptyText() {
-  if (!page.state?.stations.length) return "No stations: they come from /etc/beo-sat-radio.toml.";
+  if (!page.state?.stations.length) return "No stations.";
   const where = page.continent ? ` in ${page.continent}` : "";
   return `No favorites${where} yet: * at the end of a station's row makes it one.`;
 }
@@ -129,9 +128,7 @@ export function describe(): {line1: string; line2: string; corner: string; title
     title = "OUVERTURE / N.RADIO";
   if (!state) return {line1: "", line2: "", corner, title};
   const station = stationOf(preset());
-  if (!state.service) {
-    [line1, line2] = ["N.RADIO", "SERVICE OFF"];
-  } else if (radio()) {
+  if (radio()) {
     line1 = station ? `${pad(station.preset)} ${station.name}` : "N.RADIO";
     const city = station?.city || state.source;
     line2 = page.pending
@@ -223,8 +220,7 @@ export function flashText(text: string, ms = FLASH_MS, volume = false) {
 
 async function send(cmd: string) {
   const result = await sendCommand(cmd);
-  if (result === "busy") showMessage("busy");
-  else if (result === "failed") showMessage("not sent");
+  if (result === "failed") showMessage("not sent");
 }
 
 /** A key with a command: its feedback on the display, and sent. */
@@ -446,8 +442,4 @@ export async function onState(next: State) {
   if (keys.length < 2 || !keys.some(([name]) => name === page.continent)) page.continent = "";
   chooseFromAddress();
   notesChanged(next.notes);
-  // the Beo4's note key (GREEN): its outcome on the display, not one from before the page
-  const beo4 = next.beo4note?.n ?? 0;
-  if (beo4Note !== null && beo4 !== beo4Note && next.beo4note?.text) flashText(next.beo4note.text);
-  beo4Note = beo4;
 }
