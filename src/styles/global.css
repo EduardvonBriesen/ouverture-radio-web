@@ -16,7 +16,7 @@ html,
 body {
   margin: 0;
   height: 100%;
-  overflow: hidden;
+  overflow: clip; /* hidden still lets an anchor (#info) scroll the page */
   background: var(--bg);
 }
 
